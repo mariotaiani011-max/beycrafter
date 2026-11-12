@@ -1,0 +1,6 @@
+{
+  "appId": "com.ataler.beycrafter",
+  "appName": "Beycrafter",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
