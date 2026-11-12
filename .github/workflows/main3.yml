@@ -25,7 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
+          
+      - name: Verifica Java
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "PATH=$PATH"
+          
       - name: Configura Android SDK
         uses: android-actions/setup-android@v3
 
