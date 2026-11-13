@@ -2,6 +2,11 @@ name: Build Beycrafter meta snapshot
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "meta-data/events.json"
+      - "scripts/build_meta.py"
+      - ".github/workflows/update-meta-data.yml"
   schedule:
     - cron: "17 5 * * 1"
 
