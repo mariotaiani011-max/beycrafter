@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "description": "Verified tournament observations. Add only records that have a source URL and a human-checkable evidence reference.",
+  "events": []
+}
