@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "meta-data"
+WEB_META = ROOT / "www" / "meta-data" / "meta.json"
 POINTS = {"1": 10, "2": 7, "3": 5, "top_cut": 2}
 
 def load_json(path):
@@ -65,14 +66,10 @@ def main():
     combos = []
     for name, row in totals.items():
         combos.append({
-            "combo": name,
-            "score": row["points"],
-            "first": row["first"],
-            "second": row["second"],
-            "third": row["third"],
-            "topCut": row["topCut"],
-            "eventCount": len(row["events"]),
-            "evidence": row["evidence"]
+            "combo": name, "score": row["points"],
+            "first": row["first"], "second": row["second"],
+            "third": row["third"], "topCut": row["topCut"],
+            "eventCount": len(row["events"]), "evidence": row["evidence"]
         })
     combos.sort(key=lambda item: (-item["score"], -item["first"], item["combo"].casefold()))
 
@@ -86,10 +83,10 @@ def main():
         "eventCount": valid_events,
         "dataStatus": "Verified tournament records available." if combos else "No verified event records imported yet."
     }
-    (DATA / "meta.json").write_text(
-        json.dumps(out, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8"
-    )
+    payload = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    (DATA / "meta.json").write_text(payload, encoding="utf-8")
+    WEB_META.parent.mkdir(parents=True, exist_ok=True)
+    WEB_META.write_text(payload, encoding="utf-8")
     print(f"Meta snapshot generated: {len(combos)} combos from {valid_events} events.")
 
 if __name__ == "__main__":
