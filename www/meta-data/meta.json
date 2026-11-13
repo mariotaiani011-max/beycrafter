@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-13T10:45:05.442330+00:00",
+  "generatedAt": "2026-11-13T14:18:22.901Z",
   "methodology": "Deterministic points from verified placements only; not a win-rate estimate.",
   "scoring": {
     "first": 10,
@@ -16,10 +16,10 @@
       "sourceId": "beywatch",
       "sourceName": "BEYWATCH.GG — November 2026 Meta Report",
       "sourceUrl": "https://beywatch.gg/",
-      "updatedAt": "2026-11-12",
-      "window": "2026-10-14 to 2026-11-12; results through 2026-11-09",
-      "sample": "151 tournaments; 437 reported top-cut decks",
-      "metricDefinition": "Publisher-reported blade usage among reported top-cut decks. This is usage in reported cuts, not the percentage of all players or battle win rate.",
+      "updatedAt": "2026-11-13",
+      "window": "Homepage tier list: all-time dataset; current meta report: 2026-10-15 to 2026-11-13, results through 2026-11-09",
+      "sample": "Homepage: 37.7K combos and 3,998 events overall; current report: 148 tournaments and 428 reported top-cut decks",
+      "metricDefinition": "Homepage tier-list win percentages and pick counts are all-time site metrics; current meta usage percentages are share of reported top-cut decks in the stated 30-day window. These are different metrics and neither should be treated as a universal battle win rate.",
       "topParts": {
         "blades": [
           {
@@ -54,9 +54,500 @@
         ]
       },
       "highlights": [
-        "BEYWATCH reports 37.7K combos and 3,998 events in its overall database snapshot dated 2026-11-12.",
-        "Its latest displayed period reports 151 tournaments and 437 top-cut decks; blade usage percentages are top-cut representation, not battle win rates."
-      ]
+        "Homepage tier list now includes 46 ranked blades across X, S, A, B and C tiers, with all-time win percentage and pick count.",
+        "Current 30-day meta report: 148 tournaments, 428 reported top-cut decks and 1,390 combo picks; Shark Scale leads reported top-cut usage at 66.1%.",
+        "Most-played full build is Wizard Rod 1-60H with 134 cuts; this is an appearance count, not a win rate."
+      ],
+      "homepageTierList": [
+        {
+          "rank": 1,
+          "blade": "Aero Pegasus",
+          "tier": "X",
+          "winPercent": 22.4,
+          "picks": 2380
+        },
+        {
+          "rank": 2,
+          "blade": "Shark Scale",
+          "tier": "X",
+          "winPercent": 49.7,
+          "picks": 5442
+        },
+        {
+          "rank": 3,
+          "blade": "Wizard Rod",
+          "tier": "X",
+          "winPercent": 63.5,
+          "picks": 7085
+        },
+        {
+          "rank": 4,
+          "blade": "Knight Shield",
+          "tier": "X",
+          "winPercent": 1.2,
+          "picks": 130
+        },
+        {
+          "rank": 5,
+          "blade": "Blast",
+          "tier": "X",
+          "winPercent": 12.6,
+          "picks": 1351
+        },
+        {
+          "rank": 6,
+          "blade": "Glory Valkyrie",
+          "tier": "S",
+          "winPercent": 3.8,
+          "picks": 432
+        },
+        {
+          "rank": 7,
+          "blade": "Cobalt Dragoon",
+          "tier": "S",
+          "winPercent": 22,
+          "picks": 2567
+        },
+        {
+          "rank": 8,
+          "blade": "Hover Wyvern",
+          "tier": "S",
+          "winPercent": 18.2,
+          "picks": 2112
+        },
+        {
+          "rank": 9,
+          "blade": "Meteor Dragoon",
+          "tier": "S",
+          "winPercent": 6.9,
+          "picks": 810
+        },
+        {
+          "rank": 10,
+          "blade": "Sieg Superion",
+          "tier": "S",
+          "winPercent": 1.1,
+          "picks": 124
+        },
+        {
+          "rank": 11,
+          "blade": "Delta",
+          "tier": "S",
+          "winPercent": 1.4,
+          "picks": 157
+        },
+        {
+          "rank": 12,
+          "blade": "Dran Strike",
+          "tier": "S",
+          "winPercent": 3.2,
+          "picks": 376
+        },
+        {
+          "rank": 13,
+          "blade": "Bullet Griffon",
+          "tier": "S",
+          "winPercent": 2.3,
+          "picks": 266
+        },
+        {
+          "rank": 14,
+          "blade": "Mummy Curse",
+          "tier": "S",
+          "winPercent": 1.9,
+          "picks": 220
+        },
+        {
+          "rank": 15,
+          "blade": "Hells Nether",
+          "tier": "A",
+          "winPercent": 1.3,
+          "picks": 152
+        },
+        {
+          "rank": 16,
+          "blade": "Phoenix Wing",
+          "tier": "A",
+          "winPercent": 25.2,
+          "picks": 3002
+        },
+        {
+          "rank": 17,
+          "blade": "Heavens Ring",
+          "tier": "A",
+          "winPercent": 0.5,
+          "picks": 63
+        },
+        {
+          "rank": 18,
+          "blade": "Silver Wolf",
+          "tier": "A",
+          "winPercent": 14.4,
+          "picks": 1760
+        },
+        {
+          "rank": 19,
+          "blade": "Blitz",
+          "tier": "A",
+          "winPercent": 0.9,
+          "picks": 109
+        },
+        {
+          "rank": 20,
+          "blade": "Tyranno Beat",
+          "tier": "A",
+          "winPercent": 9.1,
+          "picks": 1107
+        },
+        {
+          "rank": 21,
+          "blade": "Golem Rock",
+          "tier": "A",
+          "winPercent": 4.8,
+          "picks": 638
+        },
+        {
+          "rank": 22,
+          "blade": "Eclipse",
+          "tier": "A",
+          "winPercent": 0.8,
+          "picks": 91
+        },
+        {
+          "rank": 23,
+          "blade": "Hells Scythe",
+          "tier": "A",
+          "winPercent": 2.5,
+          "picks": 299
+        },
+        {
+          "rank": 24,
+          "blade": "Dran Dagger",
+          "tier": "B",
+          "winPercent": 0.8,
+          "picks": 97
+        },
+        {
+          "rank": 25,
+          "blade": "Rage",
+          "tier": "B",
+          "winPercent": 0.6,
+          "picks": 70
+        },
+        {
+          "rank": 26,
+          "blade": "Scorpio Spear",
+          "tier": "B",
+          "winPercent": 3.6,
+          "picks": 451
+        },
+        {
+          "rank": 27,
+          "blade": "Shark Edge",
+          "tier": "B",
+          "winPercent": 3.2,
+          "picks": 417
+        },
+        {
+          "rank": 28,
+          "blade": "Wizard Arrow",
+          "tier": "B",
+          "winPercent": 0.7,
+          "picks": 92
+        },
+        {
+          "rank": 29,
+          "blade": "Clock Mirage",
+          "tier": "B",
+          "winPercent": 2.3,
+          "picks": 308
+        },
+        {
+          "rank": 30,
+          "blade": "Impact Drake",
+          "tier": "B",
+          "winPercent": 2.5,
+          "picks": 311
+        },
+        {
+          "rank": 31,
+          "blade": "Valor Bison",
+          "tier": "B",
+          "winPercent": 0.5,
+          "picks": 67
+        },
+        {
+          "rank": 32,
+          "blade": "Crimson Garuda",
+          "tier": "B",
+          "winPercent": 0.6,
+          "picks": 79
+        },
+        {
+          "rank": 33,
+          "blade": "Samurai Saber",
+          "tier": "B",
+          "winPercent": 1.6,
+          "picks": 213
+        },
+        {
+          "rank": 34,
+          "blade": "Knight Mail",
+          "tier": "B",
+          "winPercent": 3.9,
+          "picks": 528
+        },
+        {
+          "rank": 35,
+          "blade": "Samurai Calibur",
+          "tier": "B",
+          "winPercent": 1.4,
+          "picks": 190
+        },
+        {
+          "rank": 36,
+          "blade": "Dran Sword",
+          "tier": "B",
+          "winPercent": 1.3,
+          "picks": 185
+        },
+        {
+          "rank": 37,
+          "blade": "Dran Buster",
+          "tier": "B",
+          "winPercent": 4,
+          "picks": 469
+        },
+        {
+          "rank": 38,
+          "blade": "Hells Chain",
+          "tier": "B",
+          "winPercent": 1,
+          "picks": 122
+        },
+        {
+          "rank": 39,
+          "blade": "Whale Wave",
+          "tier": "C",
+          "winPercent": 1.9,
+          "picks": 255
+        },
+        {
+          "rank": 40,
+          "blade": "Hells Hammer",
+          "tier": "C",
+          "winPercent": 0.7,
+          "picks": 113
+        },
+        {
+          "rank": 41,
+          "blade": "Roar Tyranno",
+          "tier": "C",
+          "winPercent": 1,
+          "picks": 144
+        },
+        {
+          "rank": 42,
+          "blade": "Cobalt Drake",
+          "tier": "C",
+          "winPercent": 0.9,
+          "picks": 112
+        },
+        {
+          "rank": 43,
+          "blade": "Brave",
+          "tier": "C",
+          "winPercent": 0.8,
+          "picks": 113
+        },
+        {
+          "rank": 44,
+          "blade": "Weiss Tiger",
+          "tier": "C",
+          "winPercent": 0.4,
+          "picks": 61
+        },
+        {
+          "rank": 45,
+          "blade": "Unicorn Sting",
+          "tier": "C",
+          "winPercent": 1.6,
+          "picks": 218
+        },
+        {
+          "rank": 46,
+          "blade": "Orochi Cluster",
+          "tier": "C",
+          "winPercent": 0.3,
+          "picks": 61
+        }
+      ],
+      "currentMeta": {
+        "reportUpdatedAt": "2026-11-13",
+        "window": "2026-10-15 to 2026-11-13",
+        "resultsThrough": "2026-11-09",
+        "tournaments": 148,
+        "topCutDecks": 428,
+        "comboPicks": 1390,
+        "mostUsedBlades": [
+          {
+            "blade": "Shark Scale",
+            "usagePercent": 66.1,
+            "cuts": 283
+          },
+          {
+            "blade": "Wizard Rod",
+            "usagePercent": 60.3,
+            "cuts": 258
+          },
+          {
+            "blade": "Glory Valkyrie",
+            "usagePercent": 24.5,
+            "cuts": 105
+          }
+        ],
+        "mostPlayedBuilds": [
+          {
+            "combo": "Wizard Rod 1-60H",
+            "cuts": 134
+          },
+          {
+            "combo": "Wizard Rod 1-60FB",
+            "cuts": 48
+          },
+          {
+            "combo": "Glory Valkyrie K",
+            "cuts": 46
+          },
+          {
+            "combo": "Cobalt Dragoon 9-60E",
+            "cuts": 40
+          },
+          {
+            "combo": "Shark Scale 3-60Nr",
+            "cuts": 38
+          }
+        ],
+        "ratchets": [
+          {
+            "part": "1-60",
+            "usagePercent": 78.5
+          },
+          {
+            "part": "9-60",
+            "usagePercent": 55.4
+          },
+          {
+            "part": "3-60",
+            "usagePercent": 36.2
+          },
+          {
+            "part": "1-50",
+            "usagePercent": 21.3
+          },
+          {
+            "part": "7-60",
+            "usagePercent": 20.1
+          }
+        ],
+        "bits": [
+          {
+            "part": "Hexa",
+            "usagePercent": 46.7
+          },
+          {
+            "part": "Free Ball",
+            "usagePercent": 40
+          },
+          {
+            "part": "Narrow",
+            "usagePercent": 37.9
+          },
+          {
+            "part": "Rush",
+            "usagePercent": 37.1
+          },
+          {
+            "part": "Kick",
+            "usagePercent": 36
+          }
+        ],
+        "movers": [
+          {
+            "blade": "Sieg Superion",
+            "previousPercent": 7.1,
+            "currentPercent": 18,
+            "changePercentagePoints": 10.9
+          },
+          {
+            "blade": "Knight Shield",
+            "previousPercent": 0.3,
+            "currentPercent": 4.9,
+            "changePercentagePoints": 4.6
+          },
+          {
+            "blade": "Luster Dragoon",
+            "previousPercent": 0,
+            "currentPercent": 2.8,
+            "changePercentagePoints": 2.8
+          },
+          {
+            "blade": "Hells Nether",
+            "previousPercent": 10.4,
+            "currentPercent": 12.9,
+            "changePercentagePoints": 2.5
+          },
+          {
+            "blade": "Delta",
+            "previousPercent": 2,
+            "currentPercent": 4.2,
+            "changePercentagePoints": 2.2
+          },
+          {
+            "blade": "Cobalt Dragoon",
+            "previousPercent": 15.5,
+            "currentPercent": 17.1,
+            "changePercentagePoints": 1.6
+          },
+          {
+            "blade": "Silver Wolf",
+            "previousPercent": 12.7,
+            "currentPercent": 6.1,
+            "changePercentagePoints": -6.6
+          },
+          {
+            "blade": "Blast",
+            "previousPercent": 8.9,
+            "currentPercent": 4,
+            "changePercentagePoints": -4.9
+          },
+          {
+            "blade": "Dran Strike",
+            "previousPercent": 9.6,
+            "currentPercent": 6.3,
+            "changePercentagePoints": -3.2
+          },
+          {
+            "blade": "Hover Wyvern",
+            "previousPercent": 10.9,
+            "currentPercent": 8.9,
+            "changePercentagePoints": -2
+          },
+          {
+            "blade": "Aero Pegasus",
+            "previousPercent": 23.9,
+            "currentPercent": 22,
+            "changePercentagePoints": -1.9
+          },
+          {
+            "blade": "Bullet Griffon",
+            "previousPercent": 6.1,
+            "currentPercent": 4.4,
+            "changePercentagePoints": -1.7
+          }
+        ],
+        "note": "Tier-list winPercent and picks are all-time homepage metrics; currentMeta usagePercent values are 30-day reported top-cut representation. Do not conflate them."
+      }
     },
     {
       "sourceId": "beybladewiki-meta",
