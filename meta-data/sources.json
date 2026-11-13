@@ -7,9 +7,9 @@
       "name": "Beywatch.gg",
       "url": "https://beywatch.gg/",
       "kind": "competitive-meta",
-      "collection": "disabled",
+      "collection": "manual-review",
       "rightsStatus": "review-required",
-      "notes": "No documented public API or automatic-reuse permission verified yet."
+      "notes": "Short, attributed snapshots may be recorded manually. No automated collection until terms/API/permission are verified; never bypass access controls."
     },
     {
       "id": "combo-finder",
