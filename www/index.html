@@ -6149,6 +6149,7 @@ async function readCompetitiveMeta(){
     dataStatus:data.dataStatus||'',
     eventCount:Number(data.eventCount)||0,
     sourceCount:Number(data.sourceCount)||0,
+    sourceSnapshots:(data.sourceSnapshots||[]).slice(0,6).map(snapshot=>({sourceName:snapshot.sourceName,sourceUrl:snapshot.sourceUrl,updatedAt:snapshot.updatedAt,window:snapshot.window,sample:snapshot.sample,metricDefinition:snapshot.metricDefinition,topCombos:(snapshot.topCombos||[]).slice(0,5),topParts:snapshot.topParts||null,highlights:(snapshot.highlights||[]).slice(0,5)})),
     combos:data.combos.slice(0,12).map(item=>({
      combo:item.combo,score:item.score,first:item.first,second:item.second,
      third:item.third,topCut:item.topCut,eventCount:item.eventCount,
