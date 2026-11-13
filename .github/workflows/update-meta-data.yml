@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "meta-data/events.json"
+      - "meta-data/source-snapshots.json"
       - "scripts/build_meta.py"
       - ".github/workflows/update-meta-data.yml"
   schedule:
