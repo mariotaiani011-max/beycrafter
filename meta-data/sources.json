@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "policy": "Only collect automatically from sources whose terms, license, API, and access method have been checked. Do not bypass login, CAPTCHA, Cloudflare, rate limits, or anti-bot controls.",
+  "sources": [
+    {
+      "id": "beywatch",
+      "name": "Beywatch.gg",
+      "url": "https://beywatch.gg/",
+      "kind": "competitive-meta",
+      "collection": "disabled",
+      "rightsStatus": "review-required",
+      "notes": "No documented public API or automatic-reuse permission verified yet."
+    },
+    {
+      "id": "combo-finder",
+      "name": "Beyblade X Combo Finder",
+      "url": "https://github.com/albertocabasvidani/beyblade-x-combo-finder",
+      "kind": "aggregator-reference",
+      "collection": "disabled",
+      "rightsStatus": "no-license-found",
+      "notes": "Use as methodological reference only. Do not copy its code or dataset."
+    },
+    {
+      "id": "metabeys",
+      "name": "MetaBeys",
+      "url": "https://www.metabeys.com/events/completed",
+      "kind": "tournament-results",
+      "collection": "disabled",
+      "rightsStatus": "review-required",
+      "notes": "Check terms and request permission before bulk collection or app redistribution."
+    },
+    {
+      "id": "wbo",
+      "name": "World Beyblade Organization",
+      "url": "https://worldbeyblade.org/Thread-Winning-Combinations-at-WBO-Organized-Events-Beyblade-X-BBX",
+      "kind": "tournament-results",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Public thread; verify site rules and permitted access before automated collection. Never bypass anti-bot protection."
+    },
+    {
+      "id": "bbxweekly",
+      "name": "BBX Weekly",
+      "url": "https://bbxweekly.com/4weeks",
+      "kind": "part-rankings",
+      "collection": "disabled",
+      "rightsStatus": "review-required",
+      "notes": "Verify terms and reuse permission."
+    },
+    {
+      "id": "sbbl",
+      "name": "Spanish BeyBattle League",
+      "url": "https://sbbl.es/beyblade-database/beyblade-stats",
+      "kind": "tournament-statistics",
+      "collection": "disabled",
+      "rightsStatus": "review-required",
+      "notes": "Verify terms and reuse permission."
+    },
+    {
+      "id": "probladers-italia",
+      "name": "Pro Bladers Italia",
+      "url": "https://www.probladers.it/ranking/",
+      "kind": "tournament-rankings",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Ask the organizer before automated collection or redistribution."
+    },
+    {
+      "id": "beycrate",
+      "name": "Beycrate Meta Sources",
+      "url": "https://meta.beycrate.com/sources",
+      "kind": "tournament-aggregation",
+      "collection": "disabled",
+      "rightsStatus": "permission-required-for-bulk-use",
+      "notes": "Attribution for quoted figures is allowed; bulk copying or integrating data into an app requires permission."
+    },
+    {
+      "id": "bbx-vault",
+      "name": "BBX Vault",
+      "url": "https://www.bbxvault.com/terms",
+      "kind": "competitive-meta",
+      "collection": "blocked",
+      "rightsStatus": "automated-scraping-prohibited",
+      "notes": "Terms prohibit bulk/automatic scraping. Do not collect automatically."
+    },
+    {
+      "id": "beybxdb",
+      "name": "Beyblade X Database",
+      "url": "https://www.beybxdb.com/",
+      "kind": "parts-reference",
+      "collection": "disabled",
+      "rightsStatus": "permission-required",
+      "notes": "Request permission and credit before reusing content or images."
+    }
+  ]
+}
