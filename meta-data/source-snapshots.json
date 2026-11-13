@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "note": "Small, attributed manual reference snapshots. These are independent publisher-reported metrics, not raw event rows. Do not combine counts across publishers: sources may overlap or use different definitions. Re-check freshness before treating as current.",
+  "snapshots": [
+    {
+      "sourceId": "beybladewiki-meta",
+      "sourceName": "Beyblade Wiki — Competitive Meta",
+      "sourceUrl": "https://beybladewiki.com/competitive/meta/x",
+      "updatedAt": "2026-11-01",
+      "window": "90 days: 2026-08-03 to 2026-11-01",
+      "sample": "651 WBO events; 2,034 top-three placements",
+      "metricDefinition": "Counts of top-three combo placements reported from WBO winning-combination posts; a placement is not necessarily a win.",
+      "topCombos": [
+        {
+          "combo": "WizardRod 1-60 Hexa",
+          "placements": 607,
+          "sharePercent": 29.8,
+          "events": 390
+        },
+        {
+          "combo": "SharkScale 1-70 Low Rush",
+          "placements": 177,
+          "sharePercent": 8.7,
+          "events": 157
+        },
+        {
+          "combo": "WizardRod 1-60 Free Ball",
+          "placements": 168,
+          "sharePercent": 8.3,
+          "events": 147
+        },
+        {
+          "combo": "GloryValkyrie Kick",
+          "placements": 156,
+          "sharePercent": 7.7,
+          "events": 138
+        },
+        {
+          "combo": "CobaltDragoon 9-60 Elevate",
+          "placements": 133,
+          "sharePercent": 6.5,
+          "events": 121
+        }
+      ]
+    },
+    {
+      "sourceId": "bbxhub-meta",
+      "sourceName": "BBXHub — Weekly Meta Digest",
+      "sourceUrl": "https://bbxhub.net/",
+      "updatedAt": "2026-11-02",
+      "window": "2026-10-26 to 2026-11-02",
+      "sample": "8 events; 74 combos analyzed",
+      "metricDefinition": "Publisher-reported weekly use of parts in winning combos; this is a weekly snapshot, not a universal win rate.",
+      "topParts": {
+        "blades": [
+          "WizardRod",
+          "SharkScale",
+          "WyvernHover"
+        ],
+        "ratchets": [
+          "1-60",
+          "9-60",
+          "7-60"
+        ],
+        "bits": [
+          "Low Rush",
+          "Hexa",
+          "Free Ball",
+          "Kick",
+          "Rush"
+        ]
+      }
+    },
+    {
+      "sourceId": "beydle-meta",
+      "sourceName": "Beydle — Tournament Meta",
+      "sourceUrl": "https://beydle.com/meta/combos",
+      "updatedAt": "2026-11-08",
+      "window": "October 2026 report; underlying data through 2026-11-03",
+      "metricDefinition": "Publisher-reported top-three finishes and points; separate from other publishers' datasets.",
+      "highlights": [
+        "Shark Scale: 188 points and 34 recorded first-place finishes in the October report.",
+        "Wizard Rod 1-60 Hexa: 37 top-three finishes in the displayed report.",
+        "Shark Scale 1-70 Low Rush: 12 top-three finishes in the displayed report.",
+        "Wizard Rod 1-60 Free Ball: 11 top-three finishes in the displayed report."
+      ]
+    },
+    {
+      "sourceId": "beyblade-x-wiki-meta",
+      "sourceName": "Beyblade X Wiki — Meta Tier List",
+      "sourceUrl": "https://beybladexwiki.com/en-sg/meta",
+      "updatedAt": "2026-11-09",
+      "window": "Tournaments through 2026-11-07; 2026-08-09 to 2026-11-07",
+      "sample": "524 tournaments worldwide",
+      "metricDefinition": "Publisher-reported podium frequency; definitions differ from other sources.",
+      "highlights": [
+        "WizardRod 1-60 Hexa: reported on the podium in 63% of tournaments.",
+        "CobaltDragoon 9-60 Elevate: reported on the podium in 28% of tournaments."
+      ]
+    }
+  ]
+}
