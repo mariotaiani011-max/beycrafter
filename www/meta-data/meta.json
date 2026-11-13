@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": null,
+  "methodology": "Deterministic points from verified placements only; not a win-rate estimate.",
+  "scoring": {
+    "first": 10,
+    "second": 7,
+    "third": 5,
+    "topCut": 2
+  },
+  "combos": [],
+  "sourceCount": 0,
+  "eventCount": 0,
+  "dataStatus": "No verified event records imported yet."
+}
