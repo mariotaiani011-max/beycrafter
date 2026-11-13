@@ -17,6 +17,8 @@ def load_json(path):
 def main():
     source_doc = load_json(DATA / "sources.json")
     event_doc = load_json(DATA / "events.json")
+    snapshot_path = DATA / "source-snapshots.json"
+    snapshot_doc = load_json(snapshot_path) if snapshot_path.exists() else {"snapshots": []}
     allowed_sources = {
         item["id"] for item in source_doc.get("sources", [])
         if item.get("collection") not in ("blocked", "disabled")
@@ -81,6 +83,7 @@ def main():
         "combos": combos,
         "sourceCount": len({e["sourceId"] for c in combos for e in c["evidence"]}),
         "eventCount": valid_events,
+        "sourceSnapshots": snapshot_doc.get("snapshots", []),
         "dataStatus": "Verified tournament records available." if combos else "No verified event records imported yet."
     }
     payload = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
