@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-13T10:43:38.845386+00:00",
+  "generatedAt": "2026-11-13T10:45:05.442330+00:00",
   "methodology": "Deterministic points from verified placements only; not a win-rate estimate.",
   "scoring": {
     "first": 10,
@@ -11,7 +11,6 @@
   "combos": [],
   "sourceCount": 0,
   "eventCount": 0,
-  "dataStatus": "Attributed publisher snapshots available; no verified raw event records imported yet.",
   "sourceSnapshots": [
     {
       "sourceId": "beywatch",
@@ -155,5 +154,6 @@
         "CobaltDragoon 9-60 Elevate: reported on the podium in 28% of tournaments."
       ]
     }
-  ]
+  ],
+  "dataStatus": "No verified event records imported yet."
 }
