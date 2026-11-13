@@ -3,6 +3,52 @@
   "note": "Small, attributed manual reference snapshots. These are independent publisher-reported metrics, not raw event rows. Do not combine counts across publishers: sources may overlap or use different definitions. Re-check freshness before treating as current.",
   "snapshots": [
     {
+      "sourceId": "beywatch",
+      "sourceName": "BEYWATCH.GG — November 2026 Meta Report",
+      "sourceUrl": "https://beywatch.gg/",
+      "updatedAt": "2026-11-12",
+      "window": "2026-10-14 to 2026-11-12; results through 2026-11-09",
+      "sample": "151 tournaments; 437 reported top-cut decks",
+      "metricDefinition": "Publisher-reported blade usage among reported top-cut decks. This is usage in reported cuts, not the percentage of all players or battle win rate.",
+      "topParts": {
+        "blades": [
+          {
+            "part": "Shark Scale",
+            "usagePercent": 66.1,
+            "cuts": 289
+          },
+          {
+            "part": "Wizard Rod",
+            "usagePercent": 60,
+            "cuts": 262
+          },
+          {
+            "part": "Glory Valkyrie",
+            "usagePercent": 24.7,
+            "cuts": 108
+          }
+        ],
+        "changes": [
+          {
+            "part": "Sieg Superion",
+            "previousPercent": 7,
+            "currentPercent": 17.6,
+            "changePercentagePoints": 10.6
+          },
+          {
+            "part": "Silver Wolf",
+            "previousPercent": 12.6,
+            "currentPercent": 6.2,
+            "changePercentagePoints": -6.4
+          }
+        ]
+      },
+      "highlights": [
+        "BEYWATCH reports 37.7K combos and 3,998 events in its overall database snapshot dated 2026-11-12.",
+        "Its latest displayed period reports 151 tournaments and 437 top-cut decks; blade usage percentages are top-cut representation, not battle win rates."
+      ]
+    },
+    {
       "sourceId": "beybladewiki-meta",
       "sourceName": "Beyblade Wiki — Competitive Meta",
       "sourceUrl": "https://beybladewiki.com/competitive/meta/x",
