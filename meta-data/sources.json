@@ -91,6 +91,42 @@
       "collection": "disabled",
       "rightsStatus": "permission-required",
       "notes": "Request permission and credit before reusing content or images."
+    },
+    {
+      "id": "beybladewiki-meta",
+      "name": "Beyblade Wiki Competitive Meta",
+      "url": "https://beybladewiki.com/competitive/meta/x",
+      "kind": "aggregated-wbo-meta",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Use only short attributed source snapshots until automated reuse permission and methodology are verified."
+    },
+    {
+      "id": "bbxhub-meta",
+      "name": "BBXHub Weekly Meta Digest",
+      "url": "https://bbxhub.net/",
+      "kind": "weekly-meta-snapshot",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Do not bulk scrape or republish; keep snapshots attributed and separate from other datasets."
+    },
+    {
+      "id": "beydle-meta",
+      "name": "Beydle Tournament Meta",
+      "url": "https://beydle.com/meta/combos",
+      "kind": "aggregated-wbo-meta",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Use only short attributed source snapshots until automated reuse permission and methodology are verified."
+    },
+    {
+      "id": "beyblade-x-wiki-meta",
+      "name": "Beyblade X Wiki Meta Tier List",
+      "url": "https://beybladexwiki.com/en-sg/meta",
+      "kind": "aggregated-tournament-meta",
+      "collection": "manual-review",
+      "rightsStatus": "review-required",
+      "notes": "Independent aggregate; preserve its stated window and definitions, do not merge with WBO-derived counts without deduplication."
     }
   ]
 }
