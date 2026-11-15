@@ -3094,7 +3094,7 @@ function toggleSetting(key, val) {
  '6-60','6-80','7-55','7-60','7-70','7-80','8-70','9-60','9-70','9-80','M-85'
  ];
  const UNIQUE_RATCHETS = Array.from(new Set([
- ...CATALOG.map(c => c.ratchet_name).filter(r => r && /^(?:\\d+-\\d{2}|M-\\d{2})$/.test(r)),
+ ...CATALOG.map(c => c.ratchet_name).filter(r => r && /^(?:\d+-\d{2}|M-\d{2})$/.test(r)),
  ...RELEASED_RATCHETS
  ]));
 
