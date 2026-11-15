@@ -2483,6 +2483,10 @@ function toggleSetting(key, val) {
  ,{ name: 'Valkyrie Volt', blade: 'Valkyrie Volt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Gunmetal Ver.'] }
  ,{ name: 'Cutter Shinobi', blade: 'Cutter Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX Infinity', catalogOnly: true }
 
+
+
+ ];
+
  const BEY_EDITION_MAP = {
   'Dran Sword': ['Metal Coat: Black — J.League Ver.', 'Version 2.0'],
   'Hells Chain': ['Metal Coat: Black'],
@@ -2507,8 +2511,6 @@ function toggleSetting(key, val) {
   const extra = BEY_EDITION_MAP[b.blade];
   if (extra) b.editions = Array.from(new Set([...(b.editions || []), ...extra]));
  });
-
- ];
 
  const ASSIST_BLADES = ['Bump', 'Turn', 'Charge', 'Jaggy', 'Dual', 'Knuckle', 'Erase', 'Vertical', 'Wheel', 'Odd', 'Quell' ];
  const UPPER_BLADES = ['Break', 'Flow', 'Guard', 'Outer', 'Peak', 'Quell' ];
