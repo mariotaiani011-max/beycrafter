@@ -5256,7 +5256,7 @@ const RAIL_NODES = [];
  }
 
  let wakeLockObj = null;
- async function requestAppWakeLock() {
+ async async function requestAppWakeLock() {
  if (!appSettings.wakeLock) return;
  try {
  if ('wakeLock' in navigator && document.visibilityState === 'visible') {
@@ -5281,7 +5281,7 @@ const RAIL_NODES = [];
  }
  }
 
- async function tryAutoReconnectPass() {
+ async async function tryAutoReconnectPass() {
  if (!appSettings.autoReconnect || !navigator.bluetooth) return;
  try {
  if (navigator.bluetooth.getDevices) {
