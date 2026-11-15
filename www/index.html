@@ -1279,6 +1279,14 @@ html, body, *, *::before, *::after {
      <summary>🎒 IL MIO INVENTARIO <span class="inventory-chevron">⌄</span></summary>
      <div id="hub-inventory-list"></div>
    </details>
+   <details id="hub-combo-lab-dropdown" class="hub-inventory-dropdown" style="margin-top:14px;">
+     <summary>🧪 COMBO LAB <span class="inventory-chevron">⌄</span></summary>
+     <div style="padding:12px 10px 10px;">
+       <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea, salva e organizza le tue combo personalizzate usando i componenti della tua collezione.</div>
+       <button class="primary-button" style="width:100%;" onclick="openComboLab()">＋ CREA UNA COMBO</button>
+       <div id="hub-combo-lab-list" style="margin-top:10px;"></div>
+     </div>
+   </details>
    <details id="hub-tournament-dropdown" class="hub-inventory-dropdown" style="margin-top:22px;">
      <summary>🏟️ MODALITÀ TORNEO <span class="inventory-chevron">⌄</span></summary>
      <div class="bey-card" style="margin-top:10px;margin-bottom:12px;">
@@ -2908,6 +2916,15 @@ function toggleSetting(key, val) {
  }
 
  function saveHomeCombo() {
+ if (state.editTarget === 'comboLab') {
+   const name = document.getElementById('edit-blader-input').value.trim() || 'Combo senza nome';
+   const combos = hubRead('beycrafter_combo_lab', []);
+   combos.unshift({id:'cl_'+Date.now().toString(36),name,blade:state.editModal.blade,ratchet:state.editModal.ratchet,bit:state.editModal.bit,createdAt:Date.now()});
+   hubWrite('beycrafter_combo_lab', combos.slice(0,50));
+   closeHomeModal();renderComboLab();
+   const dropdown=document.getElementById('hub-combo-lab-dropdown');if(dropdown)dropdown.open=true;
+   return;
+ }
  if (typeof state.editTarget === 'number') { saveDeckSlot(); return; }
  let nameInput = document.getElementById('edit-blader-input').value.trim();
  if (nameInput) state.bladerName = nameInput;
@@ -4965,7 +4982,29 @@ const RAIL_NODES = [];
     }).join('');
     const inventory=document.getElementById('hub-inventory-list');
     if(inventory){const owned=hubOwned();const equipped=hubRead('beycrafter_hub_equipped',{});inventory.innerHTML=owned.length?owned.map(id=>{const x=HUB_SHOP_ITEMS.find(a=>a.id===id);if(!x)return '';const active=equipped[x.id]===true;return `<div class="collection-item"><div style="flex:1;"><div class="collection-item-title">${x.icon} ${x.name}</div><div class="collection-item-sub">${active?'Equipaggiato':'Posseduto · non equipaggiato'}</div></div><button class="chip ${active?'cosmetic-equipped':''}" onclick="hubToggleEquip('${x.id}')">${active?'Rimuovi':'Equipaggia'}</button></div>`;}).join(''):'<div class="bey-card" style="color:var(--text-secondary);font-size:12px;">Inventario vuoto: visita il negozio per ottenere il tuo primo oggetto.</div>';}
-    renderDailyMissions();renderBeyPass();renderTournamentNameInputs();renderTournament();renderHubStats();
+    renderDailyMissions();renderBeyPass();renderTournamentNameInputs();renderTournament();renderHubStats();renderComboLab();
+  }
+  function renderComboLab(){
+    const el=document.getElementById('hub-combo-lab-list');if(!el)return;
+    const combos=hubRead('beycrafter_combo_lab',[]);
+    if(!combos.length){el.innerHTML='<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">Non hai ancora salvato combo. Creane una per iniziare! ⚡</div>';return;}
+    el.innerHTML=combos.map(c=>`<div class="collection-item" style="align-items:center;gap:8px;"><div style="flex:1;min-width:0;"><div class="collection-item-title">${escapeHubHtml(c.name||'Combo')}</div><div class="collection-item-sub">${escapeHubHtml([c.blade,c.ratchet,c.bit].filter(Boolean).join(' · '))}</div></div><button class="chip" onclick="applyComboLab('${c.id}')">Usa</button><button class="chip" aria-label="Elimina combo" onclick="deleteComboLab('${c.id}')">✕</button></div>`).join('');
+  }
+  function openComboLab(){
+    state.editTarget='comboLab';state.editModal={...(state.mainCombo||{blade:UNIQUE_BLADES[0],ratchet:NUMERIC_RATCHETS[0],bit:UNIQUE_BITS[0]})};
+    state.homeSearchQuery='';const input=document.getElementById('home-search-input');if(input)input.value='';
+    const name=document.getElementById('edit-blader-input');if(name)name.value='Combo Lab '+(hubRead('beycrafter_combo_lab',[]).length+1);
+    const title=document.querySelector('#modal-edit-home .modal-title');if(title)title.innerText='🧪 CREA COMBO · COMBO LAB';
+    renderModalChips();document.getElementById('modal-edit-home').classList.add('active');
+  }
+  function applyComboLab(id){
+    const c=hubRead('beycrafter_combo_lab',[]).find(x=>x.id===id);if(!c)return;
+    state.mainCombo={blade:c.blade,ratchet:c.ratchet,bit:c.bit};
+    localStorage.setItem('beycrafter_main_combo',JSON.stringify(state.mainCombo));renderHome();alert('Combo applicata alla Home! ⚡');
+  }
+  function deleteComboLab(id){
+    if(!confirm('Eliminare questa combo salvata?'))return;
+    hubWrite('beycrafter_combo_lab',hubRead('beycrafter_combo_lab',[]).filter(x=>x.id!==id));renderComboLab();
   }
   function hubToggleEquip(id){
     if(!hubOwned().includes(id))return;
