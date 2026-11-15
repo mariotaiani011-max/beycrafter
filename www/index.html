@@ -2895,7 +2895,7 @@ function toggleSetting(key, val) {
   'Bite Croc': ['Metallic Coat: Green'],
   'Dran Arc S': ['Metallic Coat: Blue'],
   'Pearl Tiger': [],
-  'Valor': ['Metallic Coat: White — DMM Kuji Last Chance Prize']
+  'Valor': ['Metallic Coat: White — DMM Kuji Last Chance Prize'],
 
   'EVA Arc B': ['Metallic Coat: Orange — EVA-00 Ver.'],
   'EVA Brave A': ['Metallic Coat: Violet — EVA-01 Ver.'],
@@ -5256,7 +5256,7 @@ const RAIL_NODES = [];
  }
 
  let wakeLockObj = null;
- async async function requestAppWakeLock() {
+ async function requestAppWakeLock() {
  if (!appSettings.wakeLock) return;
  try {
  if ('wakeLock' in navigator && document.visibilityState === 'visible') {
@@ -5281,7 +5281,7 @@ const RAIL_NODES = [];
  }
  }
 
- async async function tryAutoReconnectPass() {
+ async function tryAutoReconnectPass() {
  if (!appSettings.autoReconnect || !navigator.bluetooth) return;
  try {
  if (navigator.bluetooth.getDevices) {
