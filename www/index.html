@@ -3088,15 +3088,7 @@ function toggleSetting(key, val) {
  });
 
  const UNIQUE_BLADES = Array.from(new Set(CATALOG.map(c => c.blade_name)));
- const RELEASED_RATCHETS = [
- '0-60','0-80','1-50','1-60','1-80','2-60','2-70','2-80',
- '3-60','3-70','3-80','4-50','4-70','4-80','5-50','5-60','5-70','5-80',
- '6-60','6-80','7-55','7-60','7-70','7-80','8-70','9-60','9-70','9-80','M-85'
- ];
- const UNIQUE_RATCHETS = Array.from(new Set([
- ...CATALOG.map(c => c.ratchet_name).filter(r => r && /^(?:\d+-\d{2}|M-\d{2})$/.test(r)),
- ...RELEASED_RATCHETS
- ]));
+ const UNIQUE_RATCHETS = Array.from(new Set(CATALOG.map(c => c.ratchet_name)));
 
  function parseRatchetNumbers(r) {
  const m = r ? r.match(/(\d+)-(\d+)/) : null;
@@ -3115,40 +3107,13 @@ function toggleSetting(key, val) {
  }
 
  const NUMERIC_RATCHETS = sortRatchetsNumerically(UNIQUE_RATCHETS.filter(r => /\d/.test(r)));
- const RELEASED_BITS = [
- 'Vortex (V)','Trans Kick (TK)','Ball (B)','Low Cyclone (LC)','Needle (N)',
- 'Gear Needle (GN)','Spike (S)','Hexa (H)','Level (L)','Elevate (E)',
- 'Low Flat (LF)','Free Ball (FB)','Gear Unite (GU)','Narrow (Nr)','Zap (Z)',
- 'Flat (F)','Rush (R)','Cyclone (C)','Yielding (Y)','Rubber Accel (RA)',
- 'Trans Point (TP)','Wall Ball (WB)','Dot (D)','Jolt (J)','Free Flat (FF)',
- 'Turbo (Tr)','Under Needle (UN)','Gear Point (GP)','Gear Rush (GR)',
- 'Merge (M)','Quake (Q)','Operate (Op)','Glide (G)','Point (P)','Metal Needle (MN)'
- ];
- const UNIQUE_BITS = Array.from(new Set([
- ...CATALOG.map(c => c.bit_name).filter(Boolean),
- ...RELEASED_BITS
- ]));
+ const UNIQUE_BITS = Array.from(new Set(CATALOG.map(c => c.bit_name)));
  const BLADE_TYPE_MAP = {};
  const BIT_TYPE_MAP = {};
  CATALOG.forEach(c => {
  if (!BLADE_TYPE_MAP[c.blade_name]) BLADE_TYPE_MAP[c.blade_name] = c.bey_type;
  if (!BIT_TYPE_MAP[c.bit_name]) BIT_TYPE_MAP[c.bit_name] = c.bey_type;
  });
- const RELEASED_BIT_TYPES = {
- 'Vortex (V)': 'Attacco', 'Trans Kick (TK)': 'Equilibrio', 'Ball (B)': 'Resistenza',
- 'Low Cyclone (LC)': 'Attacco', 'Needle (N)': 'Difesa', 'Gear Needle (GN)': 'Difesa',
- 'Spike (S)': 'Difesa', 'Hexa (H)': 'Equilibrio', 'Level (L)': 'Attacco',
- 'Elevate (E)': 'Equilibrio', 'Low Flat (LF)': 'Attacco', 'Free Ball (FB)': 'Resistenza',
- 'Gear Unite (GU)': 'Equilibrio', 'Narrow (Nr)': 'Resistenza', 'Zap (Z)': 'Equilibrio',
- 'Flat (F)': 'Attacco', 'Rush (R)': 'Attacco', 'Cyclone (C)': 'Attacco',
- 'Yielding (Y)': 'Resistenza', 'Rubber Accel (RA)': 'Attacco', 'Trans Point (TP)': 'Equilibrio',
- 'Wall Ball (WB)': 'Resistenza', 'Dot (D)': 'Difesa', 'Jolt (J)': 'Attacco',
- 'Free Flat (FF)': 'Attacco', 'Turbo (Tr)': 'Attacco', 'Under Needle (UN)': 'Difesa',
- 'Gear Point (GP)': 'Equilibrio', 'Gear Rush (GR)': 'Attacco', 'Merge (M)': 'Equilibrio',
- 'Quake (Q)': 'Attacco', 'Operate (Op)': 'Equilibrio', 'Glide (G)': 'Resistenza',
- 'Point (P)': 'Equilibrio', 'Metal Needle (MN)': 'Difesa'
- };
- Object.assign(BIT_TYPE_MAP, RELEASED_BIT_TYPES);
 
  function getBladeType(bladeName) {
  if (BLADE_TYPE_MAP[bladeName]) return BLADE_TYPE_MAP[bladeName];
