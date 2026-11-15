@@ -2510,6 +2510,8 @@ function toggleSetting(key, val) {
   if (extra) b.editions = Array.from(new Set([...(b.editions || []), ...extra]));
   if (b.blade === 'Glory') { b.aliases = Array.from(new Set([...(b.aliases || []), 'Glory Valkyrie'])); b.series = 'UX Infinity'; }
   if (b.blade === 'Shinobi') { b.aliases = Array.from(new Set([...(b.aliases || []), 'Cutter Shinobi'])); b.series = 'UX Infinity'; }
+  if (['Bullet Griffon', 'Hells Nether', 'Rampart', 'Valor', 'Seize'].includes(b.blade)) b.series = 'UX Infinity';
+  if (['Bahamut Blitz', 'Ragna Rage', 'Knight Fortress', 'Brachio Whip', 'Unicorn Delta', 'Tread Croc'].some(n => b.blade.startsWith(n))) b.series = 'CX Infinity';
  });
 
  const ASSIST_BLADES = ['Bump', 'Turn', 'Charge', 'Jaggy', 'Dual', 'Knuckle', 'Erase', 'Vertical', 'Wheel', 'Odd', 'Quell' ];
