@@ -2464,6 +2464,25 @@ function toggleSetting(key, val) {
  { name: 'Shatter Horus 9-65 GB', blade: 'Shatter Horus', ratchet: '9-65', bit: 'Gear Ball (GB)', type: 'Resistenza' },
  { name: 'Tread Croc TQ 5-50 GN', blade: 'Tread Croc TQ', ratchet: '5-50', bit: 'Gear Needle (GN)', type: 'Difesa' },
  { name: 'Flame Cerberus W 5-80 WB', blade: 'Flame Cerberus W', ratchet: '5-80', bit: 'Wall Ball (WB)', type: 'Difesa' }
+ ,{ name: 'Xeno Excalibur', blade: 'Xeno Excalibur', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Tricera Press', blade: 'Tricera Press', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Pegasus Blast', blade: 'Pegasus Blast', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Red'] }
+ ,{ name: 'Rock Leone', blade: 'Rock Leone', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Wolf Hunt', blade: 'Wolf Hunt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Dragoon Storm', blade: 'Dragoon Storm', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Phoenix Flare', blade: 'Phoenix Flare', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Storm Spriggan', blade: 'Storm Spriggan', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Backs Antlers', blade: 'Backs Antlers', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Orange'] }
+ ,{ name: 'Kraken Wriggle', blade: 'Kraken Wriggle', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Blue'] }
+ ,{ name: 'Hornet Fort', blade: 'Hornet Fort', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Yellow'] }
+ ,{ name: 'Drake Brave G', blade: 'Drake Brave G', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Blue'] }
+ ,{ name: 'Storm Pegasis', blade: 'Storm Pegasis', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Glory Valkyrie', blade: 'Glory Valkyrie', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX Infinity', catalogOnly: true, editions: ['Metal Coat: Blue'] }
+ ,{ name: 'Tiga Rage', blade: 'Tiga Rage', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Kid Hunt K', blade: 'Kid Hunt K', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metallic Coat: White'] }
+ ,{ name: 'Valkyrie Volt', blade: 'Valkyrie Volt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Gunmetal Ver.'] }
+ ,{ name: 'Cutter Shinobi', blade: 'Cutter Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX Infinity', catalogOnly: true }
+
  ];
 
  const ASSIST_BLADES = ['Bump', 'Turn', 'Charge', 'Jaggy', 'Dual', 'Knuckle', 'Erase', 'Vertical', 'Wheel', 'Odd', 'Quell' ];
@@ -2546,7 +2565,7 @@ function toggleSetting(key, val) {
  return { attack: 65 + (v1 % 11), defense: 65 + (v2 % 11), stamina: 65 + (v3 % 11) };
  }
 
- const CATALOG = RAW_BEYS.map((b, idx) => {
+ const CATALOG = RAW_BEYS.filter(b => !b.catalogOnly).map((b, idx) => {
  const stats = statsForBey(b.name, b.type);
  return { id: 'cat-' + idx, name: b.name, blade_name: b.blade, ratchet_name: b.ratchet, bit_name: b.bit, bey_type: b.type, attack: stats.attack, defense: stats.defense, stamina: stats.stamina };
  });
