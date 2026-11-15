@@ -2483,6 +2483,31 @@ function toggleSetting(key, val) {
  ,{ name: 'Valkyrie Volt', blade: 'Valkyrie Volt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Gunmetal Ver.'] }
  ,{ name: 'Cutter Shinobi', blade: 'Cutter Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX Infinity', catalogOnly: true }
 
+ const BEY_EDITION_MAP = {
+  'Dran Sword': ['Metal Coat: Black — J.League Ver.', 'Version 2.0'],
+  'Hells Chain': ['Metal Coat: Black'],
+  'Leon Claw': ['Metal Coat: Gold'],
+  'Shark Edge': ['Metal Coat: Blue'],
+  'Dran Dagger': ['Metal Coat: Black — Giants Ver.'],
+  'Dranzer Spiral': ['Black Ver.'],
+  'Cobalt Dragoon': ['Metal Coat: Black', 'Metal Coat: White — J.League Ver.'],
+  'Cobalt Drake': ['Clear Ver.'],
+  'Mammoth Tusk': ['Metal Coat: Black'],
+  'Dran Buster': ['Metal Coat: Blue — FC Barcelona Ver.'],
+  'Phoenix Wing': ['Metal Coat: Black — Kitani Tatsuya Ver.'],
+  'Knight Mail': ['Metal Coat: Navy'],
+  'Wizard Arc': ['Metal Coat: Black'],
+  'Aero Pegasus': ['Red Ver.'],
+  'Samurai Saber': ['Metal Coat: Samurai Blue — Japan National Team Ver.'],
+  'Glory Valkyrie': ['Metal Coat: Blue'],
+  'Clock Mirage': ['Metal Coat: Black — Fate Rewinder Ver.'],
+  'Scorpio Spear': ['Metal Coat: Magenta']
+ };
+ RAW_BEYS.forEach(b => {
+  const extra = BEY_EDITION_MAP[b.blade];
+  if (extra) b.editions = Array.from(new Set([...(b.editions || []), ...extra]));
+ });
+
  ];
 
  const ASSIST_BLADES = ['Bump', 'Turn', 'Charge', 'Jaggy', 'Dual', 'Knuckle', 'Erase', 'Vertical', 'Wheel', 'Odd', 'Quell' ];
