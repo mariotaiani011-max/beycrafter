@@ -3,6 +3,10 @@
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+ <meta name="apple-mobile-web-app-title" content="Beycrafter">
+ <meta name="theme-color" content="#000000">
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1334,6 +1338,11 @@ html, body, *, *::before, *::after {
  </div>
  <div class="section-label">IL MIO DECK</div>
  <div id="profile-deck"></div>
+ <div id="bc-profile-qr-actions" class="bey-card" style="margin-top:12px;">
+  <div style="font-size:13px;font-weight:900;margin-bottom:6px;">📲 CONDIVIDI CON QR</div>
+  <div style="font-size:10px;color:var(--text-secondary);margin-bottom:10px;">Esporta il deck completo con le statistiche di ogni Bey oppure condividi un singolo Bey dai pulsanti qui sopra.</div>
+  <button class="primary-button" style="padding:11px;font-size:12px;" onclick="bcExportDeckQR()">📲 ESPORTA TUTTO IL DECK</button>
+ </div>
  <div class="section-label">STORICO LANCI</div>
  <div id="profile-launches"></div>
  <button class="chip" style="width:100%; text-align:center; padding:12px; margin-top:8px;" onclick="clearLaunchLog()">Cancella storico lanci</button>
@@ -1514,6 +1523,7 @@ html, body, *, *::before, *::after {
   <div class="section-label">BACKUP & RIPRISTINO DATI 💾</div>
  <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
  <button class="primary-button" style="margin-top:0; padding:10px; font-size:12px;" onclick="exportAppData()">Esporta JSON 📥</button>
+ <button class="primary-button" style="margin-top:0;padding:10px;font-size:12px;background:var(--bg-card-alt);color:var(--text-primary);border:1px solid var(--border-color);" onclick="bcExportBackupQR()">Backup QR 📲</button>
  <label class="primary-button" style="margin-top:0; padding:10px; font-size:12px; text-align:center; cursor:pointer; background:var(--bg-card-alt); color:var(--text-primary); border:1px solid var(--border-color);">
  Importa JSON 📤
  <input type="file" accept=".json" style="display:none" onchange="importAppData(event)">
@@ -6898,5 +6908,98 @@ send.disabled=true;boot();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="beycrafter-qr-ios-style">
+#bc-qr-modal,#bc-qr-scan-modal,#bc-ios-install-modal{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:18px}
+#bc-qr-modal.active,#bc-qr-scan-modal.active,#bc-ios-install-modal.active{display:flex}
+.bc-qr-panel{width:min(100%,430px);max-height:90dvh;overflow:auto;background:var(--bg-card,#141414);color:var(--text-primary,#fff);border:1px solid var(--border-color,#444);border-radius:18px;padding:18px;box-shadow:0 20px 60px #0009}
+#bc-qr-canvas{width:100%;min-height:230px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:12px;padding:12px;margin:12px 0}
+#bc-qr-canvas img{max-width:100%;height:auto}
+#bc-qr-canvas canvas{max-width:100%;height:auto}
+.bc-qr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bc-qr-actions button{flex:1;min-width:115px}
+#bc-qr-scan-video{width:100%;border-radius:12px;background:#000;max-height:45dvh;object-fit:cover}
+#bc-ios-install-banner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1100;display:none;background:linear-gradient(135deg,#171b25,#292016);border:1px solid rgba(255,152,0,.65);border-radius:16px;padding:13px 14px;box-shadow:0 12px 34px #0009;color:#fff}
+#bc-ios-install-banner .bc-ios-row{display:flex;align-items:center;gap:10px}
+#bc-ios-install-banner .bc-ios-copy{flex:1;font-size:11px;line-height:1.35}
+#bc-ios-install-banner button{border:0;border-radius:9px;padding:9px 11px;background:var(--accent,#ff9800);color:#111;font-weight:900;font-size:11px}
+#bc-ios-install-banner .bc-ios-dismiss{background:transparent;color:#ddd;padding:6px}
+.bc-ios-step{padding:10px 12px;background:var(--bg-card-alt);border:1px solid var(--border-color);border-radius:10px;margin:8px 0;font-size:12px;line-height:1.45}
+</style>
+<div id="bc-qr-modal" aria-hidden="true">
+ <div class="bc-qr-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+   <div><div id="bc-qr-title" style="font-size:15px;font-weight:900;color:var(--accent)">QR BEYCRAFTER</div><div id="bc-qr-subtitle" style="font-size:10px;color:var(--text-secondary);margin-top:3px"></div></div>
+   <button class="close-modal" onclick="bcCloseQr()" aria-label="Chiudi">✕</button>
+  </div>
+  <div id="bc-qr-canvas"></div>
+  <div id="bc-qr-counter" style="text-align:center;font-size:11px;color:var(--text-secondary)"></div>
+  <div class="bc-qr-actions">
+   <button class="chip" id="bc-qr-prev" onclick="bcQrStep(-1)">← Indietro</button>
+   <button class="chip" id="bc-qr-next" onclick="bcQrStep(1)">Avanti →</button>
+   <button class="chip" onclick="bcDownloadQr()">Salva QR</button>
+  </div>
+  <div style="font-size:10px;color:var(--text-secondary);margin-top:10px">Per il backup completo potrebbero servire più QR: mostrali in sequenza e acquisiscili con la scansione Beycrafter su un altro dispositivo.</div>
+  <button class="primary-button" style="margin-top:12px" onclick="bcOpenQrScanner()">📷 RIPRISTINA DA QR</button>
+ </div>
+</div>
+<div id="bc-qr-scan-modal" aria-hidden="true">
+ <div class="bc-qr-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:900;color:var(--accent)">SCANSIONE BACKUP QR</div><button class="close-modal" onclick="bcCloseScanner()">✕</button></div>
+  <p id="bc-qr-scan-status" style="font-size:11px;color:var(--text-secondary);margin:10px 0">Inquadra il primo QR del backup. I codici verranno raccolti automaticamente.</p>
+  <video id="bc-qr-scan-video" playsinline muted></video>
+  <canvas id="bc-qr-scan-canvas" style="display:none"></canvas>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="chip" onclick="bcCloseScanner()" style="flex:1">Annulla</button><button class="chip" onclick="bcResetScan()" style="flex:1">Azzera scansione</button></div>
+ </div>
+</div>
+<div id="bc-ios-install-banner">
+ <div class="bc-ios-row"><div style="font-size:25px">📲</div><div class="bc-ios-copy"><strong>Installa Beycrafter su iPhone</strong><br>Aprilo come webapp direttamente dalla schermata Home.</div><button onclick="bcShowIosInstall()">COME FARE</button><button class="bc-ios-dismiss" onclick="bcDismissIosInstall()">✕</button></div>
+</div>
+<div id="bc-ios-install-modal" aria-hidden="true">
+ <div class="bc-qr-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:900;color:var(--accent)">INSTALLA BEYCRAFTER</div><button class="close-modal" onclick="bcCloseIosInstall()">✕</button></div>
+  <p style="font-size:11px;color:var(--text-secondary);margin:8px 0 12px">Su iPhone Safari l'installazione si completa dal menu Condividi di iOS:</p>
+  <div class="bc-ios-step">1. Tocca <strong>Condividi</strong> (icona quadrato con freccia verso l'alto) in Safari.</div>
+  <div class="bc-ios-step">2. Scorri e seleziona <strong>Aggiungi alla schermata Home</strong>.</div>
+  <div class="bc-ios-step">3. Attiva <strong>Apri come web app</strong>, se compare, poi tocca <strong>Aggiungi</strong>.</div>
+  <div style="font-size:10px;color:var(--text-secondary);margin-top:10px">La finestra nativa non può essere aperta automaticamente da una pagina web: iOS richiede questi passaggi manuali.</div>
+  <button class="primary-button" style="margin-top:12px" onclick="bcCloseIosInstall()">OK, CAPITO</button>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script id="beycrafter-qr-and-iphone-install">
+(function(){
+ 'use strict';
+ let qrPages=[],qrIndex=0,scanStream=null,scanFrame=0,scanParts={},scanTotal=0,scanCodec='',lastScanned='';
+ const $=id=>document.getElementById(id);
+ function loadScript(src){return new Promise((resolve,reject)=>{const old=[...document.scripts].find(x=>x.src===src);if(old){if(old.dataset.loaded==='1'||window.QRCode||window.jsQR)return resolve();old.addEventListener('load',resolve,{once:true});old.addEventListener('error',reject,{once:true});return;}const el=document.createElement('script');el.src=src;el.onload=()=>{el.dataset.loaded='1';resolve();};el.onerror=reject;document.head.appendChild(el);});}
+ function beyStats(name){const hist=(typeof state!=='undefined'&&Array.isArray(state.history))?state.history:[];let wins=0,losses=0,draws=0,total=0;hist.forEach(h=>{const a=h.bey1Name||h.bey1||'',b=h.bey2Name||h.bey2||'',w=h.winnerName||h.winner||'';if(a!==name&&b!==name)return;total++;if(w==='PAREGGIO!')draws++;else if(w===name)wins++;else losses++;});return {wins,losses,draws,battles:total,winRate:total?Math.round(wins/total*100):0};}
+ function currentDeck(){return state.deck.map((c,i)=>{const b=deckBeyObject(i);return {slot:i+1,name:b.name,blade:b.blade_name,ratchet:c.ratchet,bit:b.bit_name,type:b.bey_type,stats:{attack:b.attack,defense:b.defense,stamina:b.stamina},launchRpm:c.rpm||null,battleStats:beyStats(b.name)};});}
+ function openQr(title,subtitle,pages){qrPages=pages;qrIndex=0;$('bc-qr-title').textContent=title;$('bc-qr-subtitle').textContent=subtitle||'';$('bc-qr-modal').classList.add('active');$('bc-qr-modal').setAttribute('aria-hidden','false');renderQr();}
+ function renderQr(){const box=$('bc-qr-canvas');box.replaceChildren();const text=qrPages[qrIndex];try{if(!window.QRCode)throw new Error('Libreria QR non caricata');new QRCode(box,{text:text,width:260,height:260,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}catch(e){box.textContent='Impossibile generare il QR: '+e.message;}$('bc-qr-counter').textContent=qrPages.length>1?('Codice '+(qrIndex+1)+' di '+qrPages.length+' · scansiona tutti i codici'):'Codice 1 di 1';$('bc-qr-prev').disabled=qrIndex===0;$('bc-qr-next').disabled=qrIndex===qrPages.length-1;}
+ window.bcQrStep=function(d){qrIndex=Math.max(0,Math.min(qrPages.length-1,qrIndex+d));renderQr();};
+ window.bcCloseQr=function(){$('bc-qr-modal').classList.remove('active');$('bc-qr-modal').setAttribute('aria-hidden','true');};
+ window.bcDownloadQr=function(){const canvas=$('bc-qr-canvas').querySelector('canvas');const img=$('bc-qr-canvas').querySelector('img');const url=canvas?canvas.toDataURL('image/png'):img?.src;if(!url){alert('QR non ancora pronto.');return;}const a=document.createElement('a');a.href=url;a.download='beycrafter-qr-'+(qrIndex+1)+'.png';a.click();};
+ window.bcExportDeckQR=async function(){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const payload={kind:'beycrafter-deck',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',deck:currentDeck()};openQr('DECK BEYCRAFTER','Deck completo + statistiche individuali',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR. Controlla la connessione.');}};
+ window.bcExportSingleBeyQR=async function(index){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const c=state.deck[index];if(!c)return;const b=deckBeyObject(index);const payload={kind:'beycrafter-single-bey',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',bey:{slot:index+1,name:b.name,blade:b.blade_name,ratchet:c.ratchet,bit:b.bit_name,type:b.bey_type,stats:{attack:b.attack,defense:b.defense,stamina:b.stamina},launchRpm:c.rpm||null,battleStats:beyStats(b.name)}};openQr('SINGOLO BEY','Combo, statistiche e risultati registrati',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR.');}};
+ window.bcExportBackupQR=async function(){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k);}const raw=new TextEncoder().encode(JSON.stringify(data));let bytes=raw,codec='R';if('CompressionStream'in window){const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'));bytes=new Uint8Array(await new Response(stream).arrayBuffer());codec='G';}let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));const b64=btoa(binary);const chunkSize=1350,total=Math.ceil(b64.length/chunkSize),pages=[];for(let i=0;i<total;i++)pages.push('BCBK1|'+codec+'|'+(i+1)+'|'+total+'|'+b64.slice(i*chunkSize,(i+1)*chunkSize));openQr('BACKUP BEYCRAFTER','Backup completo · conserva e scansiona tutti i QR in ordine',pages);}catch(e){console.error(e);alert('Errore nella preparazione del backup QR: '+e.message);}};
+ window.bcOpenQrScanner=async function(){bcCloseQr();$('bc-qr-scan-modal').classList.add('active');$('bc-qr-scan-modal').setAttribute('aria-hidden','false');$('bc-qr-scan-status').textContent='Richiesta accesso alla fotocamera…';try{await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=$('bc-qr-scan-video');video.srcObject=scanStream;await video.play();scanFrame=requestAnimationFrame(scanLoop);$('bc-qr-scan-status').textContent='Inquadra i codici del backup, uno dopo l’altro.';}catch(e){$('bc-qr-scan-status').textContent='Fotocamera non disponibile: '+e.message+'. Consenti l’accesso alla fotocamera e usa HTTPS.';}};
+ function scanLoop(){const video=$('bc-qr-scan-video'),canvas=$('bc-qr-scan-canvas');if(video.readyState>=2){canvas.width=video.videoWidth;canvas.height=video.videoHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);const image=ctx.getImageData(0,0,canvas.width,canvas.height);const code=window.jsQR(image.data,image.width,image.height,{inversionAttempts:'dontInvert'});if(code?.data&&code.data!==lastScanned){lastScanned=code.data;setTimeout(()=>{lastScanned='';},900);acceptScannedPart(code.data);}}scanFrame=requestAnimationFrame(scanLoop);}
+ function acceptScannedPart(text){const p=text.split('|');if(p.length!==5||p[0]!=='BCBK1'){$('bc-qr-scan-status').textContent='Questo QR non è un segmento di backup Beycrafter.';return;}const codec=p[1],idx=Number(p[2]),total=Number(p[3]),chunk=p[4];if(!Number.isInteger(idx)||!Number.isInteger(total)||idx<1||idx>total||total>1000)return;if(scanCodec&&scanCodec!==codec){bcResetScan();}scanCodec=codec;scanTotal=total;scanParts[idx]=chunk;const count=Object.keys(scanParts).length;$('bc-qr-scan-status').textContent='Backup acquisito: '+count+' / '+total+' codici.';if(count===total)finishQrRestore();}
+ async function finishQrRestore(){bcStopCamera();try{let joined='';for(let i=1;i<=scanTotal;i++){if(!scanParts[i])throw new Error('Manca il codice '+i);joined+=scanParts[i];}const bin=atob(joined),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);let raw=bytes;if(scanCodec==='G'){if(!('DecompressionStream'in window))throw new Error('Questo browser non supporta la decompressione del backup.');raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}const data=JSON.parse(new TextDecoder().decode(raw));if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Formato backup non valido');if(!confirm('Backup completo acquisito. Il ripristino sostituirà tutti i dati locali attuali. Continuare?'))return;localStorage.clear();Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));try{const f=JSON.parse(localStorage.getItem('beycrafter_achievement_flags')||'{}');f.importedBackup=true;localStorage.setItem('beycrafter_achievement_flags',JSON.stringify(f));}catch(e){}alert('Backup ripristinato! Beycrafter verrà riavviato.');location.reload();}catch(e){alert('Ripristino QR non riuscito: '+e.message);}}
+ function bcStopCamera(){if(scanFrame)cancelAnimationFrame(scanFrame);scanFrame=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}const v=$('bc-qr-scan-video');if(v)v.srcObject=null;}
+ window.bcCloseScanner=function(){bcStopCamera();$('bc-qr-scan-modal').classList.remove('active');$('bc-qr-scan-modal').setAttribute('aria-hidden','true');};
+ window.bcResetScan=function(){scanParts={};scanTotal=0;scanCodec='';$('bc-qr-scan-status').textContent='Scansione azzerata. Inquadra nuovamente il primo QR.';};
+ function bcProfileButtons(){const cards=document.querySelectorAll('#profile-deck .bey-card');cards.forEach((card,i)=>{if(card.querySelector('.bc-single-qr-btn'))return;const b=document.createElement('button');b.className='chip bc-single-qr-btn';b.textContent='📲 QR di questo Bey';b.style.marginTop='8px';b.addEventListener('click',()=>window.bcExportSingleBeyQR(i));card.appendChild(b);});}
+ try{const oldRender=renderProfile;renderProfile=function(){oldRender();bcProfileButtons();};}catch(e){console.warn('Aggancio QR profilo:',e);}
+ function isIphoneSafari(){const ua=navigator.userAgent||'';return /iPhone/i.test(ua)&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA/i.test(ua);}
+ function isInstalled(){return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}
+ window.bcShowIosInstall=function(){$('bc-ios-install-modal').classList.add('active');$('bc-ios-install-modal').setAttribute('aria-hidden','false');};
+ window.bcCloseIosInstall=function(){$('bc-ios-install-modal').classList.remove('active');$('bc-ios-install-modal').setAttribute('aria-hidden','true');};
+ window.bcDismissIosInstall=function(){$('bc-ios-install-banner').style.display='none';try{localStorage.setItem('bc_ios_install_dismissed','1');}catch(e){}};
+ if(isIphoneSafari()&&!isInstalled()&&!localStorage.getItem('bc_ios_install_dismissed')){setTimeout(()=>$('bc-ios-install-banner').style.display='block',4500);}
+})();
+</script>
+
 </body>
 </html>
