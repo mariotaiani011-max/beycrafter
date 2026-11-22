@@ -1305,11 +1305,11 @@ html, body, *, *::before, *::after {
    <div class="bc-community-wrap">
     <div class="bc-community-heading"><div><span class="bc-community-kicker">BEYCRAFTER NETWORK</span><div class="bc-community-title">🌐 COMMUNITY</div></div><span class="bc-live-pill"><i></i> LIVE</span></div>
     <details class="hub-inventory-dropdown bc-community-card" id="bc-announcements-dropdown">
-     <summary>📢 BACHECA <span class="bc-community-sub">Novità e aggiornamenti</span><span class="inventory-chevron">⌄</span></summary>
+     <summary>📢 BACHECA <span class="bc-community-sub">Novità e aggiornamenti</span></summary>
      <div class="bc-community-content"><div id="bc-announcements-list" class="bc-community-list"><div class="bc-community-empty">Apri per caricare gli aggiornamenti.</div></div><button class="chip bc-community-refresh" onclick="bcRefreshCommunity()">↻ AGGIORNA</button></div>
     </details>
     <details class="hub-inventory-dropdown bc-community-card" id="bc-live-dropdown">
-     <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span><span class="inventory-chevron">⌄</span></summary>
+     <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span></summary>
      <div class="bc-community-content">
       <div class="bc-live-intro">Partecipa volontariamente alla classifica. Saranno visibili solo nickname, Blader ID e statistiche di gioco, mai email o dati privati.</div>
       <button class="primary-button bc-publish-btn" onclick="bcPublishLiveProfile()">📡 PUBBLICA / AGGIORNA IL MIO PROFILO LIVE</button>
@@ -1321,17 +1321,84 @@ html, body, *, *::before, *::after {
      </div>
     </details>
    </div>
+ <details id="bc-profile-social" class="hub-inventory-dropdown" style="margin:8px 0 2px;text-align:left;">
+  <summary>🪪 BLADER ID & AMICI </summary>
+  <div style="padding:10px;">
+   <div class="bey-card" style="text-align:center;margin-bottom:10px;">
+    <div style="font-size:10px;color:var(--text-secondary);font-weight:800;">IL TUO BLADER ID</div>
+    <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
+    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
+   </div>
+   <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
+   <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
+   <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
+   <details id="bc-friend-challenges" class="hub-inventory-dropdown" style="margin-top:12px;">
+    <summary>⚔️ SFIDE TRA AMICI </summary>
+    <div style="padding:10px;">
+     <div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Invia la tua combo principale a un amico: prova a ricrearla e accetta la sfida!</div>
+     <select id="bc-challenge-friend" class="text-input" style="width:100%;margin-bottom:8px;"><option value="">Caricamento amici…</option></select>
+     <input id="bc-challenge-message" class="text-input" maxlength="100" placeholder="Messaggio (facoltativo)" style="width:100%;margin-bottom:8px;">
+     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcSendFriendChallenge()">🚀 INVIA SFIDA COMBO</button>
+     <div class="bc-challenge-heading">📩 SFIDE RICEVUTE</div><div id="bc-challenges-inbox" class="bc-challenges-list">Accedi con Google per vedere le sfide.</div>
+     <div class="bc-challenge-heading">📤 SFIDE INVIATE</div><div id="bc-challenges-outbox" class="bc-challenges-list">Nessuna sfida caricata.</div>
+     <button class="chip" style="width:100%;margin-top:8px;" onclick="bcRefreshFriendChallenges()">↻ AGGIORNA SFIDE</button>
+    </div>
+   </details>
+  </div>
+ </details>
+
+ <details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+  <summary>🛡️ CLAN </summary>
+  <div style="padding:10px;">
+   <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea il tuo clan oppure entra in uno esistente tramite codice o QR. Le richieste devono essere approvate dal fondatore.</div>
+   <div class="bey-card" style="margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">➕ CREA UN CLAN</div>
+    <input id="bc-clan-name" class="text-input" maxlength="24" placeholder="Nome clan (max 24)" style="width:100%;margin-bottom:7px;">
+    <input id="bc-clan-tag" class="text-input" maxlength="6" placeholder="Tag (es. NEX, max 6)" style="width:100%;margin-bottom:7px;">
+    <input id="bc-clan-description" class="text-input" maxlength="100" placeholder="Descrizione (facoltativa)" style="width:100%;margin-bottom:7px;">
+    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcCreateClan()">🛡️ CREA CLAN</button>
+   </div>
+   <div class="bey-card" style="margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">🔎 ENTRA IN UN CLAN</div>
+    <input id="bc-clan-code" class="text-input" maxlength="12" placeholder="Inserisci codice clan" style="width:100%;margin-bottom:7px;text-transform:uppercase;">
+    <button class="chip" style="width:100%;padding:10px;" onclick="bcJoinClanByCode()">ENTRA CON CODICE</button>
+    <button class="chip" style="width:100%;padding:10px;margin-top:7px;" onclick="bcStartClanScan()">📷 SCANSIONA QR DEL CLAN</button>
+   </div>
+   <div class="bc-challenge-heading">🏰 I MIEI CLAN</div>
+   <div id="bc-my-clans" class="bc-challenges-list">Accedi con Google per visualizzare i clan.</div>
+   <div class="bc-challenge-heading" style="margin-top:12px;">📩 RICHIESTE DA APPROVARE</div>
+   <div id="bc-clan-requests" class="bc-challenges-list">Le richieste dei tuoi clan appariranno qui.</div>
+   <button class="chip" style="width:100%;margin-top:9px;" onclick="bcRefreshClans()">↻ AGGIORNA CLAN</button>
+   <div id="bc-clan-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;"></div>
+  </div>
+ </details>
+ <details id="bc-ranked-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+  <summary>🏆 COMPETITIVO ONLINE </summary>
+  <div style="padding:10px;">
+   <div class="bey-card" style="text-align:center;">
+    <div style="font-size:12px;font-weight:900;">🥇 CLASSIFICATA 1V1</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin:7px 0;">Le classificate useranno un punteggio ELO: ogni vittoria o sconfitta aggiornerà il tuo rating dopo la verifica del risultato.</div>
+    <div style="font-size:22px;font-weight:1000;">1000 <span style="font-size:11px;">ELO iniziali</span></div>
+    <div style="font-size:10px;color:var(--text-secondary);">Bronzo · Argento · Oro · Platino · Diamante · Champion</div>
+    <div id="bc-ranked-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Sistema competitivo in preparazione: il punteggio verrà attivato insieme alla verifica server delle battaglie.</div>
+   </div>
+   <div class="bc-challenge-heading" style="margin-top:12px;">🌍 CLASSIFICA BLADERS</div>
+   <div id="bc-ranked-leaderboard" class="bc-challenges-list">Accedi per consultare la classifica.</div>
+   <button class="chip" style="width:100%;margin-top:8px;" onclick="bcLoadRankedLeaderboard()">↻ AGGIORNA CLASSIFICA</button>
+  </div>
+ </details>
+
    <div class="section-label" style="margin-top:18px;">📅 MISSIONI GIORNALIERE</div>
    <div id="hub-daily-missions"></div>
    <div class="section-label" style="margin-top:22px;">🎟️ BEYPASS · 100 SOGLIE</div>
    <div id="hub-beypass"></div>
    <div class="section-label">NEGOZIO</div><div id="hub-shop-list"></div>
    <details id="hub-inventory-dropdown" class="hub-inventory-dropdown">
-     <summary>🎒 IL MIO INVENTARIO <span class="inventory-chevron">⌄</span></summary>
+     <summary>🎒 IL MIO INVENTARIO </summary>
      <div id="hub-inventory-list"></div>
    </details>
    <details id="hub-combo-lab-dropdown" class="hub-inventory-dropdown" style="margin-top:14px;">
-     <summary>🧪 COMBO LAB <span class="inventory-chevron">⌄</span></summary>
+     <summary>🧪 COMBO LAB </summary>
      <div style="padding:12px 10px 10px;">
        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea, salva e organizza le tue combo personalizzate usando i componenti della tua collezione.</div>
        <button class="primary-button" style="width:100%;" onclick="openComboLab()">＋ CREA UNA COMBO</button>
@@ -1339,7 +1406,7 @@ html, body, *, *::before, *::after {
      </div>
    </details>
    <details id="hub-tournament-dropdown" class="hub-inventory-dropdown" style="margin-top:22px;">
-     <summary>🏟️ MODALITÀ TORNEO <span class="inventory-chevron">⌄</span></summary>
+     <summary>🏟️ MODALITÀ TORNEO </summary>
      <div class="bey-card" style="margin-top:10px;margin-bottom:12px;">
        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Crea un tabellone a eliminazione diretta e personalizza ogni blader e il Bey che porterà in gara.</div>
        <div style="display:flex;gap:8px;align-items:center;">
@@ -1370,72 +1437,6 @@ html, body, *, *::before, *::after {
  <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="onAvatarSelected(this)">
  <input type="text" id="profile-name-input" class="player-name-input" style="max-width:220px; font-size:15px;" placeholder="Nome Blader" oninput="onProfileNameInput(this.value)">
  <div id="bc-blader-id-mini" style="font-size:10px;letter-spacing:1.1px;color:var(--text-secondary);margin:-5px 0 10px;">BLADER ID · accedi per attivarlo</div>
- <details id="bc-profile-social" class="hub-inventory-dropdown" style="margin:8px 0 2px;text-align:left;">
-  <summary>🪪 BLADER ID & AMICI <span class="inventory-chevron">⌄</span></summary>
-  <div style="padding:10px;">
-   <div class="bey-card" style="text-align:center;margin-bottom:10px;">
-    <div style="font-size:10px;color:var(--text-secondary);font-weight:800;">IL TUO BLADER ID</div>
-    <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
-    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
-   </div>
-   <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
-   <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
-   <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
-   <details id="bc-friend-challenges" class="hub-inventory-dropdown" style="margin-top:12px;">
-    <summary>⚔️ SFIDE TRA AMICI <span class="inventory-chevron">⌄</span></summary>
-    <div style="padding:10px;">
-     <div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Invia la tua combo principale a un amico: prova a ricrearla e accetta la sfida!</div>
-     <select id="bc-challenge-friend" class="text-input" style="width:100%;margin-bottom:8px;"><option value="">Caricamento amici…</option></select>
-     <input id="bc-challenge-message" class="text-input" maxlength="100" placeholder="Messaggio (facoltativo)" style="width:100%;margin-bottom:8px;">
-     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcSendFriendChallenge()">🚀 INVIA SFIDA COMBO</button>
-     <div class="bc-challenge-heading">📩 SFIDE RICEVUTE</div><div id="bc-challenges-inbox" class="bc-challenges-list">Accedi con Google per vedere le sfide.</div>
-     <div class="bc-challenge-heading">📤 SFIDE INVIATE</div><div id="bc-challenges-outbox" class="bc-challenges-list">Nessuna sfida caricata.</div>
-     <button class="chip" style="width:100%;margin-top:8px;" onclick="bcRefreshFriendChallenges()">↻ AGGIORNA SFIDE</button>
-    </div>
-   </details>
-  </div>
- </details>
-
- <details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
-  <summary>🛡️ CLAN <span class="inventory-chevron">⌄</span></summary>
-  <div style="padding:10px;">
-   <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea il tuo clan oppure entra in uno esistente tramite codice o QR. Le richieste devono essere approvate dal fondatore.</div>
-   <div class="bey-card" style="margin-bottom:10px;">
-    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">➕ CREA UN CLAN</div>
-    <input id="bc-clan-name" class="text-input" maxlength="24" placeholder="Nome clan (max 24)" style="width:100%;margin-bottom:7px;">
-    <input id="bc-clan-tag" class="text-input" maxlength="6" placeholder="Tag (es. NEX, max 6)" style="width:100%;margin-bottom:7px;">
-    <input id="bc-clan-description" class="text-input" maxlength="100" placeholder="Descrizione (facoltativa)" style="width:100%;margin-bottom:7px;">
-    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcCreateClan()">🛡️ CREA CLAN</button>
-   </div>
-   <div class="bey-card" style="margin-bottom:10px;">
-    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">🔎 ENTRA IN UN CLAN</div>
-    <input id="bc-clan-code" class="text-input" maxlength="12" placeholder="Inserisci codice clan" style="width:100%;margin-bottom:7px;text-transform:uppercase;">
-    <button class="chip" style="width:100%;padding:10px;" onclick="bcJoinClanByCode()">ENTRA CON CODICE</button>
-    <button class="chip" style="width:100%;padding:10px;margin-top:7px;" onclick="bcStartClanScan()">📷 SCANSIONA QR DEL CLAN</button>
-   </div>
-   <div class="bc-challenge-heading">🏰 I MIEI CLAN</div>
-   <div id="bc-my-clans" class="bc-challenges-list">Accedi con Google per visualizzare i clan.</div>
-   <div class="bc-challenge-heading" style="margin-top:12px;">📩 RICHIESTE DA APPROVARE</div>
-   <div id="bc-clan-requests" class="bc-challenges-list">Le richieste dei tuoi clan appariranno qui.</div>
-   <button class="chip" style="width:100%;margin-top:9px;" onclick="bcRefreshClans()">↻ AGGIORNA CLAN</button>
-   <div id="bc-clan-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;"></div>
-  </div>
- </details>
- <details id="bc-ranked-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
-  <summary>🏆 COMPETITIVO ONLINE <span class="inventory-chevron">⌄</span></summary>
-  <div style="padding:10px;">
-   <div class="bey-card" style="text-align:center;">
-    <div style="font-size:12px;font-weight:900;">🥇 CLASSIFICATA 1V1</div>
-    <div style="font-size:11px;color:var(--text-secondary);margin:7px 0;">Le classificate useranno un punteggio ELO: ogni vittoria o sconfitta aggiornerà il tuo rating dopo la verifica del risultato.</div>
-    <div style="font-size:22px;font-weight:1000;">1000 <span style="font-size:11px;">ELO iniziali</span></div>
-    <div style="font-size:10px;color:var(--text-secondary);">Bronzo · Argento · Oro · Platino · Diamante · Champion</div>
-    <div id="bc-ranked-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Sistema competitivo in preparazione: il punteggio verrà attivato insieme alla verifica server delle battaglie.</div>
-   </div>
-   <div class="bc-challenge-heading" style="margin-top:12px;">🌍 CLASSIFICA BLADERS</div>
-   <div id="bc-ranked-leaderboard" class="bc-challenges-list">Accedi per consultare la classifica.</div>
-   <button class="chip" style="width:100%;margin-top:8px;" onclick="bcLoadRankedLeaderboard()">↻ AGGIORNA CLASSIFICA</button>
-  </div>
- </details>
 
  <div id="profile-cosmetic-title" style="display:none;"></div>
  <div class="profile-stats">
@@ -7533,7 +7534,7 @@ send.disabled=true;boot();
 
 
 <details id="bc-social-live-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
- <summary>💬 BEYCRAFTER LIVE <span class="inventory-chevron">⌄</span></summary>
+ <summary>💬 BEYCRAFTER LIVE </summary>
  <div style="padding:10px;">
   <div class="bey-card" style="margin-bottom:10px;">
    <div style="font-weight:900;font-size:12px;margin-bottom:7px;">💬 CHAT CLAN IN TEMPO REALE</div>
