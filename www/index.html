@@ -7036,8 +7036,12 @@ send.disabled=true;boot();
   mini.textContent='BLADER ID · '+id;large.textContent=id;
   window.bcRenderFriends?.();
  }
- const oldRefreshButtons=refreshButtons;
- refreshButtons=function(user){oldRefreshButtons(user);refreshBladerId(user);};
+ function initSocialAuth(){
+  const auth=window.bcFirebaseAuth;
+  if(!auth){setTimeout(initSocialAuth,400);return;}
+  auth.onAuthStateChanged(refreshBladerId);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initSocialAuth,{once:true});else initSocialAuth();
 
  window.bcExportDeckQR=async function(){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const payload={kind:'beycrafter-deck',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',deck:currentDeck()};openQr('DECK BEYCRAFTER','Deck completo + statistiche individuali',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR. Controlla la connessione.');}};
  window.bcExportSingleBeyQR=async function(index){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const c=state.deck[index];if(!c)return;const b=deckBeyObject(index);const payload={kind:'beycrafter-single-bey',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',bey:{slot:index+1,name:b.name,blade:b.blade_name,ratchet:c.ratchet,bit:b.bit_name,type:b.bey_type,stats:{attack:b.attack,defense:b.defense,stamina:b.stamina},launchRpm:c.rpm||null,battleStats:beyStats(b.name)}};openQr('SINGOLO BEY','Combo, statistiche e risultati registrati',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR.');}};
