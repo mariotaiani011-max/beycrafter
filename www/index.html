@@ -1337,6 +1337,7 @@ html, body, *, *::before, *::after {
   <div class="bey-card">
    <div style="font-weight:900;font-size:12px;margin-bottom:7px;">⚔️ INVITA UN AMICO A UNA SFIDA</div>
    <input id="bc-live-blader-id" class="text-input" maxlength="24" placeholder="Blader ID dell'amico" style="width:100%;margin-bottom:7px;">
+   <select id="bc-live-own-bey" class="text-input" style="width:100%;margin-bottom:7px;"><option value="0">Il mio Bey: Slot 1</option></select>
    <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
    <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
    <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Questa versione gestisce inviti e accettazione. La battaglia sincronizzata sui due telefoni richiede ancora il motore deterministico e il protocollo di rete.</div>
@@ -1442,6 +1443,16 @@ html, body, *, *::before, *::after {
     <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
    </div>
+   <div class="bey-card" style="margin-bottom:10px;">
+    <div style="font-size:11px;font-weight:900;margin-bottom:7px;">➕ AGGIUNGI TRAMITE BLADER ID</div>
+    <input id="bc-friend-id-input" class="text-input" maxlength="24" placeholder="BC-XXXXXXXX" style="width:100%;margin-bottom:7px;text-transform:uppercase;">
+    <button class="chip" style="width:100%;padding:10px;" onclick="bcSendFriendRequestById()">INVIA RICHIESTA</button>
+    <div id="bc-friend-request-status" style="font-size:10px;color:var(--text-secondary);margin-top:6px;"></div>
+   </div>
+   <div class="bc-challenge-heading">📩 RICHIESTE DI AMICIZIA RICEVUTE</div>
+   <div id="bc-friend-requests-inbox" class="bc-challenges-list">Caricamento richieste…</div>
+   <div class="bc-challenge-heading">📤 RICHIESTE INVIATE</div>
+   <div id="bc-friend-requests-outbox" class="bc-challenges-list">Nessuna richiesta caricata.</div>
    <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
    <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
    <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
@@ -7187,7 +7198,7 @@ send.disabled=true;boot();
   if(!user){alert('Accedi con Google per creare il tuo Blader ID.');return;}
   try{
    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
-   const id='BCFR1|'+encodeURIComponent(JSON.stringify({uid:user.uid,name:user.displayName||state.bladerName||'Blader'}));
+   const id='BCFR1|'+encodeURIComponent(JSON.stringify({uid:user.uid,name:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32)}));
    openQr('IL MIO BLADER ID','Fai scansionare questo codice per farti aggiungere come amico',[id]);
   }catch(e){alert('Non riesco a generare il QR: '+e.message);}
  };
@@ -7198,11 +7209,67 @@ send.disabled=true;boot();
  window.bcAddFriendFromQr=async function(payload){
   const user=window.bcFirebaseAuth?.currentUser,db=window.bcFirebaseDb;
   if(!user||!db)throw new Error('Accedi con Google per aggiungere amici.');
-  const ref=db.collection('users').doc(user.uid).collection('friends').doc(payload.uid);
-  await ref.set({uid:payload.uid,name:String(payload.name||'Blader').slice(0,32),addedAt:firebase.firestore.FieldValue.serverTimestamp()});
-  $('bc-qr-scan-status').textContent='🎉 '+(payload.name||'Blader')+' aggiunto agli amici!';
+  await window.bcCreateFriendRequest(payload.uid,payload.name||'Blader');
+  $('bc-qr-scan-status').textContent='📩 Richiesta di amicizia inviata a '+String(payload.name||'Blader')+'.';
   bcStopCamera();
-  setTimeout(()=>{window.bcCloseScanner();window.bcRenderFriends?.();},1000);
+  setTimeout(()=>{window.bcCloseScanner();window.bcRenderFriendRequests?.();},1100);
+ };
+ // Richieste di amicizia: l'accettazione crea il legame in entrambe le direzioni.
+ window.bcCreateFriendRequest=async function(toUid,toName){
+  const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb;
+  if(!u||!fire)throw new Error('Accedi con Google.');
+  if(!toUid||toUid===u.uid)throw new Error('Non puoi aggiungere te stesso.');
+  const ownName=String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
+  const existing=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();
+  if(existing.exists)throw new Error('Siete già amici.');
+  const duplicate=await fire.collection('friendRequests').where('fromUid','==',u.uid).where('toUid','==',toUid).where('status','==','pending').limit(1).get();
+  if(!duplicate.empty)throw new Error('Richiesta già inviata.');
+  const reverse=await fire.collection('friendRequests').where('fromUid','==',toUid).where('toUid','==',u.uid).where('status','==','pending').limit(1).get();
+  if(!reverse.empty){await window.bcAcceptFriendRequest(reverse.docs[0].id);return;}
+  await fire.collection('friendRequests').add({fromUid:u.uid,toUid,fromName:ownName,toName:String(toName||'Blader').slice(0,32),status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  window.bcRenderFriendRequests?.();
+ };
+ window.bcSendFriendRequestById=async function(){
+  const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb,input=$('bc-friend-id-input'),status=$('bc-friend-request-status');
+  if(!u||!fire){if(status)status.textContent='Accedi con Google.';return;}
+  const code=String(input?.value||'').trim().toUpperCase();
+  if(!/^BC-[A-Z0-9]{8}$/.test(code)){if(status)status.textContent='Inserisci un Blader ID valido (BC-XXXXXXXX).';return;}
+  try{
+   const found=await fire.collection('communityProfiles').where('bladerId','==',code).limit(1).get();
+   if(found.empty)throw new Error('Blader ID non trovato. Il giocatore deve aver pubblicato il profilo LIVE almeno una volta oppure puoi usare il QR.');
+   const p=found.docs[0].data(),uid=p.uid||found.docs[0].id;
+   await window.bcCreateFriendRequest(uid,p.publicName||'Blader');
+   if(input)input.value='';if(status)status.textContent='Richiesta inviata a '+String(p.publicName||'Blader')+'.';
+   await window.bcRenderFriendRequests?.();
+  }catch(e){if(status)status.textContent='Non riuscito: '+(e.code||e.message);}
+ };
+ window.bcAcceptFriendRequest=async function(id){
+  const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb;if(!u||!fire)return;
+  const ref=fire.collection('friendRequests').doc(id);
+  try{
+   const snap=await ref.get(),d=snap.data();
+   if(!snap.exists||d.toUid!==u.uid||d.status!=='pending')throw new Error('Richiesta non più disponibile.');
+   const batch=fire.batch(),stamp=firebase.firestore.FieldValue.serverTimestamp();
+   batch.set(fire.collection('users').doc(u.uid).collection('friends').doc(d.fromUid),{uid:d.fromUid,name:String(d.fromName||'Blader').slice(0,32),addedAt:stamp});
+   batch.set(fire.collection('users').doc(d.fromUid).collection('friends').doc(u.uid),{uid:u.uid,name:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),addedAt:stamp});
+   batch.update(ref,{status:'accepted',respondedAt:stamp});
+   await batch.commit();await window.bcRenderFriends?.();await window.bcRenderFriendRequests?.();
+  }catch(e){alert('Impossibile accettare la richiesta: '+(e.code||e.message));}
+ };
+ window.bcDeclineFriendRequest=async function(id){
+  const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb;if(!u||!fire)return;
+  try{const ref=fire.collection('friendRequests').doc(id),snap=await ref.get();if(!snap.exists||snap.data().toUid!==u.uid||snap.data().status!=='pending')throw new Error('Richiesta non disponibile.');await ref.update({status:'declined',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});await window.bcRenderFriendRequests?.();}
+  catch(e){alert('Impossibile rifiutare la richiesta: '+(e.code||e.message));}
+ };
+ window.bcRenderFriendRequests=async function(){
+  const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb;if(!u||!fire)return;
+  const inbox=$('bc-friend-requests-inbox'),outbox=$('bc-friend-requests-outbox');
+  try{
+   const [a,b]=await Promise.all([fire.collection('friendRequests').where('toUid','==',u.uid).limit(30).get(),fire.collection('friendRequests').where('fromUid','==',u.uid).limit(30).get()]);
+   const render=(docs,incoming)=>docs.map(doc=>({id:doc.id,...doc.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)).map(x=>'<div class="bc-challenge-card"><strong>'+String(incoming?x.fromName:x.toName||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Stato: '+x.status+'</div>'+(incoming&&x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcAcceptFriendRequest(\''+x.id+'\')">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\''+x.id+'\')">RIFIUTA</button></div>':'')+'</div>').join('');
+   if(inbox)inbox.innerHTML=render(a.docs,true)||'<div class="bc-community-empty">Nessuna richiesta ricevuta.</div>';
+   if(outbox)outbox.innerHTML=render(b.docs,false)||'<div class="bc-community-empty">Nessuna richiesta inviata.</div>';
+  }catch(e){const msg='Richieste non disponibili ('+(e.code||e.message)+'). Verifica le regole Firestore.';if(inbox)inbox.textContent=msg;if(outbox)outbox.textContent=msg;}
  };
  window.bcRenderFriends=async function(){
   const box=document.getElementById('bc-friends-list');if(!box)return;
@@ -7210,7 +7277,7 @@ send.disabled=true;boot();
   if(!user||!db){box.textContent='Accedi con Google per gestire gli amici.';return;}
   try{
    const snap=await db.collection('users').doc(user.uid).collection('friends').limit(50).get();
-   if(snap.empty){box.textContent='Non hai ancora amici. Condividi il tuo QR!';return;}
+   if(snap.empty){box.textContent='Non hai ancora amici. Invia una richiesta tramite Blader ID o QR!';window.bcWatchFriendPresence?.([]);return;}
    box.innerHTML=snap.docs.map(d=>'<div class="collection-item" style="align-items:center;gap:8px;"><div style="flex:1;min-width:0;"><div class="collection-item-title">'+String(d.data().name||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div><div class="collection-item-sub">'+d.id.slice(0,9)+'…</div></div><span class="bc-presence-badge" data-friend-uid="'+d.id+'" style="white-space:nowrap;font-size:11px;color:var(--text-secondary);">🌙 Offline</span></div>').join('');
    if(typeof window.bcWatchFriendPresence==='function')window.bcWatchFriendPresence(snap.docs.map(d=>d.id));
   }catch(e){box.textContent='Impossibile caricare gli amici: '+(e.code||e.message);}
@@ -7221,6 +7288,7 @@ send.disabled=true;boot();
   if(!user){mini.textContent='BLADER ID · accedi per attivarlo';large.textContent='Accedi con Google';return;}
   const id='BC-'+user.uid.slice(0,8).toUpperCase();
   mini.textContent='BLADER ID · '+id;large.textContent=id;
+  window.bcRenderFriendRequests?.();
   window.bcRenderFriends?.();
  }
  function initSocialAuth(){
@@ -7360,7 +7428,7 @@ send.disabled=true;boot();
   catch(e){alert('Non è stato possibile aggiornare la sfida: '+(e.code||e.message));}
  };
  function init(){
-  const a=auth();if(a&&a.onAuthStateChanged)a.onAuthStateChanged(user=>{if(user){loadFriends();window.bcRefreshFriendChallenges();}else{friendsCache=[];const x=$('bc-challenge-friend');if(x)x.innerHTML='<option value="">Accedi con Google</option>'; }});
+  const a=auth();if(a&&a.onAuthStateChanged)a.onAuthStateChanged(user=>{if(user){loadFriends();window.bcRefreshFriendChallenges();window.bcRenderFriendRequests?.();}else{friendsCache=[];const x=$('bc-challenge-friend');if(x)x.innerHTML='<option value="">Accedi con Google</option>'; }});
   const oldRender=window.bcRenderFriends;if(typeof oldRender==='function'&&!oldRender.__challengeWrapped){const wrapped=async function(){await oldRender.apply(this,arguments);await loadFriends();};wrapped.__challengeWrapped=true;window.bcRenderFriends=wrapped;}
   const d=$('bc-friend-challenges');if(d)d.addEventListener('toggle',()=>{if(d.open){loadFriends();window.bcRefreshFriendChallenges();}});
  }
@@ -7661,7 +7729,8 @@ send.disabled=true;boot();
    if(toUid===u.uid)throw new Error('Non puoi invitare te stesso.');
    const friend=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();
    if(!friend.exists)throw new Error('Puoi invitare solo un amico già aggiunto.');
-   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName:u.displayName||'Blader',toName:target.publicName||'Blader',status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   const chosen=window.bcGetSelectedLiveBey?.();if(!chosen?.blade||!chosen?.ratchet||!chosen?.bit)throw new Error('Scegli prima un Bey completo dal menu qui sopra.');
+   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),toName:String(target.publicName||'Blader').slice(0,32),hostCombo:chosen,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
    input.value='';set('bc-live-invites','Invito inviato a '+(target.publicName||'Blader')+'.');
   }catch(e){set('bc-live-invites','Invio non riuscito: '+(e.code||e.message));}
  }
@@ -7673,13 +7742,13 @@ send.disabled=true;boot();
    if(accept){
     const rtdb=window.bcFirebaseRtdb;if(!rtdb)throw new Error('Realtime Database non inizializzato.');
     const profile=await fire.collection('communityProfiles').doc(snap.data().fromUid).get();
-    const hostCombo=profile.exists?(profile.data().combo||{}):{};
-    const guestCombo=typeof window.bcGetCurrentCombo==='function'?window.bcGetCurrentCombo():{};
-    if(!hostCombo.blade||!hostCombo.ratchet||!hostCombo.bit)throw new Error('Chi ti ha invitato deve pubblicare prima la propria combo LIVE.');
+    const hostCombo=snap.data().hostCombo||{};
+    const guestCombo=typeof window.bcGetSelectedLiveBey==='function'?window.bcGetSelectedLiveBey():{};
+    if(!hostCombo.blade||!hostCombo.ratchet||!hostCombo.bit)throw new Error('La combo scelta da chi ti ha invitato non è valida.');
     if(!guestCombo.blade||!guestCombo.ratchet||!guestCombo.bit)throw new Error('Completa la tua combo principale prima di accettare.');
     await rtdb.ref('onlineMatches/'+id).set({
      inviteId:id,hostUid:snap.data().fromUid,guestUid:u.uid,
-     hostName:snap.data().fromName||'Blader',guestName:snap.data().toName||u.displayName||'Blader',
+     hostName:snap.data().fromName||'Blader',guestName:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),
      hostCombo:hostCombo,guestCombo:guestCombo,phase:'lobby',ready:{},
      createdAt:firebase.database.ServerValue.TIMESTAMP
     });
@@ -7688,14 +7757,26 @@ send.disabled=true;boot();
    set('bc-live-invites',accept?'Invito accettato! Stanza online creata.':'Invito rifiutato.');
   }catch(e){set('bc-live-invites','Operazione non riuscita: '+(e.code||e.message));}
  };
+ window.bcGetSelectedLiveBey=function(){
+  const idx=Number($('bc-live-own-bey')?.value||0),deck=typeof currentDeck==='function'?currentDeck():[];
+  const c=deck[idx];return c?{blade:c.blade,ratchet:c.ratchet,bit:c.bit,name:c.name}:((typeof window.bcGetCurrentCombo==='function')?window.bcGetCurrentCombo():{});
+ };
+ function refreshLiveBeyPicker(){
+  const select=$('bc-live-own-bey');if(!select)return;
+  const deck=typeof currentDeck==='function'?currentDeck():[];
+  const current=select.value;
+  select.innerHTML=deck.length?deck.map((b,i)=>'<option value="'+i+'">Slot '+(i+1)+' · '+esc(b.name||[b.blade,b.ratchet,b.bit].join(' '))+'</option>').join(''):'<option value="0">Nessun Bey nel deck</option>';
+  if(deck[current])select.value=current;
+ }
  function init(){
   const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}
+  refreshLiveBeyPicker();
   $('bc-live-clan-select')?.addEventListener('change',e=>openChat(e.target.value));
   $('bc-live-chat-send')?.addEventListener('click',sendMessage);
   $('bc-live-chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
   $('bc-live-send-invite')?.addEventListener('click',sendInvite);
-  a.onAuthStateChanged(u=>{stopChat();stopInvites();if(u){loadClanChoices();watchInvites();}else{loadClanChoices();}});
-  $('bc-social-live-panel')?.addEventListener('toggle',e=>{if(e.target.open){loadClanChoices();watchInvites();}});
+  a.onAuthStateChanged(u=>{stopChat();stopInvites();if(u){refreshLiveBeyPicker();loadClanChoices();watchInvites();}else{loadClanChoices();}});
+  $('bc-social-live-panel')?.addEventListener('toggle',e=>{if(e.target.open){refreshLiveBeyPicker();loadClanChoices();watchInvites();}});
   window.addEventListener('beforeunload',()=>{stopChat();stopInvites();});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
