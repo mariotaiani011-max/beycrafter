@@ -6316,6 +6316,7 @@ const RAIL_NODES = [];
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script id="beycrafter-firebase-cloud-sync">
 (function(){
  'use strict';
@@ -6326,7 +6327,8 @@ const RAIL_NODES = [];
   storageBucket:"beycrafterapp.firebasestorage.app",
   messagingSenderId:"769434816198",
   appId:"1:769434816198:web:b7fa6946fe59d5da6e91c7",
-  measurementId:"G-176DP6KYHR"
+  measurementId:"G-176DP6KYHR",
+  databaseURL:"https://beycrafterapp-default-rtdb.europe-west1.firebasedatabase.app"
  };
  const statusEl=()=>document.getElementById('beycrafter-auth-status');
  const syncEl=()=>document.getElementById('beycrafter-sync-status');
@@ -6425,7 +6427,7 @@ const RAIL_NODES = [];
  }
  function init(){
   if(!window.firebase||!firebase.initializeApp){status('Firebase non disponibile','Controlla la connessione internet e gli script Firebase.');return;}
-  try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();window.bcFirebaseAuth=auth;window.bcFirebaseDb=db;}
+  try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();window.bcFirebaseAuth=auth;window.bcFirebaseDb=db;window.bcFirebaseRtdb=firebase.database();}
   catch(e){console.error(e);status('Errore configurazione Firebase',e.message);return;}
   if(loginBtn())loginBtn().addEventListener('click',login);
   if(logoutBtn())logoutBtn().addEventListener('click',logout);
@@ -7084,7 +7086,8 @@ send.disabled=true;boot();
   try{
    const snap=await db.collection('users').doc(user.uid).collection('friends').limit(50).get();
    if(snap.empty){box.textContent='Non hai ancora amici. Condividi il tuo QR!';return;}
-   box.innerHTML=snap.docs.map(d=>'<div class="collection-item"><div style="flex:1;"><div class="collection-item-title">'+String(d.data().name||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div><div class="collection-item-sub">'+d.id.slice(0,9)+'…</div></div></div>').join('');
+   box.innerHTML=snap.docs.map(d=>'<div class="collection-item" style="align-items:center;gap:8px;"><div style="flex:1;min-width:0;"><div class="collection-item-title">'+String(d.data().name||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div><div class="collection-item-sub">'+d.id.slice(0,9)+'…</div></div><span class="bc-presence-badge" data-friend-uid="'+d.id+'" style="white-space:nowrap;font-size:11px;color:var(--text-secondary);">🌙 Offline</span></div>').join('');
+   if(typeof window.bcWatchFriendPresence==='function')window.bcWatchFriendPresence(snap.docs.map(d=>d.id));
   }catch(e){box.textContent='Impossibile caricare gli amici: '+(e.code||e.message);}
  };
  function refreshBladerId(user){
@@ -7230,6 +7233,44 @@ send.disabled=true;boot();
   const d=$('bc-friend-challenges');if(d)d.addEventListener('toggle',()=>{if(d.open){loadFriends();window.bcRefreshFriendChallenges();}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+
+<script id="beycrafter-realtime-presence">
+(function(){
+ 'use strict';
+ const auth=()=>window.bcFirebaseAuth||null, rtdb=()=>window.bcFirebaseRtdb||null;
+ let activeUid=null,connectedRef=null,connectedHandler=null,myConnectionRef=null;
+ const friendListeners=new Map();
+ function stopOwnPresence(){try{if(connectedRef&&connectedHandler)connectedRef.off('value',connectedHandler);}catch(e){}connectedRef=null;connectedHandler=null;myConnectionRef=null;activeUid=null;}
+ function startOwnPresence(user){
+  const database=rtdb();if(!database||!user)return;if(activeUid===user.uid)return;stopOwnPresence();activeUid=user.uid;
+  const connectionsRef=database.ref('presence/'+user.uid+'/connections');
+  const lastChangedRef=database.ref('presence/'+user.uid+'/lastChanged');
+  connectedRef=database.ref('.info/connected');
+  connectedHandler=async snap=>{
+   if(snap.val()!==true||activeUid!==user.uid)return;
+   try{const connectionRef=connectionsRef.push();await connectionRef.onDisconnect().remove();await lastChangedRef.onDisconnect().set(firebase.database.ServerValue.TIMESTAMP);await connectionRef.set({connectedAt:firebase.database.ServerValue.TIMESTAMP});myConnectionRef=connectionRef;}
+   catch(e){console.warn('Beycrafter presence setup:',e);}
+  };
+  connectedRef.on('value',connectedHandler);
+ }
+ function stopFriendListeners(){friendListeners.forEach(ref=>{try{ref.off('value');}catch(e){}});friendListeners.clear();}
+ window.bcWatchFriendPresence=function(uids){
+  const database=rtdb(),box=document.getElementById('bc-friends-list');if(!database||!box)return;stopFriendListeners();
+  (uids||[]).forEach(uid=>{
+   const ref=database.ref('presence/'+uid);friendListeners.set(uid,ref);
+   ref.on('value',snap=>{
+    const badge=box.querySelector('[data-friend-uid="'+uid+'"]');if(!badge)return;
+    const value=snap.val()||{},connections=value.connections||{},online=Object.keys(connections).length>0;
+    badge.textContent=online?'🟢 Online':'🌙 Offline';badge.style.color=online?'#35d07f':'var(--text-secondary)';
+    badge.title=online?'Attualmente online':(value.lastChanged?'Ultimo accesso: '+new Date(value.lastChanged).toLocaleString('it-IT'):'Non ancora online');
+   },err=>{const badge=box.querySelector('[data-friend-uid="'+uid+'"]');if(badge){badge.textContent='🌙 Offline';badge.title='Stato non disponibile';}console.warn('Presence read:',err);});
+  });
+ };
+ function init(){const a=auth();if(!a||!a.onAuthStateChanged){setTimeout(init,350);return;}a.onAuthStateChanged(user=>{stopOwnPresence();stopFriendListeners();if(user)startOwnPresence(user);else{const box=document.getElementById('bc-friends-list');if(box)box.textContent='Accedi con Google per gestire gli amici.';}});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
 
