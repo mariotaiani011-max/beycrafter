@@ -7241,14 +7241,14 @@ send.disabled=true;boot();
 (function(){
  'use strict';
  const auth=()=>window.bcFirebaseAuth||null, rtdb=()=>window.bcFirebaseRtdb||null;
- let activeUid=null,connectedRef=null,connectedHandler=null,myConnectionRef=null;
+ let activeUid=null,connectedRef=null,connectedHandler=null,myConnectionRef=null,myLastChangedRef=null;
  const friendListeners=new Map();
  function stopOwnPresence(){try{if(connectedRef&&connectedHandler)connectedRef.off('value',connectedHandler);}catch(e){}connectedRef=null;connectedHandler=null;myConnectionRef=null;activeUid=null;}
- window.bcStopPresence=async function(){try{if(myConnectionRef)await myConnectionRef.remove();}catch(e){console.warn('Presence cleanup:',e);}myConnectionRef=null;};
+ window.bcStopPresence=async function(){try{if(myConnectionRef)await myConnectionRef.remove();if(myLastChangedRef)await myLastChangedRef.set(firebase.database.ServerValue.TIMESTAMP);}catch(e){console.warn('Presence cleanup:',e);}myConnectionRef=null;};
  function startOwnPresence(user){
   const database=rtdb();if(!database||!user)return;if(activeUid===user.uid)return;stopOwnPresence();activeUid=user.uid;
   const connectionsRef=database.ref('presence/'+user.uid+'/connections');
-  const lastChangedRef=database.ref('presence/'+user.uid+'/lastChanged');
+  const lastChangedRef=database.ref('presence/'+user.uid+'/lastChanged');myLastChangedRef=lastChangedRef;
   connectedRef=database.ref('.info/connected');
   connectedHandler=async snap=>{
    if(snap.val()!==true||activeUid!==user.uid)return;
