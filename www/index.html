@@ -6422,7 +6422,7 @@ const RAIL_NODES = [];
   }
  }
  async function logout(){
-  try{if(unsubscribeCloud){unsubscribeCloud();unsubscribeCloud=null;}clearTimeout(timer);currentUid=null;await auth.signOut();}
+  try{if(window.bcStopPresence)await window.bcStopPresence();if(unsubscribeCloud){unsubscribeCloud();unsubscribeCloud=null;}clearTimeout(timer);currentUid=null;await auth.signOut();}
   catch(e){status('Errore durante la disconnessione',e.message);}
  }
  function init(){
@@ -7244,6 +7244,7 @@ send.disabled=true;boot();
  let activeUid=null,connectedRef=null,connectedHandler=null,myConnectionRef=null;
  const friendListeners=new Map();
  function stopOwnPresence(){try{if(connectedRef&&connectedHandler)connectedRef.off('value',connectedHandler);}catch(e){}connectedRef=null;connectedHandler=null;myConnectionRef=null;activeUid=null;}
+ window.bcStopPresence=async function(){try{if(myConnectionRef)await myConnectionRef.remove();}catch(e){console.warn('Presence cleanup:',e);}myConnectionRef=null;};
  function startOwnPresence(user){
   const database=rtdb();if(!database||!user)return;if(activeUid===user.uid)return;stopOwnPresence();activeUid=user.uid;
   const connectionsRef=database.ref('presence/'+user.uid+'/connections');
