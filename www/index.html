@@ -4264,6 +4264,8 @@ function saveRandomToCollection() {
  // =========================================================================
  let battleAnimId = null;
  let cachedArenaCanvas = null;
+ let bcOnlineBattle = null;
+ Object.defineProperty(window,'__bcOnlineBattleSession',{configurable:true,get:()=>bcOnlineBattle,set:v=>{if(bcOnlineBattle&&v){Object.assign(bcOnlineBattle,v);if(v.latestSnapshot)bcOnlineBattle.latestSnapshot=v.latestSnapshot;}}});
 
  const ARENA = { cx: 150, cy: 150, R: 113 };
  const POCKET_DRAIN_SECONDS = 2; 
@@ -4586,6 +4588,24 @@ const RAIL_NODES = [];
 
  let pBey1 = createPhysicsBey(b1, 0);
  let pBey2 = createPhysicsBey(b2, Math.PI);
+
+ function onlineBeySnapshot(bey) {
+  return {
+   x:bey.x,y:bey.y,vx:bey.vx,vy:bey.vy,spinAngle:bey.spinAngle,
+   stamina:bey.stamina,maxStamina:bey.maxStamina,inPocket:!!bey.inPocket,
+   pocketed:!!bey.pocketed,finishType:bey.finishType||'',onRail:!!bey.onRail,
+   railIndex:bey.railIndex,railDir:bey.railDir,railCooldown:bey.railCooldown,
+   isDashing:!!bey.isDashing,dashTimer:bey.dashTimer,dashDist:bey.dashDist,
+   knockedTimer:bey.knockedTimer,launchTimer:bey.launchTimer,
+   form:bey.form,wobble:bey.wobble,homeAngle:bey.homeAngle,homeR:bey.homeR,orbitR:bey.orbitR
+  };
+ }
+ function publishOnlineSnapshot(finished) {
+  const session=bcOnlineBattle;
+  if(!session||session.role!=='host'||!session.roomRef)return;
+  const payload={bey1:onlineBeySnapshot(pBey1),bey2:onlineBeySnapshot(pBey2),finished:!!finished,updatedAt:firebase.database.ServerValue.TIMESTAMP};
+  session.roomRef.child('live').set(payload).catch(e=>console.warn('Beycrafter online snapshot',e));
+ }
 
  let sparks = [];
  let frameDt = 1 / 60;
@@ -4925,13 +4945,24 @@ const RAIL_NODES = [];
  }
  ctx.drawImage(getCachedArenaBackground(), 0, 0);
 
- if (collisionCooldown > 0) collisionCooldown--;
- if (collisionCooldown <= 0) {
- handleBeyCollision(pBey1, pBey2);
+ if (bcOnlineBattle && bcOnlineBattle.role === 'guest') {
+  const snap=bcOnlineBattle.latestSnapshot;
+  if(snap&&snap.bey1&&snap.bey2){
+   Object.assign(pBey1,snap.bey1);
+   Object.assign(pBey2,snap.bey2);
+  }
+ } else {
+  if (collisionCooldown > 0) collisionCooldown--;
+  if (collisionCooldown <= 0) {
+   handleBeyCollision(pBey1, pBey2);
+  }
+  updateBeyPhysics(pBey1, pBey2);
+  updateBeyPhysics(pBey2, pBey1);
+  if(bcOnlineBattle&&bcOnlineBattle.role==='host'&&nowFrame-(bcOnlineBattle.lastPublishAt||0)>=100){
+   bcOnlineBattle.lastPublishAt=nowFrame;
+   publishOnlineSnapshot(false);
+  }
  }
-
- updateBeyPhysics(pBey1, pBey2);
- updateBeyPhysics(pBey2, pBey1);
 
  let sparkWrite = 0;
  for (let i = 0; i < sparks.length; i++) {
@@ -5010,6 +5041,14 @@ const RAIL_NODES = [];
  }
 
  if (gameOver) {
+ if(bcOnlineBattle){
+  if(bcOnlineBattle.role==='host'){
+   publishOnlineSnapshot(true);
+   if(bcOnlineBattle.roomRef)bcOnlineBattle.roomRef.child('phase').set('finished').catch(e=>console.warn('Beycrafter online finish',e));
+  }
+  if(bcOnlineBattle.listener&&bcOnlineBattle.roomRef)bcOnlineBattle.roomRef.child('live').off('value',bcOnlineBattle.listener);
+  bcOnlineBattle=null;
+ }
  state.battle.battling = false;
  document.body.classList.remove('bc-battle-performance', 'bc-battle-low-quality', 'bc-battle-medium-quality');
  bcLastFrameAt = 0; bcLastHudAt = 0; bcPerfWindowAt = 0; bcPerfFrames = 0; bcLowPerf = false; bcRecoveryFrames = 0; bcBattleQuality = 'high'; BC_MAX_SPARKS = 72;
@@ -5068,6 +5107,27 @@ const RAIL_NODES = [];
 
  battleAnimId = requestAnimationFrame(gameLoop);
  }
+
+ // Avvio della stessa arena sui due dispositivi: host simula, guest visualizza gli snapshot.
+ window.bcStartOnlineBattle = function(roomData, role, roomRef) {
+  try {
+   if(!roomData||!roomData.hostCombo||!roomData.guestCombo||state.battle.battling)return false;
+   const makeBey=(combo)=>{
+    const blade=String(combo.blade||''),ratchet=String(combo.ratchet||''),bit=String(combo.bit||'');
+    const type=getBladeType(blade),stats=findCatalogMatch(blade,ratchet,bit)||statsForBey(blade+' '+ratchet+' '+bit,type);
+    return {name:[blade,ratchet,bit].filter(Boolean).join(' '),blade_name:blade,bey_type:type,attack:Number(stats.attack)||50,defense:Number(stats.defense)||50,stamina:Number(stats.stamina)||50,bit_name:bit};
+   };
+   state.battle.bey1=makeBey(roomData.hostCombo);
+   state.battle.bey2=makeBey(roomData.guestCombo);
+   state.battle.mode='classic';state.battle.rewardSimulation=false;
+   bcOnlineBattle={roomId:roomData.inviteId,role:role,roomRef:roomRef,lastPublishAt:0,latestSnapshot:null,listener:null};
+   if(typeof switchTab==='function')switchTab('battle');
+   drawArenaBackgroundOnly();
+   startBattle();
+   if(role==='host'&&roomRef)roomRef.child('phase').set('battle').catch(e=>console.warn('Beycrafter online phase',e));
+   return true;
+  }catch(e){console.error('Avvio battaglia online non riuscito',e);return false;}
+ };
 
  // --- PROFILO, DECK E STORICO LANCI ---
  let launchLog = [];
@@ -7543,6 +7603,33 @@ send.disabled=true;boot();
   const all=[...incoming,...outgoing].sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
   box.innerHTML=all.length?all.map(x=>'<div class="bey-card" style="margin:6px 0;"><strong>'+ (x.incoming?'Da: ':'A: ')+esc(x.incoming?x.fromName:x.toName)+'</strong><div style="font-size:10px;color:var(--text-secondary);margin:4px 0;">Stato: '+esc(x.status||'pending')+'</div>'+(x.incoming&&x.status==='pending'?'<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',true)">ACCETTA INVITO</button><button class="chip" style="width:100%;margin-top:5px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',false)">RIFIUTA</button>':'')+(x.status==='accepted'?'<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveSetReady(\\''+esc(x.id)+'\\')">SONO PRONTO</button>':'')+'</div>').join(''):'Nessun invito al momento.';
  }
+ let bcOnlineRoomUnsub=null;
+ let bcOnlineRoomStarted='';
+ function watchOnlineRoom(id){
+  const u=auth()?.currentUser,rtdb=window.bcFirebaseRtdb;if(!u||!rtdb)return;
+  if(bcOnlineRoomUnsub){try{bcOnlineRoomUnsub();}catch(e){}bcOnlineRoomUnsub=null;}
+  const room=rtdb.ref('onlineMatches/'+id);
+  const handler=snap=>{
+   const data=snap.val()||{};
+   if(data.phase==='ready'&&!bcOnlineRoomStarted&&typeof window.bcStartOnlineBattle==='function'){
+    const role=u.uid===data.hostUid?'host':(u.uid===data.guestUid?'guest':'');
+    if(!role)return;
+    bcOnlineRoomStarted=id;
+    const ok=window.bcStartOnlineBattle(data,role,room);
+    if(!ok){bcOnlineRoomStarted='';set('bc-live-invites','Stanza pronta, ma non è stato possibile avviare l’arena. Riapri la sezione Battaglia e riprova.');return;}
+    if(role==='guest'){
+     const liveHandler=liveSnap=>{const live=liveSnap.val();if(live&&window.__bcOnlineBattleSession)window.__bcOnlineBattleSession.latestSnapshot=live;};
+     room.child('live').on('value',liveHandler);
+     // Il motore legge la sessione condivisa tramite il riferimento esposto qui.
+     window.__bcOnlineBattleSession={roomId:id,role:'guest',latestSnapshot:null,roomRef:room,listener:liveHandler};
+    }else{
+     window.__bcOnlineBattleSession={roomId:id,role:'host',roomRef:room};
+    }
+   }
+  };
+  room.on('value',handler);
+  bcOnlineRoomUnsub=()=>room.off('value',handler);
+ }
  window.bcLiveSetReady=async function(id){
   const u=auth()?.currentUser,rtdb=window.bcFirebaseRtdb;if(!u||!rtdb)return;
   try{
@@ -7552,7 +7639,8 @@ send.disabled=true;boot();
    await room.child('ready/'+u.uid).set(true);
    const fresh=await room.once('value'),v=fresh.val()||{};
    if(v.hostUid&&v.guestUid&&v.ready&&v.ready[v.hostUid]&&v.ready[v.guestUid])await room.child('phase').set('ready');
-   set('bc-live-invites','Pronto registrato! Stanza online creata. La simulazione sincronizzata deve ancora essere collegata al motore di battaglia.');
+   watchOnlineRoom(id);
+   set('bc-live-invites','Pronto registrato! In attesa che anche l’altro blader sia pronto…');
   }catch(e){set('bc-live-invites','Preparazione non riuscita: '+(e.code||e.message));}
  };
  function watchInvites(){
