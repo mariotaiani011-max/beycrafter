@@ -1395,6 +1395,48 @@ html, body, *, *::before, *::after {
    </details>
   </div>
  </details>
+
+ <details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+  <summary>🛡️ CLAN <span class="inventory-chevron">⌄</span></summary>
+  <div style="padding:10px;">
+   <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea il tuo clan oppure entra in uno esistente tramite codice o QR. Le richieste devono essere approvate dal fondatore.</div>
+   <div class="bey-card" style="margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">➕ CREA UN CLAN</div>
+    <input id="bc-clan-name" class="text-input" maxlength="24" placeholder="Nome clan (max 24)" style="width:100%;margin-bottom:7px;">
+    <input id="bc-clan-tag" class="text-input" maxlength="6" placeholder="Tag (es. NEX, max 6)" style="width:100%;margin-bottom:7px;">
+    <input id="bc-clan-description" class="text-input" maxlength="100" placeholder="Descrizione (facoltativa)" style="width:100%;margin-bottom:7px;">
+    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcCreateClan()">🛡️ CREA CLAN</button>
+   </div>
+   <div class="bey-card" style="margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:900;margin-bottom:8px;">🔎 ENTRA IN UN CLAN</div>
+    <input id="bc-clan-code" class="text-input" maxlength="12" placeholder="Inserisci codice clan" style="width:100%;margin-bottom:7px;text-transform:uppercase;">
+    <button class="chip" style="width:100%;padding:10px;" onclick="bcJoinClanByCode()">ENTRA CON CODICE</button>
+    <button class="chip" style="width:100%;padding:10px;margin-top:7px;" onclick="bcStartClanScan()">📷 SCANSIONA QR DEL CLAN</button>
+   </div>
+   <div class="bc-challenge-heading">🏰 I MIEI CLAN</div>
+   <div id="bc-my-clans" class="bc-challenges-list">Accedi con Google per visualizzare i clan.</div>
+   <div class="bc-challenge-heading" style="margin-top:12px;">📩 RICHIESTE DA APPROVARE</div>
+   <div id="bc-clan-requests" class="bc-challenges-list">Le richieste dei tuoi clan appariranno qui.</div>
+   <button class="chip" style="width:100%;margin-top:9px;" onclick="bcRefreshClans()">↻ AGGIORNA CLAN</button>
+   <div id="bc-clan-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;"></div>
+  </div>
+ </details>
+ <details id="bc-ranked-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+  <summary>🏆 COMPETITIVO ONLINE <span class="inventory-chevron">⌄</span></summary>
+  <div style="padding:10px;">
+   <div class="bey-card" style="text-align:center;">
+    <div style="font-size:12px;font-weight:900;">🥇 CLASSIFICATA 1V1</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin:7px 0;">Le classificate useranno un punteggio ELO: ogni vittoria o sconfitta aggiornerà il tuo rating dopo la verifica del risultato.</div>
+    <div style="font-size:22px;font-weight:1000;">1000 <span style="font-size:11px;">ELO iniziali</span></div>
+    <div style="font-size:10px;color:var(--text-secondary);">Bronzo · Argento · Oro · Platino · Diamante · Champion</div>
+    <div id="bc-ranked-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Sistema competitivo in preparazione: il punteggio verrà attivato insieme alla verifica server delle battaglie.</div>
+   </div>
+   <div class="bc-challenge-heading" style="margin-top:12px;">🌍 CLASSIFICA BLADERS</div>
+   <div id="bc-ranked-leaderboard" class="bc-challenges-list">Accedi per consultare la classifica.</div>
+   <button class="chip" style="width:100%;margin-top:8px;" onclick="bcLoadRankedLeaderboard()">↻ AGGIORNA CLASSIFICA</button>
+  </div>
+ </details>
+
  <div id="profile-cosmetic-title" style="display:none;"></div>
  <div class="profile-stats">
  <div><div class="ps-val" id="ps-count">--</div><div class="ps-lbl">LANCI</div></div>
@@ -7111,6 +7153,12 @@ send.disabled=true;boot();
  window.bcOpenQrScanner=async function(){bcCloseQr();$('bc-qr-scan-modal').classList.add('active');$('bc-qr-scan-modal').setAttribute('aria-hidden','false');$('bc-qr-scan-status').textContent='Richiesta accesso alla fotocamera…';try{await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=$('bc-qr-scan-video');video.srcObject=scanStream;await video.play();scanFrame=requestAnimationFrame(scanLoop);$('bc-qr-scan-status').textContent='Inquadra i codici del backup, uno dopo l’altro.';}catch(e){$('bc-qr-scan-status').textContent='Fotocamera non disponibile: '+e.message+'. Consenti l’accesso alla fotocamera e usa HTTPS.';}};
  function scanLoop(){const video=$('bc-qr-scan-video'),canvas=$('bc-qr-scan-canvas');if(video.readyState>=2){canvas.width=video.videoWidth;canvas.height=video.videoHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);const image=ctx.getImageData(0,0,canvas.width,canvas.height);const code=window.jsQR(image.data,image.width,image.height,{inversionAttempts:'dontInvert'});if(code?.data&&code.data!==lastScanned){lastScanned=code.data;setTimeout(()=>{lastScanned='';},900);acceptScannedPart(code.data);}}scanFrame=requestAnimationFrame(scanLoop);}
  function acceptScannedPart(text){
+  if(text.startsWith('BCCL1|')){
+   let payload;try{payload=JSON.parse(decodeURIComponent(text.slice(6)));}catch(e){$('bc-qr-scan-status').textContent='QR clan non valido.';return;}
+   if(!payload||!payload.clanId||!payload.code){$('bc-qr-scan-status').textContent='QR clan incompleto.';return;}
+   if(typeof window.bcJoinClanFromQr==='function')window.bcJoinClanFromQr(payload);
+   return;
+  }
   if(text.startsWith('BCFR1|')){
    let payload;try{payload=JSON.parse(decodeURIComponent(text.slice(6)));}catch(e){$('bc-qr-scan-status').textContent='QR amico non valido.';return;}
    if(!payload||!payload.uid||payload.uid===window.bcFirebaseAuth?.currentUser?.uid){$('bc-qr-scan-status').textContent='Questo QR non è valido oppure appartiene a te.';return;}
@@ -7271,6 +7319,149 @@ send.disabled=true;boot();
   });
  };
  function init(){const a=auth();if(!a||!a.onAuthStateChanged){setTimeout(init,350);return;}a.onAuthStateChanged(user=>{stopOwnPresence();stopFriendListeners();if(user)startOwnPresence(user);else{const box=document.getElementById('bc-friends-list');if(box)box.textContent='Accedi con Google per gestire gli amici.';}});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+
+<script id="beycrafter-clans-and-ranked-ui">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const db=()=>window.bcFirebaseDb, auth=()=>window.bcFirebaseAuth, user=()=>auth()?.currentUser;
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const status=m=>{const el=$('bc-clan-status');if(el)el.textContent=m||'';};
+ function randomCode(){
+  const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);
+  return Array.from(bytes,b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
+ }
+ async function makeQr(text,title,subtitle){
+  const src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  if(!window.QRCode)await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=reject;document.head.appendChild(el);});
+  if(typeof window.openQr==='function'){window.openQr(title,subtitle,[text]);return;}
+  // Riutilizza l'interfaccia QR esistente.
+  const modal=$('bc-qr-modal'),box=$('bc-qr-canvas');
+  if(!modal||!box)throw new Error('Finestra QR non disponibile.');
+  box.replaceChildren();new QRCode(box,{text,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
+  $('bc-qr-title').textContent=title;$('bc-qr-subtitle').textContent=subtitle||'';
+  $('bc-qr-modal').classList.add('active');$('bc-qr-modal').setAttribute('aria-hidden','false');
+ }
+ window.bcCreateClan=async function(){
+  const u=user(),fire=db();if(!u||!fire){alert('Accedi con Google prima di creare un clan.');return;}
+  const name=($('bc-clan-name')?.value||'').trim(),tag=($('bc-clan-tag')?.value||'').trim().toUpperCase(),description=($('bc-clan-description')?.value||'').trim();
+  if(name.length<3||name.length>24){alert('Il nome deve contenere da 3 a 24 caratteri.');return;}
+  if(!/^[A-Z0-9]{2,6}$/.test(tag)){alert('Il tag deve contenere da 2 a 6 lettere o numeri.');return;}
+  try{
+   status('Creazione clan…');
+   let code='',available=false;
+   for(let i=0;i<5&&!available;i++){code=randomCode();const q=await fire.collection('clans').where('inviteCode','==',code).limit(1).get();available=q.empty;}
+   if(!available)throw new Error('Non riesco a generare un codice univoco. Riprova.');
+   const ref=fire.collection('clans').doc(),now=firebase.firestore.FieldValue.serverTimestamp();
+   await ref.set({ownerUid:u.uid,ownerName:u.displayName||'Blader',name,tag,description,inviteCode:code,memberCount:1,createdAt:now});
+   await ref.collection('members').doc(u.uid).set({uid:u.uid,name:u.displayName||'Blader',role:'owner',joinedAt:now});
+   await fire.collection('users').doc(u.uid).collection('clanMemberships').doc(ref.id).set({clanId:ref.id,name,tag,role:'owner',joinedAt:now});
+   $('bc-clan-name').value='';$('bc-clan-tag').value='';$('bc-clan-description').value='';
+   status('Clan creato! Codice: '+code);
+   await window.bcRefreshClans();
+   await window.bcShowClanQR(ref.id,code,name);
+  }catch(e){console.error('Create clan',e);status('Errore creazione clan: '+(e.code||e.message));}
+ };
+ window.bcShowClanQR=async function(clanId,code,name){
+  try{await makeQr('BCCL1|'+encodeURIComponent(JSON.stringify({clanId,code})), 'QR CLAN · '+name,'Scansiona per inviare una richiesta di ingresso.');}
+  catch(e){alert('QR clan non disponibile: '+e.message);}
+ };
+ async function requestJoin(clanId,code){
+  const u=user(),fire=db();if(!u||!fire)throw new Error('Accedi con Google.');
+  if(!clanId||!code)throw new Error('Codice clan non valido.');
+  const clanRef=fire.collection('clans').doc(clanId),clanSnap=await clanRef.get();
+  if(!clanSnap.exists||clanSnap.data().inviteCode!==code)throw new Error('Clan o codice non valido.');
+  const member=await clanRef.collection('members').doc(u.uid).get();
+  if(member.exists)throw new Error('Sei già membro di questo clan.');
+  await clanRef.collection('joinRequests').doc(u.uid).set({uid:u.uid,name:u.displayName||'Blader',status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  status('Richiesta inviata a '+clanSnap.data().name+'. Attendi l’approvazione del fondatore.');
+ }
+ window.bcJoinClanByCode=async function(){
+  const code=($('bc-clan-code')?.value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){alert('Inserisci un codice clan valido di 6 caratteri.');return;}
+  try{const fire=db();if(!fire||!user())throw new Error('Accedi con Google.');const snap=await fire.collection('clans').where('inviteCode','==',code).limit(1).get();if(snap.empty)throw new Error('Nessun clan trovato con questo codice.');await requestJoin(snap.docs[0].id,code);$('bc-clan-code').value='';}
+  catch(e){status('Impossibile entrare: '+(e.code||e.message));}
+ };
+ window.bcJoinClanFromQr=async function(payload){
+  try{await requestJoin(payload.clanId,payload.code);const scan=$('bc-qr-scan-status');if(scan)scan.textContent='Richiesta clan inviata!';if(window.bcCloseScanner)window.bcCloseScanner();}
+  catch(e){const scan=$('bc-qr-scan-status');if(scan)scan.textContent='Errore: '+(e.code||e.message);else status('Errore: '+(e.code||e.message));}
+ };
+ window.bcStartClanScan=async function(){
+  if(!user()){alert('Accedi con Google prima di scansionare un clan.');return;}
+  if(window.bcOpenQrScanner)await window.bcOpenQrScanner();else alert('Scanner QR non disponibile.');
+ };
+ window.bcApproveClanRequest=async function(clanId,requestUid){
+  const u=user(),fire=db();if(!u||!fire)return;
+  try{
+   const clanRef=fire.collection('clans').doc(clanId),snap=await clanRef.get();
+   if(!snap.exists||snap.data().ownerUid!==u.uid)throw new Error('Solo il fondatore può approvare richieste.');
+   const reqRef=clanRef.collection('joinRequests').doc(requestUid),req=await reqRef.get();
+   if(!req.exists||req.data().status!=='pending')throw new Error('Richiesta non più disponibile.');
+   const now=firebase.firestore.FieldValue.serverTimestamp(),batch=fire.batch();
+   batch.set(clanRef.collection('members').doc(requestUid),{uid:requestUid,name:req.data().name||'Blader',role:'member',joinedAt:now});
+   batch.set(fire.collection('users').doc(requestUid).collection('clanMemberships').doc(clanId),{clanId,name:snap.data().name,tag:snap.data().tag,role:'member',joinedAt:now});
+   batch.update(reqRef,{status:'accepted',respondedAt:now});
+   batch.update(clanRef,{memberCount:firebase.firestore.FieldValue.increment(1)});
+   await batch.commit();status('Membro aggiunto al clan.');await window.bcRefreshClans();
+  }catch(e){console.error(e);status('Approvazione non riuscita: '+(e.code||e.message));}
+ };
+ window.bcDeclineClanRequest=async function(clanId,requestUid){
+  const u=user(),fire=db();if(!u||!fire)return;
+  try{const ref=fire.collection('clans').doc(clanId),snap=await ref.get();if(!snap.exists||snap.data().ownerUid!==u.uid)throw new Error('Non autorizzato.');await ref.collection('joinRequests').doc(requestUid).update({status:'declined',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});await window.bcRefreshClans();}
+  catch(e){status('Rifiuto non riuscito: '+(e.code||e.message));}
+ };
+ window.bcLeaveClan=async function(clanId){
+  const u=user(),fire=db();if(!u||!fire)return;
+  try{
+   const ref=fire.collection('clans').doc(clanId),snap=await ref.get();if(!snap.exists)throw new Error('Clan non trovato.');
+   if(snap.data().ownerUid===u.uid)throw new Error('Il fondatore deve trasferire la proprietà o eliminare il clan prima di uscire.');
+   const batch=fire.batch();batch.delete(ref.collection('members').doc(u.uid));batch.delete(fire.collection('users').doc(u.uid).collection('clanMemberships').doc(clanId));batch.update(ref,{memberCount:firebase.firestore.FieldValue.increment(-1)});await batch.commit();
+   status('Hai lasciato il clan.');await window.bcRefreshClans();
+  }catch(e){status('Impossibile lasciare il clan: '+(e.code||e.message));}
+ };
+ window.bcRefreshClans=async function(){
+  const u=user(),fire=db(),mine=$('bc-my-clans'),requests=$('bc-clan-requests');
+  if(!mine||!requests)return;
+  if(!u||!fire){mine.textContent='Accedi con Google per visualizzare i clan.';requests.textContent='Accedi con Google per gestire le richieste.';return;}
+  try{
+   const memberships=await fire.collection('users').doc(u.uid).collection('clanMemberships').limit(20).get();
+   if(memberships.empty)mine.textContent='Non fai ancora parte di un clan.';
+   else{
+    const cards=await Promise.all(memberships.docs.map(async d=>{
+     const c=await fire.collection('clans').doc(d.id).get();if(!c.exists)return '';
+     const v=c.data(),isOwner=v.ownerUid===u.uid;
+     return '<div class="bey-card" style="margin:6px 0;"><div style="font-weight:900;">['+esc(v.tag)+'] '+esc(v.name)+'</div><div style="font-size:10px;color:var(--text-secondary);margin:4px 0;">'+esc(v.description||'Nessuna descrizione')+' · '+Number(v.memberCount||1)+' membri · '+(isOwner?'Fondatore':'Membro')+'</div><div style="font-size:10px;margin-bottom:7px;">Codice: <strong>'+esc(v.inviteCode)+'</strong></div><div style="display:flex;gap:6px;"><button class="chip" style="flex:1;" onclick="bcShowClanQR(\''+d.id+'\',\''+esc(v.inviteCode)+'\',\''+esc(v.name).replace(/'/g,'&#39;')+'\')">📲 QR</button>'+(isOwner?'':'<button class="chip" style="flex:1;" onclick="bcLeaveClan(\''+d.id+'\')">ESCI</button>')+'</div></div>';
+    }));
+    mine.innerHTML=cards.join('')||'Non fai ancora parte di un clan.';
+   }
+   const owned=await fire.collection('clans').where('ownerUid','==',u.uid).limit(20).get();
+   const reqCards=[];
+   for(const clanDoc of owned.docs){
+    const rq=await clanDoc.ref.collection('joinRequests').where('status','==','pending').limit(30).get();
+    rq.docs.forEach(d=>reqCards.push('<div class="bey-card" style="margin:6px 0;"><div style="font-weight:800;">'+esc(d.data().name||'Blader')+'</div><div style="font-size:10px;color:var(--text-secondary);">'+esc(clanDoc.data().name)+'</div><div style="display:flex;gap:6px;margin-top:7px;"><button class="primary-button" style="flex:1;padding:8px;" onclick="bcApproveClanRequest(\''+clanDoc.id+'\',\''+d.id+'\')">ACCETTA</button><button class="chip" style="flex:1;" onclick="bcDeclineClanRequest(\''+clanDoc.id+'\',\''+d.id+'\')">RIFIUTA</button></div></div>'));
+   }
+   requests.innerHTML=reqCards.join('')||'Nessuna richiesta in sospeso.';
+  }catch(e){console.error(e);mine.textContent='Errore clan: '+(e.code||e.message);requests.textContent='Impossibile caricare le richieste.';}
+ };
+ window.bcLoadRankedLeaderboard=async function(){
+  const box=$('bc-ranked-leaderboard'),fire=db();if(!box)return;
+  if(!user()||!fire){box.textContent='Accedi con Google per consultare la classifica.';return;}
+  try{
+   const snap=await fire.collection('rankedProfiles').orderBy('elo','desc').limit(20).get();
+   if(snap.empty){box.textContent='La classifica competitiva verrà popolata quando sarà attivata la verifica server delle partite.';return;}
+   box.innerHTML=snap.docs.map((d,i)=>{const v=d.data();return '<div class="collection-item"><div style="font-weight:900;margin-right:8px;">#'+(i+1)+'</div><div style="flex:1;"><div class="collection-item-title">'+esc(v.publicName||'Blader')+'</div><div class="collection-item-sub">'+esc(v.tier||'Classifica')+' · '+Number(v.elo||1000)+' ELO</div></div></div>';}).join('');
+  }catch(e){box.textContent='Classifica non disponibile: '+(e.code||e.message);}
+ };
+ function init(){
+  const a=auth();if(!a||!a.onAuthStateChanged){setTimeout(init,400);return;}
+  a.onAuthStateChanged(()=>{if($('bc-clans-panel')?.open)window.bcRefreshClans();});
+  const panel=$('bc-clans-panel');if(panel)panel.addEventListener('toggle',()=>{if(panel.open)window.bcRefreshClans();});
+  const ranked=$('bc-ranked-panel');if(ranked)ranked.addEventListener('toggle',()=>{if(ranked.open)window.bcLoadRankedLeaderboard();});
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
