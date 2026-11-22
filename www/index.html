@@ -7611,7 +7611,7 @@ send.disabled=true;boot();
   const room=rtdb.ref('onlineMatches/'+id);
   const handler=snap=>{
    const data=snap.val()||{};
-   if(data.phase==='ready'&&!bcOnlineRoomStarted&&typeof window.bcStartOnlineBattle==='function'){
+   if((data.phase==='ready'||data.phase==='battle')&&bcOnlineRoomStarted!==id&&typeof window.bcStartOnlineBattle==='function'){
     const role=u.uid===data.hostUid?'host':(u.uid===data.guestUid?'guest':'');
     if(!role)return;
     bcOnlineRoomStarted=id;
