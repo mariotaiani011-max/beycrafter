@@ -699,6 +699,33 @@
    font-family: "Exo 2", sans-serif !important;
  }
 
+/* Beycrafter Community */
+.bc-community-wrap{margin:18px 0 22px;padding:12px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border-color));border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 10%,var(--bg-card)),var(--bg-card));}
+.bc-community-heading{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}
+.bc-community-kicker{font-size:8px;letter-spacing:2px;color:var(--accent);font-weight:900!important}
+.bc-community-title{font-size:19px;font-weight:900!important;margin-top:2px}
+.bc-live-pill{font-size:9px;letter-spacing:1px;color:#35d07f;border:1px solid #35d07f66;border-radius:30px;padding:5px 9px;display:flex;align-items:center;gap:6px}
+.bc-live-pill i{width:6px;height:6px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f;display:inline-block}
+.bc-community-card{margin:8px 0!important;background:var(--bg-card);border:1px solid var(--border-color);border-radius:13px;overflow:hidden}
+.bc-community-card>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:12px;font-size:12px;font-weight:900!important;cursor:pointer;list-style:none}
+.bc-community-card>summary::-webkit-details-marker{display:none}
+.bc-community-sub{font-size:9px;color:var(--text-secondary);font-weight:500!important;margin-left:auto}
+.bc-community-content{padding:0 11px 12px}
+.bc-community-list{display:grid;gap:7px}
+.bc-community-empty,.bc-community-status{font-size:10px;line-height:1.5;color:var(--text-secondary);padding:9px;border-radius:9px;background:var(--bg-card-alt)}
+.bc-community-item{padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card-alt)}
+.bc-community-item-title{font-size:11px;font-weight:900!important;margin-bottom:4px}
+.bc-community-item-text{font-size:10px;line-height:1.5;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.bc-community-meta{font-size:9px;color:var(--text-secondary);margin-top:6px}
+.bc-live-intro{font-size:10px;line-height:1.55;color:var(--text-secondary);margin:2px 0 10px}
+.bc-publish-btn{width:100%;font-size:10px!important;padding:11px!important}
+.bc-live-section-title{font-size:10px;letter-spacing:.7px;font-weight:900!important;margin:14px 0 7px}
+.bc-live-rank{display:flex;align-items:center;gap:9px}
+.bc-live-ranknum{font-size:13px;font-weight:900!important;color:var(--accent);min-width:22px}
+.bc-live-name{font-size:11px;font-weight:900!important}
+.bc-live-stats{font-size:9px;color:var(--text-secondary);margin-top:3px}
+.bc-community-refresh{width:100%;margin-top:9px;padding:9px!important;font-size:9px!important}
+
 </style>
 
 <style id="achievement-unlock-notification-style">
@@ -1273,6 +1300,25 @@ html, body, *, *::before, *::after {
        <div><div style="font-size:10px;color:var(--text-secondary);font-weight:800;">SALDO</div><div id="hub-coins" style="font-size:25px;font-weight:1000;">0 🪙</div></div>
        <div style="font-size:11px;color:var(--text-secondary);text-align:right;">Ottieni monete con<br>battaglie, missioni e tornei</div>
      </div>
+   </div>
+   <div class="bc-community-wrap">
+    <div class="bc-community-heading"><div><span class="bc-community-kicker">BEYCRAFTER NETWORK</span><div class="bc-community-title">🌐 COMMUNITY</div></div><span class="bc-live-pill"><i></i> LIVE</span></div>
+    <details class="hub-inventory-dropdown bc-community-card" id="bc-announcements-dropdown">
+     <summary>📢 BACHECA <span class="bc-community-sub">Novità e aggiornamenti</span><span class="inventory-chevron">⌄</span></summary>
+     <div class="bc-community-content"><div id="bc-announcements-list" class="bc-community-list"><div class="bc-community-empty">Apri per caricare gli aggiornamenti.</div></div><button class="chip bc-community-refresh" onclick="bcRefreshCommunity()">↻ AGGIORNA</button></div>
+    </details>
+    <details class="hub-inventory-dropdown bc-community-card" id="bc-live-dropdown">
+     <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span><span class="inventory-chevron">⌄</span></summary>
+     <div class="bc-community-content">
+      <div class="bc-live-intro">Partecipa volontariamente alla classifica. Saranno visibili solo nickname, Blader ID e statistiche di gioco, mai email o dati privati.</div>
+      <button class="primary-button bc-publish-btn" onclick="bcPublishLiveProfile()">📡 PUBBLICA / AGGIORNA IL MIO PROFILO LIVE</button>
+      <div id="bc-live-status" class="bc-community-status">Accedi con Google per partecipare alla classifica.</div>
+      <div class="bc-live-section-title">🏆 CLASSIFICA BLADERS</div><div id="bc-live-leaderboard" class="bc-community-list"><div class="bc-community-empty">Apri LIVE per caricare la classifica.</div></div>
+      <div class="bc-live-section-title">🧩 COMBO PIÙ CONDIVISE</div><div id="bc-live-combos" class="bc-community-list"><div class="bc-community-empty">Le combo appariranno con i primi profili pubblicati.</div></div>
+      <div class="bc-live-section-title">🟢 ATTIVITÀ RECENTE</div><div id="bc-live-activity" class="bc-community-list"><div class="bc-community-empty">Nessuna attività caricata.</div></div>
+      <button class="chip bc-community-refresh" onclick="bcRefreshCommunity()">↻ AGGIORNA LIVE</button>
+     </div>
+    </details>
    </div>
    <div class="section-label" style="margin-top:18px;">📅 MISSIONI GIORNALIERE</div>
    <div id="hub-daily-missions"></div>
@@ -7068,6 +7114,53 @@ send.disabled=true;boot();
  window.bcCloseIosInstall=function(){$('bc-ios-install-modal').classList.remove('active');$('bc-ios-install-modal').setAttribute('aria-hidden','true');};
  window.bcDismissIosInstall=function(){$('bc-ios-install-banner').style.display='none';try{localStorage.setItem('bc_ios_install_dismissed','1');}catch(e){}};
  if(isIphoneSafari()&&!isInstalled()&&!localStorage.getItem('bc_ios_install_dismissed')){setTimeout(()=>$('bc-ios-install-banner').style.display='block',4500);}
+})();
+</script>
+
+
+<script id="beycrafter-community-live">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const db=()=>window.bcFirebaseDb||null, auth=()=>window.bcFirebaseAuth||null;
+ const dateLabel=v=>{try{const d=v&&v.toDate?v.toDate():new Date(v);return isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
+ let busy=false;
+ function rewardHistory(){try{return (Array.isArray(state.history)?state.history:[]).filter(h=>h&&(h.rewardSimulation===true||h.battleMode==='rewards'));}catch(e){return [];}}
+ function localStats(){const h=rewardHistory(),wins=h.filter(x=>x.winnerName&&x.winnerName!=='PAREGGIO!').length;let combo={};try{combo=state.mainCombo||{};}catch(e){}return {battles:h.length,wins,rate:h.length?Math.round(wins/h.length*100):0,combo:{blade:combo.blade||'',ratchet:combo.ratchet||'',bit:combo.bit||''}};}
+ window.bcPublishLiveProfile=async function(){
+  if(busy)return;const fdb=db(),user=auth()&&auth().currentUser;
+  if(!fdb||!user){if($('bc-live-status'))$('bc-live-status').textContent='Accedi con Google dal Profilo prima di pubblicare.';return;}
+  const st=localStats();let name=user.displayName||'Blader';try{name=state.bladerName||name;}catch(e){}name=String(name).slice(0,24);
+  if(!st.combo.blade&&!st.combo.ratchet&&!st.combo.bit){$('bc-live-status').textContent='Imposta prima una combo principale da condividere.';return;}
+  busy=true;$('bc-live-status').textContent='Pubblicazione in corso…';
+  try{await fdb.collection('communityProfiles').doc(user.uid).set({uid:user.uid,bladerId:'BC-'+user.uid.slice(0,8).toUpperCase(),publicName:name,battles:st.battles,wins:st.wins,winRate:st.rate,combo:st.combo,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});$('bc-live-status').textContent='✅ Profilo LIVE aggiornato!';await loadLive();}
+  catch(e){console.error('Beycrafter LIVE publish',e);$('bc-live-status').textContent='⚠️ Pubblicazione non riuscita ('+(e.code||e.message)+'). Controlla le regole Firestore.';}
+  finally{busy=false;}
+ };
+ async function loadAnnouncements(){
+  const el=$('bc-announcements-list');if(!el||!db())return;
+  try{const snap=await db().collection('communityAnnouncements').orderBy('publishedAt','desc').limit(15).get();
+   el.innerHTML=snap.empty?'<div class="bc-community-empty">La bacheca è pronta: non ci sono ancora annunci pubblicati.</div>':snap.docs.map(d=>{const x=d.data()||{};return '<article class="bc-community-item"><div class="bc-community-item-title">'+esc(x.title||'Aggiornamento Beycrafter')+'</div><div class="bc-community-item-text">'+esc(x.body||x.message||'')+'</div><div class="bc-community-meta">'+esc(x.category||'NEWS')+' · '+esc(dateLabel(x.publishedAt))+'</div></article>';}).join('');
+  }catch(e){console.warn('Bacheca non disponibile',e);el.innerHTML='<div class="bc-community-empty">Bacheca in attesa delle regole Firestore ('+esc(e.code||'permessi')+').</div>';}
+ }
+ async function loadLive(){
+  const board=$('bc-live-leaderboard'),combos=$('bc-live-combos'),activity=$('bc-live-activity');if(!db())return;
+  try{const snap=await db().collection('communityProfiles').orderBy('wins','desc').limit(50).get();const rows=snap.docs.map(d=>({id:d.id,...(d.data()||{})}));
+   rows.sort((a,b)=>(Number(b.wins)||0)-(Number(a.wins)||0)||(Number(b.winRate)||0)-(Number(a.winRate)||0));
+   if(board)board.innerHTML=rows.length?rows.slice(0,20).map((x,i)=>'<div class="bc-community-item bc-live-rank"><div class="bc-live-ranknum">#'+(i+1)+'</div><div style="min-width:0;flex:1"><div class="bc-live-name">'+esc(x.publicName||'Blader')+'</div><div class="bc-live-stats">'+esc(x.bladerId||'')+' · '+(Number(x.wins)||0)+' vittorie · '+(Number(x.winRate)||0)+'% win rate</div></div></div>').join(''):'<div class="bc-community-empty">Nessun profilo ancora: sii il primo a pubblicare!</div>';
+   const tally={};rows.forEach(x=>{const c=x.combo||{},label=[c.blade,c.ratchet,c.bit].filter(Boolean).join(' · ');if(label)tally[label]=(tally[label]||0)+1;});const top=Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,5);
+   if(combos)combos.innerHTML=top.length?top.map((x,i)=>'<div class="bc-community-item"><div class="bc-live-name">#'+(i+1)+' '+esc(x[0])+'</div><div class="bc-live-stats">'+x[1]+' blader la indicano come combo preferita</div></div>').join(''):'<div class="bc-community-empty">Le combo appariranno quando i blader condivideranno il profilo.</div>';
+   const recent=rows.slice().sort((a,b)=>(b.updatedAt&&b.updatedAt.toMillis?b.updatedAt.toMillis():0)-(a.updatedAt&&a.updatedAt.toMillis?a.updatedAt.toMillis():0)).slice(0,8);
+   if(activity)activity.innerHTML=recent.length?recent.map(x=>'<div class="bc-community-item"><div class="bc-live-name">🟢 '+esc(x.publicName||'Blader')+' ha aggiornato il profilo</div><div class="bc-community-meta">'+esc(dateLabel(x.updatedAt))+'</div></div>').join(''):'<div class="bc-community-empty">Nessuna attività recente.</div>';
+  }catch(e){console.warn('Beycrafter LIVE read',e);const msg='LIVE non disponibile ('+esc(e.code||'permessi')+'). Verifica le regole Firestore.';if(board)board.innerHTML='<div class="bc-community-empty">'+msg+'</div>';if(combos)combos.innerHTML='<div class="bc-community-empty">Dati non disponibili.</div>';if(activity)activity.innerHTML='<div class="bc-community-empty">Dati non disponibili.</div>';}
+ }
+ window.bcRefreshCommunity=async function(){if(!db())return;await Promise.all([loadAnnouncements(),loadLive()]);};
+ function setup(){
+  const a=auth();if(a&&a.onAuthStateChanged)a.onAuthStateChanged(user=>{const el=$('bc-live-status');if(el)el.textContent=user?'Connesso come '+(user.displayName||'Blader')+'. Pubblica il profilo per comparire in LIVE.':'Accedi con Google per partecipare alla classifica.';});
+  const ann=$('bc-announcements-dropdown'),live=$('bc-live-dropdown');if(ann)ann.addEventListener('toggle',()=>{if(ann.open)loadAnnouncements();});if(live)live.addEventListener('toggle',()=>{if(live.open)loadLive();});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
 
