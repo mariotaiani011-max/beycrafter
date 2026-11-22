@@ -1322,6 +1322,20 @@ html, body, *, *::before, *::after {
  </label>
  <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="onAvatarSelected(this)">
  <input type="text" id="profile-name-input" class="player-name-input" style="max-width:220px; font-size:15px;" placeholder="Nome Blader" oninput="onProfileNameInput(this.value)">
+ <div id="bc-blader-id-mini" style="font-size:10px;letter-spacing:1.1px;color:var(--text-secondary);margin:-5px 0 10px;">BLADER ID · accedi per attivarlo</div>
+ <details id="bc-profile-social" class="hub-inventory-dropdown" style="margin:8px 0 2px;text-align:left;">
+  <summary>🪪 BLADER ID & AMICI <span class="inventory-chevron">⌄</span></summary>
+  <div style="padding:10px;">
+   <div class="bey-card" style="text-align:center;margin-bottom:10px;">
+    <div style="font-size:10px;color:var(--text-secondary);font-weight:800;">IL TUO BLADER ID</div>
+    <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
+    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
+   </div>
+   <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
+   <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
+   <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
+  </div>
+ </details>
  <div id="profile-cosmetic-title" style="display:none;"></div>
  <div class="profile-stats">
  <div><div class="ps-val" id="ps-count">--</div><div class="ps-lbl">LANCI</div></div>
@@ -6352,7 +6366,7 @@ const RAIL_NODES = [];
  }
  function init(){
   if(!window.firebase||!firebase.initializeApp){status('Firebase non disponibile','Controlla la connessione internet e gli script Firebase.');return;}
-  try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();}
+  try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();window.bcFirebaseAuth=auth;window.bcFirebaseDb=db;}
   catch(e){console.error(e);status('Errore configurazione Firebase',e.message);return;}
   if(loginBtn())loginBtn().addEventListener('click',login);
   if(logoutBtn())logoutBtn().addEventListener('click',logout);
@@ -6980,12 +6994,64 @@ send.disabled=true;boot();
  window.bcQrStep=function(d){qrIndex=Math.max(0,Math.min(qrPages.length-1,qrIndex+d));renderQr();};
  window.bcCloseQr=function(){$('bc-qr-modal').classList.remove('active');$('bc-qr-modal').setAttribute('aria-hidden','true');};
  window.bcDownloadQr=function(){const canvas=$('bc-qr-canvas').querySelector('canvas');const img=$('bc-qr-canvas').querySelector('img');const url=canvas?canvas.toDataURL('image/png'):img?.src;if(!url){alert('QR non ancora pronto.');return;}const a=document.createElement('a');a.href=url;a.download='beycrafter-qr-'+(qrIndex+1)+'.png';a.click();};
+
+ // Social: Blader ID e aggiunta amici tramite QR. I dati pubblici sono limitati a nickname e ID.
+ window.bcShowMyFriendQR=async function(){
+  const auth=window.bcFirebaseAuth,user=auth&&auth.currentUser;
+  if(!user){alert('Accedi con Google per creare il tuo Blader ID.');return;}
+  try{
+   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+   const id='BCFR1|'+encodeURIComponent(JSON.stringify({uid:user.uid,name:user.displayName||state.bladerName||'Blader'}));
+   openQr('IL MIO BLADER ID','Fai scansionare questo codice per farti aggiungere come amico',[id]);
+  }catch(e){alert('Non riesco a generare il QR: '+e.message);}
+ };
+ window.bcStartFriendScan=async function(){
+  if(!window.bcFirebaseAuth?.currentUser){alert('Accedi con Google prima di aggiungere amici.');return;}
+  await window.bcOpenQrScanner();
+ };
+ window.bcAddFriendFromQr=async function(payload){
+  const user=window.bcFirebaseAuth?.currentUser,db=window.bcFirebaseDb;
+  if(!user||!db)throw new Error('Accedi con Google per aggiungere amici.');
+  const ref=db.collection('users').doc(user.uid).collection('friends').doc(payload.uid);
+  await ref.set({uid:payload.uid,name:String(payload.name||'Blader').slice(0,32),addedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  $('bc-qr-scan-status').textContent='🎉 '+(payload.name||'Blader')+' aggiunto agli amici!';
+  bcStopCamera();
+  setTimeout(()=>{window.bcCloseScanner();window.bcRenderFriends?.();},1000);
+ };
+ window.bcRenderFriends=async function(){
+  const box=document.getElementById('bc-friends-list');if(!box)return;
+  const user=window.bcFirebaseAuth?.currentUser,db=window.bcFirebaseDb;
+  if(!user||!db){box.textContent='Accedi con Google per gestire gli amici.';return;}
+  try{
+   const snap=await db.collection('users').doc(user.uid).collection('friends').limit(50).get();
+   if(snap.empty){box.textContent='Non hai ancora amici. Condividi il tuo QR!';return;}
+   box.innerHTML=snap.docs.map(d=>'<div class="collection-item"><div style="flex:1;"><div class="collection-item-title">'+String(d.data().name||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div><div class="collection-item-sub">'+d.id.slice(0,9)+'…</div></div></div>').join('');
+  }catch(e){box.textContent='Impossibile caricare gli amici: '+(e.code||e.message);}
+ };
+ function refreshBladerId(user){
+  const mini=document.getElementById('bc-blader-id-mini'),large=document.getElementById('bc-blader-id-large');
+  if(!mini||!large)return;
+  if(!user){mini.textContent='BLADER ID · accedi per attivarlo';large.textContent='Accedi con Google';return;}
+  const id='BC-'+user.uid.slice(0,8).toUpperCase();
+  mini.textContent='BLADER ID · '+id;large.textContent=id;
+  window.bcRenderFriends?.();
+ }
+ const oldRefreshButtons=refreshButtons;
+ refreshButtons=function(user){oldRefreshButtons(user);refreshBladerId(user);};
+
  window.bcExportDeckQR=async function(){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const payload={kind:'beycrafter-deck',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',deck:currentDeck()};openQr('DECK BEYCRAFTER','Deck completo + statistiche individuali',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR. Controlla la connessione.');}};
  window.bcExportSingleBeyQR=async function(index){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const c=state.deck[index];if(!c)return;const b=deckBeyObject(index);const payload={kind:'beycrafter-single-bey',version:1,createdAt:new Date().toISOString(),blader:state.bladerName||'Blader',bey:{slot:index+1,name:b.name,blade:b.blade_name,ratchet:c.ratchet,bit:b.bit_name,type:b.bey_type,stats:{attack:b.attack,defense:b.defense,stamina:b.stamina},launchRpm:c.rpm||null,battleStats:beyStats(b.name)}};openQr('SINGOLO BEY','Combo, statistiche e risultati registrati',[JSON.stringify(payload)]);}catch(e){alert('Non riesco a caricare il generatore QR.');}};
  window.bcExportBackupQR=async function(){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k);}const raw=new TextEncoder().encode(JSON.stringify(data));let bytes=raw,codec='R';if('CompressionStream'in window){const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'));bytes=new Uint8Array(await new Response(stream).arrayBuffer());codec='G';}let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));const b64=btoa(binary);const chunkSize=1350,total=Math.ceil(b64.length/chunkSize),pages=[];for(let i=0;i<total;i++)pages.push('BCBK1|'+codec+'|'+(i+1)+'|'+total+'|'+b64.slice(i*chunkSize,(i+1)*chunkSize));openQr('BACKUP BEYCRAFTER','Backup completo · conserva e scansiona tutti i QR in ordine',pages);}catch(e){console.error(e);alert('Errore nella preparazione del backup QR: '+e.message);}};
  window.bcOpenQrScanner=async function(){bcCloseQr();$('bc-qr-scan-modal').classList.add('active');$('bc-qr-scan-modal').setAttribute('aria-hidden','false');$('bc-qr-scan-status').textContent='Richiesta accesso alla fotocamera…';try{await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=$('bc-qr-scan-video');video.srcObject=scanStream;await video.play();scanFrame=requestAnimationFrame(scanLoop);$('bc-qr-scan-status').textContent='Inquadra i codici del backup, uno dopo l’altro.';}catch(e){$('bc-qr-scan-status').textContent='Fotocamera non disponibile: '+e.message+'. Consenti l’accesso alla fotocamera e usa HTTPS.';}};
  function scanLoop(){const video=$('bc-qr-scan-video'),canvas=$('bc-qr-scan-canvas');if(video.readyState>=2){canvas.width=video.videoWidth;canvas.height=video.videoHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);const image=ctx.getImageData(0,0,canvas.width,canvas.height);const code=window.jsQR(image.data,image.width,image.height,{inversionAttempts:'dontInvert'});if(code?.data&&code.data!==lastScanned){lastScanned=code.data;setTimeout(()=>{lastScanned='';},900);acceptScannedPart(code.data);}}scanFrame=requestAnimationFrame(scanLoop);}
- function acceptScannedPart(text){const p=text.split('|');if(p.length!==5||p[0]!=='BCBK1'){$('bc-qr-scan-status').textContent='Questo QR non è un segmento di backup Beycrafter.';return;}const codec=p[1],idx=Number(p[2]),total=Number(p[3]),chunk=p[4];if(!Number.isInteger(idx)||!Number.isInteger(total)||idx<1||idx>total||total>1000)return;if(scanCodec&&scanCodec!==codec){bcResetScan();}scanCodec=codec;scanTotal=total;scanParts[idx]=chunk;const count=Object.keys(scanParts).length;$('bc-qr-scan-status').textContent='Backup acquisito: '+count+' / '+total+' codici.';if(count===total)finishQrRestore();}
+ function acceptScannedPart(text){
+  if(text.startsWith('BCFR1|')){
+   let payload;try{payload=JSON.parse(decodeURIComponent(text.slice(6)));}catch(e){$('bc-qr-scan-status').textContent='QR amico non valido.';return;}
+   if(!payload||!payload.uid||payload.uid===window.bcFirebaseAuth?.currentUser?.uid){$('bc-qr-scan-status').textContent='Questo QR non è valido oppure appartiene a te.';return;}
+   if(typeof window.bcAddFriendFromQr==='function')window.bcAddFriendFromQr(payload).catch(e=>{$('bc-qr-scan-status').textContent='Errore: '+(e.code||e.message);});
+   return;
+  }
+  const p=text.split('|');if(p.length!==5||p[0]!=='BCBK1'){$('bc-qr-scan-status').textContent='Questo QR non è un QR amico o un segmento di backup Beycrafter.';return;}const codec=p[1],idx=Number(p[2]),total=Number(p[3]),chunk=p[4];if(!Number.isInteger(idx)||!Number.isInteger(total)||idx<1||idx>total||total>1000)return;if(scanCodec&&scanCodec!==codec){bcResetScan();}scanCodec=codec;scanTotal=total;scanParts[idx]=chunk;const count=Object.keys(scanParts).length;$('bc-qr-scan-status').textContent='Backup acquisito: '+count+' / '+total+' codici.';if(count===total)finishQrRestore();}
  async function finishQrRestore(){bcStopCamera();try{let joined='';for(let i=1;i<=scanTotal;i++){if(!scanParts[i])throw new Error('Manca il codice '+i);joined+=scanParts[i];}const bin=atob(joined),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);let raw=bytes;if(scanCodec==='G'){if(!('DecompressionStream'in window))throw new Error('Questo browser non supporta la decompressione del backup.');raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}const data=JSON.parse(new TextDecoder().decode(raw));if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Formato backup non valido');if(!confirm('Backup completo acquisito. Il ripristino sostituirà tutti i dati locali attuali. Continuare?'))return;localStorage.clear();Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));try{const f=JSON.parse(localStorage.getItem('beycrafter_achievement_flags')||'{}');f.importedBackup=true;localStorage.setItem('beycrafter_achievement_flags',JSON.stringify(f));}catch(e){}alert('Backup ripristinato! Beycrafter verrà riavviato.');location.reload();}catch(e){alert('Ripristino QR non riuscito: '+e.message);}}
  function bcStopCamera(){if(scanFrame)cancelAnimationFrame(scanFrame);scanFrame=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}const v=$('bc-qr-scan-video');if(v)v.srcObject=null;}
  window.bcCloseScanner=function(){bcStopCamera();$('bc-qr-scan-modal').classList.remove('active');$('bc-qr-scan-modal').setAttribute('aria-hidden','true');};
