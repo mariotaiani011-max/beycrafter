@@ -1340,7 +1340,7 @@ html, body, *, *::before, *::after {
    <select id="bc-live-own-bey" class="text-input" style="width:100%;margin-bottom:7px;"><option value="0">Il mio Bey: Slot 1</option></select>
    <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
    <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
-   <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Questa versione gestisce inviti e accettazione. La battaglia sincronizzata sui due telefoni richiede ancora il motore deterministico e il protocollo di rete.</div>
+   <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Scegli il Bey dal tuo Deck prima di inviare o accettare. Dopo l'accettazione, entrambi premete SONO PRONTO per entrare nell'arena online.</div>
   </div>
  </div>
 </details>
@@ -7266,7 +7266,7 @@ send.disabled=true;boot();
   const inbox=$('bc-friend-requests-inbox'),outbox=$('bc-friend-requests-outbox');
   try{
    const [a,b]=await Promise.all([fire.collection('friendRequests').where('toUid','==',u.uid).limit(30).get(),fire.collection('friendRequests').where('fromUid','==',u.uid).limit(30).get()]);
-   const render=(docs,incoming)=>docs.map(doc=>({id:doc.id,...doc.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)).map(x=>'<div class="bc-challenge-card"><strong>'+String(incoming?x.fromName:x.toName||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Stato: '+x.status+'</div>'+(incoming&&x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcAcceptFriendRequest(\''+x.id+'\')">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\''+x.id+'\')">RIFIUTA</button></div>':'')+'</div>').join('');
+   const render=(docs,incoming)=>docs.map(doc=>({id:doc.id,...doc.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)).map(x=>'<div class="bc-challenge-card"><strong>'+String((incoming?x.fromName:x.toName)||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Stato: '+x.status+'</div>'+(incoming&&x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcAcceptFriendRequest(\''+x.id+'\')">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\''+x.id+'\')">RIFIUTA</button></div>':'')+'</div>').join('');
    if(inbox)inbox.innerHTML=render(a.docs,true)||'<div class="bc-community-empty">Nessuna richiesta ricevuta.</div>';
    if(outbox)outbox.innerHTML=render(b.docs,false)||'<div class="bc-community-empty">Nessuna richiesta inviata.</div>';
   }catch(e){const msg='Richieste non disponibili ('+(e.code||e.message)+'). Verifica le regole Firestore.';if(inbox)inbox.textContent=msg;if(outbox)outbox.textContent=msg;}
@@ -7741,7 +7741,6 @@ send.disabled=true;boot();
    if(!snap.exists||snap.data().toUid!==u.uid||snap.data().status!=='pending')throw new Error('Invito non più disponibile.');
    if(accept){
     const rtdb=window.bcFirebaseRtdb;if(!rtdb)throw new Error('Realtime Database non inizializzato.');
-    const profile=await fire.collection('communityProfiles').doc(snap.data().fromUid).get();
     const hostCombo=snap.data().hostCombo||{};
     const guestCombo=typeof window.bcGetSelectedLiveBey==='function'?window.bcGetSelectedLiveBey():{};
     if(!hostCombo.blade||!hostCombo.ratchet||!hostCombo.bit)throw new Error('La combo scelta da chi ti ha invitato non è valida.');
