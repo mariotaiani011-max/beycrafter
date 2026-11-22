@@ -726,6 +726,7 @@
 .bc-live-stats{font-size:9px;color:var(--text-secondary);margin-top:3px}
 .bc-community-refresh{width:100%;margin-top:9px;padding:9px!important;font-size:9px!important}
 
+.bc-challenge-heading{font-size:10px;font-weight:900;margin:14px 0 7px}.bc-challenges-list{display:grid;gap:7px}.bc-challenge-card{padding:9px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card-alt);font-size:10px}.bc-challenge-card strong{font-size:11px}.bc-challenge-actions{display:flex;gap:6px;margin-top:8px}.bc-challenge-actions button{flex:1}
 </style>
 
 <style id="achievement-unlock-notification-style">
@@ -1380,6 +1381,18 @@ html, body, *, *::before, *::after {
    <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
    <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
    <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
+   <details id="bc-friend-challenges" class="hub-inventory-dropdown" style="margin-top:12px;">
+    <summary>⚔️ SFIDE TRA AMICI <span class="inventory-chevron">⌄</span></summary>
+    <div style="padding:10px;">
+     <div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Invia la tua combo principale a un amico: prova a ricrearla e accetta la sfida!</div>
+     <select id="bc-challenge-friend" class="text-input" style="width:100%;margin-bottom:8px;"><option value="">Caricamento amici…</option></select>
+     <input id="bc-challenge-message" class="text-input" maxlength="100" placeholder="Messaggio (facoltativo)" style="width:100%;margin-bottom:8px;">
+     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcSendFriendChallenge()">🚀 INVIA SFIDA COMBO</button>
+     <div class="bc-challenge-heading">📩 SFIDE RICEVUTE</div><div id="bc-challenges-inbox" class="bc-challenges-list">Accedi con Google per vedere le sfide.</div>
+     <div class="bc-challenge-heading">📤 SFIDE INVIATE</div><div id="bc-challenges-outbox" class="bc-challenges-list">Nessuna sfida caricata.</div>
+     <button class="chip" style="width:100%;margin-top:8px;" onclick="bcRefreshFriendChallenges()">↻ AGGIORNA SFIDE</button>
+    </div>
+   </details>
   </div>
  </details>
  <div id="profile-cosmetic-title" style="display:none;"></div>
@@ -7161,6 +7174,62 @@ send.disabled=true;boot();
   const ann=$('bc-announcements-dropdown'),live=$('bc-live-dropdown');if(ann)ann.addEventListener('toggle',()=>{if(ann.open)loadAnnouncements();});if(live)live.addEventListener('toggle',()=>{if(live.open)loadLive();});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
+
+
+<script id="beycrafter-friend-challenges">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id), db=()=>window.bcFirebaseDb, auth=()=>window.bcFirebaseAuth;
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let friendsCache=[];
+ function comboNow(){try{const c=state.mainCombo||{};return {blade:String(c.blade||''),ratchet:String(c.ratchet||''),bit:String(c.bit||'')};}catch(e){return {blade:'',ratchet:'',bit:''};}}
+ async function loadFriends(){
+  const user=auth()&&auth().currentUser, fdb=db(),select=$('bc-challenge-friend');if(!user||!fdb||!select)return;
+  try{const snap=await fdb.collection('users').doc(user.uid).collection('friends').limit(50).get();friendsCache=snap.docs.map(d=>({uid:d.id,name:d.data().name||'Blader'}));
+   select.innerHTML=friendsCache.length?'<option value="">Scegli un amico…</option>'+friendsCache.map(f=>'<option value="'+esc(f.uid)+'">'+esc(f.name)+'</option>').join(''):'<option value="">Aggiungi prima un amico con QR</option>';
+  }catch(e){select.innerHTML='<option value="">Errore caricamento amici</option>';console.warn(e);}
+ }
+ window.bcSendFriendChallenge=async function(){
+  const user=auth()&&auth().currentUser,fdb=db(),select=$('bc-challenge-friend'),toUid=select&&select.value;
+  if(!user||!fdb){alert('Accedi con Google prima di inviare una sfida.');return;}
+  if(!toUid){alert('Scegli un amico a cui inviare la sfida.');return;}
+  const combo=comboNow();if(!combo.blade||!combo.ratchet||!combo.bit){alert('Completa la combo principale (Blade, Ratchet e Bit) prima di sfidare un amico.');return;}
+  const friend=friendsCache.find(x=>x.uid===toUid),message=String(($('bc-challenge-message')||{}).value||'').trim().slice(0,100);
+  try{
+   await fdb.collection('friendChallenges').add({fromUid:user.uid,toUid,fromName:String(state.bladerName||user.displayName||'Blader').slice(0,24),toName:friend?friend.name:'Blader',combo,message,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   if($('bc-challenge-message'))$('bc-challenge-message').value='';
+   alert('⚔️ Sfida inviata!');await window.bcRefreshFriendChallenges();
+  }catch(e){console.error(e);alert('Non sono riuscito a inviare la sfida ('+(e.code||e.message)+'). Potrebbero mancare le regole Firestore.');}
+ };
+ window.bcRefreshFriendChallenges=async function(){
+  const user=auth()&&auth().currentUser,fdb=db();if(!user||!fdb)return;
+  const inbox=$('bc-challenges-inbox'),outbox=$('bc-challenges-outbox');
+  if(inbox)inbox.textContent='Caricamento…';if(outbox)outbox.textContent='Caricamento…';
+  try{
+   const [received,sent]=await Promise.all([
+    fdb.collection('friendChallenges').where('toUid','==',user.uid).limit(30).get(),
+    fdb.collection('friendChallenges').where('fromUid','==',user.uid).limit(30).get()
+   ]);
+   const incoming=received.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0)-(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0));
+   const outgoing=sent.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0)-(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0));
+   const comboText=c=>[c&&c.blade,c&&c.ratchet,c&&c.bit].filter(Boolean).map(esc).join(' · ');
+   if(inbox)inbox.innerHTML=incoming.length?incoming.map(x=>'<div class="bc-challenge-card"><strong>⚔️ '+esc(x.fromName||'Blader')+'</strong><div style="margin-top:4px">'+comboText(x.combo)+'</div>'+(x.message?'<div style="color:var(--text-secondary);margin-top:4px">“'+esc(x.message)+'”</div>':'')+'<div style="margin-top:5px;color:var(--text-secondary)">Stato: '+esc(x.status||'pending')+'</div>'+(x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcRespondFriendChallenge(\''+esc(x.id)+'\',\'accepted\')">ACCETTA</button><button class="chip" onclick="bcRespondFriendChallenge(\''+esc(x.id)+'\',\'declined\')">RIFIUTA</button></div>':'')+'</div>').join(''):'<div class="bc-community-empty">Nessuna sfida ricevuta per ora.</div>';
+   if(outbox)outbox.innerHTML=outgoing.length?outgoing.map(x=>'<div class="bc-challenge-card"><strong>Verso '+esc(x.toName||'Blader')+'</strong><div style="margin-top:4px">'+comboText(x.combo)+'</div><div style="margin-top:5px;color:var(--text-secondary)">Stato: '+esc(x.status||'pending')+'</div></div>').join(''):'<div class="bc-community-empty">Non hai ancora inviato sfide.</div>';
+  }catch(e){console.warn(e);const msg='<div class="bc-community-empty">Sfide non disponibili ('+esc(e.code||'permessi')+'). Verifica le regole Firestore.</div>';if(inbox)inbox.innerHTML=msg;if(outbox)outbox.innerHTML=msg;}
+ };
+ window.bcRespondFriendChallenge=async function(id,status){
+  const user=auth()&&auth().currentUser,fdb=db();if(!user||!fdb||!['accepted','declined'].includes(status))return;
+  try{const ref=fdb.collection('friendChallenges').doc(id),snap=await ref.get();if(!snap.exists||snap.data().toUid!==user.uid||snap.data().status!=='pending')throw new Error('Sfida non più disponibile');await ref.update({status,respondedAt:firebase.firestore.FieldValue.serverTimestamp()});await window.bcRefreshFriendChallenges();}
+  catch(e){alert('Non è stato possibile aggiornare la sfida: '+(e.code||e.message));}
+ };
+ function init(){
+  const a=auth();if(a&&a.onAuthStateChanged)a.onAuthStateChanged(user=>{if(user){loadFriends();window.bcRefreshFriendChallenges();}else{friendsCache=[];const x=$('bc-challenge-friend');if(x)x.innerHTML='<option value="">Accedi con Google</option>'; }});
+  const oldRender=window.bcRenderFriends;if(typeof oldRender==='function'&&!oldRender.__challengeWrapped){const wrapped=async function(){await oldRender.apply(this,arguments);await loadFriends();};wrapped.__challengeWrapped=true;window.bcRenderFriends=wrapped;}
+  const d=$('bc-friend-challenges');if(d)d.addEventListener('toggle',()=>{if(d.open){loadFriends();window.bcRefreshFriendChallenges();}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 
