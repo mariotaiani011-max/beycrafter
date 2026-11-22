@@ -1321,33 +1321,7 @@ html, body, *, *::before, *::after {
      </div>
     </details>
    </div>
- <details id="bc-profile-social" class="hub-inventory-dropdown" style="margin:8px 0 2px;text-align:left;">
-  <summary>🪪 BLADER ID & AMICI </summary>
-  <div style="padding:10px;">
-   <div class="bey-card" style="text-align:center;margin-bottom:10px;">
-    <div style="font-size:10px;color:var(--text-secondary);font-weight:800;">IL TUO BLADER ID</div>
-    <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
-    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
-   </div>
-   <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
-   <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
-   <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
-   <details id="bc-friend-challenges" class="hub-inventory-dropdown" style="margin-top:12px;">
-    <summary>⚔️ SFIDE TRA AMICI </summary>
-    <div style="padding:10px;">
-     <div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Invia la tua combo principale a un amico: prova a ricrearla e accetta la sfida!</div>
-     <select id="bc-challenge-friend" class="text-input" style="width:100%;margin-bottom:8px;"><option value="">Caricamento amici…</option></select>
-     <input id="bc-challenge-message" class="text-input" maxlength="100" placeholder="Messaggio (facoltativo)" style="width:100%;margin-bottom:8px;">
-     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcSendFriendChallenge()">🚀 INVIA SFIDA COMBO</button>
-     <div class="bc-challenge-heading">📩 SFIDE RICEVUTE</div><div id="bc-challenges-inbox" class="bc-challenges-list">Accedi con Google per vedere le sfide.</div>
-     <div class="bc-challenge-heading">📤 SFIDE INVIATE</div><div id="bc-challenges-outbox" class="bc-challenges-list">Nessuna sfida caricata.</div>
-     <button class="chip" style="width:100%;margin-top:8px;" onclick="bcRefreshFriendChallenges()">↻ AGGIORNA SFIDE</button>
-    </div>
-   </details>
-  </div>
- </details>
-
- <details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+<details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
   <summary>🛡️ CLAN </summary>
   <div style="padding:10px;">
    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Crea il tuo clan oppure entra in uno esistente tramite codice o QR. Le richieste devono essere approvate dal fondatore.</div>
@@ -1437,6 +1411,31 @@ html, body, *, *::before, *::after {
  <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="onAvatarSelected(this)">
  <input type="text" id="profile-name-input" class="player-name-input" style="max-width:220px; font-size:15px;" placeholder="Nome Blader" oninput="onProfileNameInput(this.value)">
  <div id="bc-blader-id-mini" style="font-size:10px;letter-spacing:1.1px;color:var(--text-secondary);margin:-5px 0 10px;">BLADER ID · accedi per attivarlo</div>
+ <details id="bc-profile-social" class="hub-inventory-dropdown" style="margin:8px 0 2px;text-align:left;">
+  <summary>🪪 BLADER ID & AMICI </summary>
+  <div style="padding:10px;">
+   <div class="bey-card" style="text-align:center;margin-bottom:10px;">
+    <div style="font-size:10px;color:var(--text-secondary);font-weight:800;">IL TUO BLADER ID</div>
+    <div id="bc-blader-id-large" style="font-size:18px;font-weight:1000;letter-spacing:1px;margin:5px 0 10px;">Accedi con Google</div>
+    <button class="primary-button" style="width:100%;padding:10px;" onclick="bcShowMyFriendQR()">📲 MOSTRA IL MIO QR</button>
+   </div>
+   <div style="font-size:12px;font-weight:900;margin:10px 0 6px;">I MIEI AMICI</div>
+   <div id="bc-friends-list" style="font-size:11px;color:var(--text-secondary);">Accedi con Google per gestire gli amici.</div>
+   <button class="chip" style="width:100%;margin-top:9px;padding:10px;" onclick="bcStartFriendScan()">＋ AGGIUNGI AMICO CON QR</button>
+   <details id="bc-friend-challenges" class="hub-inventory-dropdown" style="margin-top:12px;">
+    <summary>⚔️ SFIDE TRA AMICI </summary>
+    <div style="padding:10px;">
+     <div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Invia la tua combo principale a un amico: prova a ricrearla e accetta la sfida!</div>
+     <select id="bc-challenge-friend" class="text-input" style="width:100%;margin-bottom:8px;"><option value="">Caricamento amici…</option></select>
+     <input id="bc-challenge-message" class="text-input" maxlength="100" placeholder="Messaggio (facoltativo)" style="width:100%;margin-bottom:8px;">
+     <button class="primary-button" style="width:100%;padding:10px;" onclick="bcSendFriendChallenge()">🚀 INVIA SFIDA COMBO</button>
+     <div class="bc-challenge-heading">📩 SFIDE RICEVUTE</div><div id="bc-challenges-inbox" class="bc-challenges-list">Accedi con Google per vedere le sfide.</div>
+     <div class="bc-challenge-heading">📤 SFIDE INVIATE</div><div id="bc-challenges-outbox" class="bc-challenges-list">Nessuna sfida caricata.</div>
+     <button class="chip" style="width:100%;margin-top:8px;" onclick="bcRefreshFriendChallenges()">↻ AGGIORNA SFIDE</button>
+    </div>
+   </details>
+  </div>
+ </details>
 
  <div id="profile-cosmetic-title" style="display:none;"></div>
  <div class="profile-stats">
