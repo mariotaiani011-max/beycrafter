@@ -7466,5 +7466,119 @@ send.disabled=true;boot();
 })();
 </script>
 
+
+<details id="bc-social-live-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
+ <summary>💬 BEYCRAFTER LIVE <span class="inventory-chevron">⌄</span></summary>
+ <div style="padding:10px;">
+  <div class="bey-card" style="margin-bottom:10px;">
+   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">💬 CHAT CLAN IN TEMPO REALE</div>
+   <select id="bc-live-clan-select" class="text-input" style="width:100%;margin-bottom:7px;"><option value="">Caricamento clan…</option></select>
+   <div id="bc-live-chat-messages" style="height:210px;overflow-y:auto;background:var(--bg-main);border:1px solid var(--border-color);border-radius:10px;padding:8px;font-size:11px;">Seleziona un clan per aprire la chat.</div>
+   <div style="display:flex;gap:6px;margin-top:7px;">
+    <input id="bc-live-chat-input" class="text-input" maxlength="500" placeholder="Scrivi al tuo clan…" style="flex:1;min-width:0;">
+    <button class="primary-button" id="bc-live-chat-send" style="padding:8px 12px;">INVIA</button>
+   </div>
+   <div id="bc-live-chat-status" style="font-size:10px;color:var(--text-secondary);margin-top:6px;">I messaggi sono visibili ai membri del clan.</div>
+  </div>
+  <div class="bey-card">
+   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">⚔️ INVITA UN AMICO A UNA SFIDA</div>
+   <input id="bc-live-blader-id" class="text-input" maxlength="24" placeholder="Blader ID dell'amico" style="width:100%;margin-bottom:7px;">
+   <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
+   <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
+   <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Questa versione gestisce inviti e accettazione. La battaglia sincronizzata sui due telefoni richiede ancora il motore deterministico e il protocollo di rete.</div>
+  </div>
+ </div>
+</details>
+
+<script id="bc-social-live-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id), auth=()=>window.bcFirebaseAuth, db=()=>window.bcFirebaseDb;
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let chatUnsub=null, chatClan='', inviteUnsubA=null, inviteUnsubB=null, busy=false;
+ const set=(id,msg)=>{const e=$(id);if(e)e.textContent=msg||'';};
+ function stopChat(){if(chatUnsub){chatUnsub();chatUnsub=null;}chatClan='';}
+ function stopInvites(){if(inviteUnsubA){inviteUnsubA();inviteUnsubA=null;}if(inviteUnsubB){inviteUnsubB();inviteUnsubB=null;}}
+ function renderMessages(snap){
+  const box=$('bc-live-chat-messages');if(!box)return;
+  if(snap.empty){box.innerHTML='<div style="opacity:.7;text-align:center;padding:20px;">Nessun messaggio. Rompi il ghiaccio! 👋</div>';return;}
+  const rows=snap.docs.slice().reverse();
+  box.innerHTML=rows.map(d=>{const m=d.data();const mine=m.uid===auth()?.currentUser?.uid;const time=m.createdAt?.toDate?m.createdAt.toDate().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:5px 0;"><div style="max-width:88%;padding:7px 9px;border-radius:10px;background:'+(mine?'var(--accent)':'var(--bg-card-alt)')+';color:'+(mine?'#111':'var(--text-primary)')+';"><div style="font-size:9px;font-weight:900;margin-bottom:3px;">'+esc(m.name||'Blader')+' · '+time+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;">'+esc(m.text)+'</div></div></div>';}).join('');
+  box.scrollTop=box.scrollHeight;
+ }
+ async function loadClanChoices(){
+  const sel=$('bc-live-clan-select'),u=auth()?.currentUser,fire=db();if(!sel)return;
+  stopChat();
+  if(!u||!fire){sel.innerHTML='<option value="">Accedi con Google</option>';return;}
+  try{
+   const snap=await fire.collection('users').doc(u.uid).collection('clanMemberships').limit(30).get();
+   sel.innerHTML='<option value="">Seleziona un clan…</option>'+snap.docs.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.data().tag||'')+' '+esc(d.data().name||'Clan')+'</option>').join('');
+   if(snap.docs.length===1){sel.value=snap.docs[0].id;openChat(sel.value);}
+  }catch(e){sel.innerHTML='<option value="">Errore caricamento clan</option>';set('bc-live-chat-status','Errore: '+(e.code||e.message));}
+ }
+ function openChat(clanId){
+  stopChat();const u=auth()?.currentUser,fire=db(),box=$('bc-live-chat-messages');
+  if(!clanId||!u||!fire){if(box)box.textContent='Seleziona un clan e accedi.';return;}
+  chatClan=clanId;set('bc-live-chat-status','Connessione alla chat…');
+  chatUnsub=fire.collection('clans').doc(clanId).collection('messages').orderBy('createdAt','desc').limit(60).onSnapshot(renderMessages,e=>{set('bc-live-chat-status','Chat non disponibile: '+(e.code||e.message));});
+ }
+ async function sendMessage(){
+  const u=auth()?.currentUser,fire=db(),input=$('bc-live-chat-input'),text=(input?.value||'').trim();
+  if(!u||!fire){set('bc-live-chat-status','Accedi con Google.');return;}
+  if(!chatClan){set('bc-live-chat-status','Seleziona prima un clan.');return;}
+  if(!text||text.length>500)return;
+  if(busy)return;busy=true;
+  try{await fire.collection('clans').doc(chatClan).collection('messages').add({uid:u.uid,name:u.displayName||'Blader',text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});input.value='';set('bc-live-chat-status','Messaggio inviato.');}
+  catch(e){set('bc-live-chat-status','Invio non riuscito: '+(e.code||e.message));}
+  finally{busy=false;}
+ }
+ function renderInvites(a,b){
+  const box=$('bc-live-invites');if(!box)return;
+  const incoming=a.docs.map(d=>({id:d.id,...d.data(),incoming:true})),outgoing=b.docs.map(d=>({id:d.id,...d.data(),incoming:false}));
+  const all=[...incoming,...outgoing].sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
+  box.innerHTML=all.length?all.map(x=>'<div class="bey-card" style="margin:6px 0;"><strong>'+ (x.incoming?'Da: ':'A: ')+esc(x.incoming?x.fromName:x.toName)+'</strong><div style="font-size:10px;color:var(--text-secondary);margin:4px 0;">Stato: '+esc(x.status||'pending')+'</div>'+(x.incoming&&x.status==='pending'?'<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',true)">ACCETTA INVITO</button><button class="chip" style="width:100%;margin-top:5px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',false)">RIFIUTA</button>':'')+'</div>').join(''):'Nessun invito al momento.';
+ }
+ function watchInvites(){
+  stopInvites();const u=auth()?.currentUser,fire=db();if(!u||!fire){set('bc-live-invites','Accedi con Google per usare gli inviti.');return;}
+  inviteUnsubA=fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).onSnapshot(a=>{const bCache=window.__bcLiveOutbox||{docs:[]};renderInvites(a,bCache);},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
+  inviteUnsubB=fire.collection('battleInvites').where('fromUid','==',u.uid).limit(30).onSnapshot(b=>{window.__bcLiveOutbox=b;fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).get().then(a=>renderInvites(a,b)).catch(()=>{});},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
+ }
+ async function sendInvite(){
+  const u=auth()?.currentUser,fire=db(),input=$('bc-live-blader-id'),id=(input?.value||'').trim();
+  if(!u||!fire){set('bc-live-invites','Accedi con Google.');return;}
+  if(!id){set('bc-live-invites','Inserisci il Blader ID.');return;}
+  try{
+   const profile=await fire.collection('communityProfiles').where('bladerId','==',id).limit(1).get();
+   if(profile.empty)throw new Error('Blader ID non trovato o profilo non pubblicato.');
+   const target=profile.docs[0].data(),toUid=target.uid||profile.docs[0].id;
+   if(toUid===u.uid)throw new Error('Non puoi invitare te stesso.');
+   const friend=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();
+   if(!friend.exists)throw new Error('Puoi invitare solo un amico già aggiunto.');
+   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName:u.displayName||'Blader',toName:target.publicName||'Blader',status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   input.value='';set('bc-live-invites','Invito inviato a '+(target.publicName||'Blader')+'.');
+  }catch(e){set('bc-live-invites','Invio non riuscito: '+(e.code||e.message));}
+ }
+ window.bcLiveRespondInvite=async function(id,accept){
+  const u=auth()?.currentUser,fire=db();if(!u||!fire)return;
+  try{
+   const ref=fire.collection('battleInvites').doc(id),snap=await ref.get();
+   if(!snap.exists||snap.data().toUid!==u.uid||snap.data().status!=='pending')throw new Error('Invito non più disponibile.');
+   await ref.update({status:accept?'accepted':'declined',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   set('bc-live-invites',accept?'Invito accettato! Ora potete concordare l’avvio della sfida.':'Invito rifiutato.');
+  }catch(e){set('bc-live-invites','Operazione non riuscita: '+(e.code||e.message));}
+ };
+ function init(){
+  const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}
+  $('bc-live-clan-select')?.addEventListener('change',e=>openChat(e.target.value));
+  $('bc-live-chat-send')?.addEventListener('click',sendMessage);
+  $('bc-live-chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
+  $('bc-live-send-invite')?.addEventListener('click',sendInvite);
+  a.onAuthStateChanged(u=>{stopChat();stopInvites();if(u){loadClanChoices();watchInvites();}else{loadClanChoices();}});
+  $('bc-social-live-panel')?.addEventListener('toggle',e=>{if(e.target.open){loadClanChoices();watchInvites();}});
+  window.addEventListener('beforeunload',()=>{stopChat();stopInvites();});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body>
 </html>
