@@ -1320,6 +1320,29 @@ html, body, *, *::before, *::after {
       <button class="chip bc-community-refresh" onclick="bcRefreshCommunity()">↻ AGGIORNA LIVE</button>
      </div>
     </details>
+
+<details id="bc-social-live-panel" class="hub-inventory-dropdown bc-community-card" style="margin-top:8px;">
+ <summary>💬 CHAT E SFIDE LIVE</summary>
+ <div style="padding:10px;">
+  <div class="bey-card" style="margin-bottom:10px;">
+   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">💬 CHAT CLAN IN TEMPO REALE</div>
+   <select id="bc-live-clan-select" class="text-input" style="width:100%;margin-bottom:7px;"><option value="">Caricamento clan…</option></select>
+   <div id="bc-live-chat-messages" style="height:210px;overflow-y:auto;background:var(--bg-main);border:1px solid var(--border-color);border-radius:10px;padding:8px;font-size:11px;">Seleziona un clan per aprire la chat.</div>
+   <div style="display:flex;gap:6px;margin-top:7px;">
+    <input id="bc-live-chat-input" class="text-input" maxlength="500" placeholder="Scrivi al tuo clan…" style="flex:1;min-width:0;">
+    <button class="primary-button" id="bc-live-chat-send" style="padding:8px 12px;">INVIA</button>
+   </div>
+   <div id="bc-live-chat-status" style="font-size:10px;color:var(--text-secondary);margin-top:6px;">I messaggi sono visibili ai membri del clan.</div>
+  </div>
+  <div class="bey-card">
+   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">⚔️ INVITA UN AMICO A UNA SFIDA</div>
+   <input id="bc-live-blader-id" class="text-input" maxlength="24" placeholder="Blader ID dell'amico" style="width:100%;margin-bottom:7px;">
+   <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
+   <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
+   <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Questa versione gestisce inviti e accettazione. La battaglia sincronizzata sui due telefoni richiede ancora il motore deterministico e il protocollo di rete.</div>
+  </div>
+ </div>
+</details>
    </div>
 <details id="bc-clans-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
   <summary>🛡️ CLAN </summary>
@@ -7532,28 +7555,7 @@ send.disabled=true;boot();
 </script>
 
 
-<details id="bc-social-live-panel" class="hub-inventory-dropdown" style="margin-top:12px;">
- <summary>💬 BEYCRAFTER LIVE </summary>
- <div style="padding:10px;">
-  <div class="bey-card" style="margin-bottom:10px;">
-   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">💬 CHAT CLAN IN TEMPO REALE</div>
-   <select id="bc-live-clan-select" class="text-input" style="width:100%;margin-bottom:7px;"><option value="">Caricamento clan…</option></select>
-   <div id="bc-live-chat-messages" style="height:210px;overflow-y:auto;background:var(--bg-main);border:1px solid var(--border-color);border-radius:10px;padding:8px;font-size:11px;">Seleziona un clan per aprire la chat.</div>
-   <div style="display:flex;gap:6px;margin-top:7px;">
-    <input id="bc-live-chat-input" class="text-input" maxlength="500" placeholder="Scrivi al tuo clan…" style="flex:1;min-width:0;">
-    <button class="primary-button" id="bc-live-chat-send" style="padding:8px 12px;">INVIA</button>
-   </div>
-   <div id="bc-live-chat-status" style="font-size:10px;color:var(--text-secondary);margin-top:6px;">I messaggi sono visibili ai membri del clan.</div>
-  </div>
-  <div class="bey-card">
-   <div style="font-weight:900;font-size:12px;margin-bottom:7px;">⚔️ INVITA UN AMICO A UNA SFIDA</div>
-   <input id="bc-live-blader-id" class="text-input" maxlength="24" placeholder="Blader ID dell'amico" style="width:100%;margin-bottom:7px;">
-   <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
-   <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
-   <div style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Questa versione gestisce inviti e accettazione. La battaglia sincronizzata sui due telefoni richiede ancora il motore deterministico e il protocollo di rete.</div>
-  </div>
- </div>
-</details>
+
 
 <script id="bc-social-live-v1">
 (function(){
