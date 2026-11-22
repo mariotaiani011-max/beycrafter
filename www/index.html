@@ -7357,9 +7357,13 @@ send.disabled=true;boot();
    for(let i=0;i<5&&!available;i++){code=randomCode();const q=await fire.collection('clans').where('inviteCode','==',code).limit(1).get();available=q.empty;}
    if(!available)throw new Error('Non riesco a generare un codice univoco. Riprova.');
    const ref=fire.collection('clans').doc(),now=firebase.firestore.FieldValue.serverTimestamp();
-   await ref.set({ownerUid:u.uid,ownerName:u.displayName||'Blader',name,tag,description,inviteCode:code,memberCount:1,createdAt:now});
-   await ref.collection('members').doc(u.uid).set({uid:u.uid,name:u.displayName||'Blader',role:'owner',joinedAt:now});
-   await fire.collection('users').doc(u.uid).collection('clanMemberships').doc(ref.id).set({clanId:ref.id,name,tag,role:'owner',joinedAt:now});
+   // Crea clan, membro fondatore e membership in un'unica operazione atomica:
+   // evita clan orfani se una delle scritture viene rifiutata dalle regole.
+   const batch=fire.batch();
+   batch.set(ref,{ownerUid:u.uid,ownerName:u.displayName||'Blader',name,tag,description,inviteCode:code,memberCount:1,createdAt:now});
+   batch.set(ref.collection('members').doc(u.uid),{uid:u.uid,name:u.displayName||'Blader',role:'owner',joinedAt:now});
+   batch.set(fire.collection('users').doc(u.uid).collection('clanMemberships').doc(ref.id),{clanId:ref.id,name,tag,role:'owner',joinedAt:now});
+   await batch.commit();
    $('bc-clan-name').value='';$('bc-clan-tag').value='';$('bc-clan-description').value='';
    status('Clan creato! Codice: '+code);
    await window.bcRefreshClans();
