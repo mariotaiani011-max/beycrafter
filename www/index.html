@@ -7250,8 +7250,9 @@ send.disabled=true;boot();
    const snap=await ref.get(),d=snap.data();
    if(!snap.exists||d.toUid!==u.uid||d.status!=='pending')throw new Error('Richiesta non più disponibile.');
    const batch=fire.batch(),stamp=firebase.firestore.FieldValue.serverTimestamp();
-   batch.set(fire.collection('users').doc(u.uid).collection('friends').doc(d.fromUid),{uid:d.fromUid,name:String(d.fromName||'Blader').slice(0,32),addedAt:stamp});
-   batch.set(fire.collection('users').doc(d.fromUid).collection('friends').doc(u.uid),{uid:u.uid,name:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),addedAt:stamp});
+   const myBladerName=String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
+   batch.set(fire.collection('users').doc(u.uid).collection('friends').doc(d.fromUid),{uid:d.fromUid,name:String(d.fromName||'Blader').slice(0,32),friendRequestId:id,addedAt:stamp});
+   batch.set(fire.collection('users').doc(d.fromUid).collection('friends').doc(u.uid),{uid:u.uid,name:myBladerName,friendRequestId:id,addedAt:stamp});
    batch.update(ref,{status:'accepted',respondedAt:stamp});
    await batch.commit();await window.bcRenderFriends?.();await window.bcRenderFriendRequests?.();
   }catch(e){alert('Impossibile accettare la richiesta: '+(e.code||e.message));}
@@ -7646,16 +7647,29 @@ send.disabled=true;boot();
   stopChat();
   if(!u||!fire){sel.innerHTML='<option value="">Accedi con Google</option>';return;}
   try{
+   let choices=[];
    const snap=await fire.collection('users').doc(u.uid).collection('clanMemberships').limit(30).get();
-   sel.innerHTML='<option value="">Seleziona un clan…</option>'+snap.docs.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.data().tag||'')+' '+esc(d.data().name||'Clan')+'</option>').join('');
-   if(snap.docs.length===1){sel.value=snap.docs[0].id;openChat(sel.value);}
-  }catch(e){sel.innerHTML='<option value="">Errore caricamento clan</option>';set('bc-live-chat-status','Errore: '+(e.code||e.message));}
+   choices=snap.docs.map(d=>({id:d.id,name:d.data().name||'Clan',tag:d.data().tag||''}));
+   // Recupera anche i clan in cui l'utente è membro ma la vecchia versione non aveva creato clanMemberships.
+   if(!choices.length){
+    const legacy=await fire.collectionGroup('members').where('uid','==',u.uid).limit(30).get();
+    const clans=await Promise.all(legacy.docs.map(async m=>{const c=await m.ref.parent.parent.get();return c.exists?{id:c.id,name:c.data().name||'Clan',tag:c.data().tag||''}:null;}));
+    choices=clans.filter(Boolean);
+   }
+   const unique=[...new Map(choices.map(c=>[c.id,c])).values()];
+   sel.innerHTML='<option value="">'+(unique.length?'Seleziona un clan…':'Non fai ancora parte di un clan')+'</option>'+unique.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.tag)+' '+esc(c.name)+'</option>').join('');
+   if(unique.length===1){sel.value=unique[0].id;openChat(sel.value);}
+   else if(chatClan&&unique.some(c=>c.id===chatClan)){sel.value=chatClan;}
+   else{set('bc-live-chat-status',unique.length?'Seleziona il clan per aprire la chat.':'Entra in un clan o attendi l’approvazione per usare la chat.');}
+  }catch(e){sel.innerHTML='<option value="">Impossibile caricare i clan</option>';set('bc-live-chat-status','Caricamento clan non riuscito: '+(e.code||e.message));}
  }
  function openChat(clanId){
   stopChat();const u=auth()?.currentUser,fire=db(),box=$('bc-live-chat-messages');
   if(!clanId||!u||!fire){if(box)box.textContent='Seleziona un clan e accedi.';return;}
-  chatClan=clanId;set('bc-live-chat-status','Connessione alla chat…');
-  chatUnsub=fire.collection('clans').doc(clanId).collection('messages').orderBy('createdAt','desc').limit(60).onSnapshot(renderMessages,e=>{set('bc-live-chat-status','Chat non disponibile: '+(e.code||e.message));});
+  chatClan=clanId;
+  if(box)box.textContent='Caricamento messaggi…';
+  set('bc-live-chat-status','Connessione alla chat…');
+  chatUnsub=fire.collection('clans').doc(clanId).collection('messages').orderBy('createdAt','desc').limit(60).onSnapshot(snap=>{renderMessages(snap);set('bc-live-chat-status','Chat del clan connessa.');},e=>{set('bc-live-chat-status','Chat non disponibile: '+(e.code||e.message));if(box)box.textContent='Non è stato possibile caricare la chat. Verifica di essere membro del clan e le regole Firestore.';});
  }
  async function sendMessage(){
   const u=auth()?.currentUser,fire=db(),input=$('bc-live-chat-input'),text=(input?.value||'').trim();
@@ -7663,7 +7677,7 @@ send.disabled=true;boot();
   if(!chatClan){set('bc-live-chat-status','Seleziona prima un clan.');return;}
   if(!text||text.length>500)return;
   if(busy)return;busy=true;
-  try{await fire.collection('clans').doc(chatClan).collection('messages').add({uid:u.uid,name:u.displayName||'Blader',text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});input.value='';set('bc-live-chat-status','Messaggio inviato.');}
+  try{const bladerName=String((typeof state!=='undefined'&&state.bladerName)||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';await fire.collection('clans').doc(chatClan).collection('messages').add({uid:u.uid,name:bladerName,text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});input.value='';set('bc-live-chat-status','Messaggio inviato.');}
   catch(e){set('bc-live-chat-status','Invio non riuscito: '+(e.code||e.message));}
   finally{busy=false;}
  }
@@ -7771,6 +7785,8 @@ send.disabled=true;boot();
   const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}
   refreshLiveBeyPicker();
   $('bc-live-clan-select')?.addEventListener('change',e=>openChat(e.target.value));
+  $('bc-live-clan-select')?.addEventListener('focus',()=>loadClanChoices());
+  window.bcReloadClanChat=loadClanChoices;
   $('bc-live-chat-send')?.addEventListener('click',sendMessage);
   $('bc-live-chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
   $('bc-live-send-invite')?.addEventListener('click',sendInvite);
