@@ -7810,7 +7810,7 @@ send.disabled=true;boot();
 'use strict';
 const $=id=>document.getElementById(id),auth=()=>window.bcFirebaseAuth||null,db=()=>window.bcFirebaseDb||null;
 const RANKS=[
-{name:'Beginner',min:0,max:1199,color:'#8e9aa8',glow:'rgba(142,154,168,.45)',shape:'<path d="M50 5 88 20v29c0 24-15 38-38 46C27 87 12 73 12 49V20z"/><path d="M50 22 72 31v18c0 14-8 24-22 31-14-7-22-17-22-31V31z"/><path d="M39 49h22M50 38v22"/>'},
+{name:'Beginner',min:1000,max:1199,color:'#8e9aa8',glow:'rgba(142,154,168,.45)',shape:'<path d="M50 5 88 20v29c0 24-15 38-38 46C27 87 12 73 12 49V20z"/><path d="M50 22 72 31v18c0 14-8 24-22 31-14-7-22-17-22-31V31z"/><path d="M39 49h22M50 38v22"/>'},
 {name:'Blader',min:1200,max:1399,color:'#35c9d0',glow:'rgba(53,201,208,.5)',shape:'<path d="M50 4 91 28 77 78 50 96 23 78 9 28z"/><path d="m50 19 25 15-8 34-17 12-17-12-8-34z"/><path d="m50 30 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>'},
 {name:'Pro',min:1400,max:1599,color:'#a77bff',glow:'rgba(167,123,255,.55)',shape:'<path d="M50 4 91 25 82 72 50 96 18 72 9 25z"/><path d="m50 18 26 14-6 32-20 17-20-17-6-32z"/><path d="m50 27 7 17 18 1-14 12 4 18-15-10-15 10 4-18-14-12 18-1z"/><circle cx="50" cy="50" r="7"/>'},
 {name:'Amateur',min:1600,max:1799,color:'#ff9d45',glow:'rgba(255,157,69,.55)',shape:'<path d="M50 3 94 26 85 76 50 98 15 76 6 26z"/><path d="m50 15 31 17-7 37-24 17-24-17-7-37z"/><path d="m50 24 8 18 20 2-15 13 4 20-17-11-17 11 4-20-15-13 20-2z"/><path d="M50 34v32M34 50h32"/>'},
@@ -7819,7 +7819,7 @@ const RANKS=[
 function rankFor(elo){
  const r=RANKS.find(x=>elo>=x.min&&elo<=x.max)||RANKS[0],span=r.max>=999999?300:r.max-r.min+1,step=Math.ceil(span/3);
  const division=r.name==='Master'?(elo>=2000?'I':elo>=1900?'II':'III'):(elo>=r.min+step*2?'I':elo>=r.min+step?'II':'III');
- const next=r.name==='Master'?null:r.min+step*(division==='III'?1:division==='II'?2:3);
+ const next=r.name==='Master'?null:(division==='III'?r.min+step:division==='II'?r.min+step*2:r.max+1);
  return {...r,division,next,progress:next===null?100:Math.max(0,Math.min(100,((elo-(next-step))/step)*100))};
 }
 function icon(rank){return '<svg class="bc-rank-icon" viewBox="0 0 100 100" role="img" aria-label="Rank '+rank.name+'" style="--rank-glow:'+rank.glow+'"><defs><linearGradient id="bcg-'+rank.name+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".28" stop-color="'+rank.color+'"/><stop offset="1" stop-color="#172235"/></linearGradient></defs><g fill="url(#bcg-'+rank.name+')" stroke="'+rank.color+'" stroke-width="2.5" stroke-linejoin="round">'+rank.shape+'</g></svg>';}
