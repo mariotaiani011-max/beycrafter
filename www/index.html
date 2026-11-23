@@ -6572,7 +6572,7 @@ function scheduleSave(delay=1000){
    status('Account collegato','⚠️ Connessione cloud interrotta: '+(e.code||e.message));
   });
   if(needsRuntimeRefresh){
-   const marker='bc_cloud_runtime_refresh_'+user.uid,signature=JSON.stringify(snapshot());
+   const marker='bc_cloud_runtime_refresh_'+user.uid,signature=(()=>{const raw=JSON.stringify(snapshot());let h=2166136261;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+raw.length;})();
    if(sessionStorage.getItem(marker)!==signature){
     sessionStorage.setItem(marker,signature);
     setTimeout(()=>{if(currentUid===user.uid)location.reload();},350);
