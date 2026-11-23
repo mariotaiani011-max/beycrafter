@@ -7219,7 +7219,8 @@ send.disabled=true;boot();
   const u=window.bcFirebaseAuth?.currentUser,fire=window.bcFirebaseDb;
   if(!u||!fire)throw new Error('Accedi con Google.');
   if(!toUid||toUid===u.uid)throw new Error('Non puoi aggiungere te stesso.');
-  const ownName=String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
+  // Il nome pubblico è quello scelto nel profilo Beycrafter, mai quello Google.
+  const ownName=String((typeof state!=='undefined'&&state.bladerName)||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
   const existing=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();
   if(existing.exists)throw new Error('Siete già amici.');
   const duplicate=await fire.collection('friendRequests').where('fromUid','==',u.uid).where('toUid','==',toUid).where('status','==','pending').limit(1).get();
@@ -7250,8 +7251,10 @@ send.disabled=true;boot();
    const snap=await ref.get(),d=snap.data();
    if(!snap.exists||d.toUid!==u.uid||d.status!=='pending')throw new Error('Richiesta non più disponibile.');
    const batch=fire.batch(),stamp=firebase.firestore.FieldValue.serverTimestamp();
-   const myBladerName=String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
-   batch.set(fire.collection('users').doc(u.uid).collection('friends').doc(d.fromUid),{uid:d.fromUid,name:String(d.fromName||'Blader').slice(0,32),friendRequestId:id,addedAt:stamp});
+   const myBladerName=String((typeof state!=='undefined'&&state.bladerName)||localStorage.getItem('beycrafter_blader_name')||'Blader').trim().slice(0,32)||'Blader';
+   let senderBladerName=String(d.fromName||'Blader').slice(0,32);
+   try{const senderProfile=await fire.collection('communityProfiles').doc(d.fromUid).get();if(senderProfile.exists&&senderProfile.data().publicName)senderBladerName=String(senderProfile.data().publicName).slice(0,32);}catch(e){}
+   batch.set(fire.collection('users').doc(u.uid).collection('friends').doc(d.fromUid),{uid:d.fromUid,name:senderBladerName,friendRequestId:id,addedAt:stamp});
    batch.set(fire.collection('users').doc(d.fromUid).collection('friends').doc(u.uid),{uid:u.uid,name:myBladerName,friendRequestId:id,addedAt:stamp});
    batch.update(ref,{status:'accepted',respondedAt:stamp});
    await batch.commit();await window.bcRenderFriends?.();await window.bcRenderFriendRequests?.();
@@ -7267,7 +7270,17 @@ send.disabled=true;boot();
   const inbox=$('bc-friend-requests-inbox'),outbox=$('bc-friend-requests-outbox');
   try{
    const [a,b]=await Promise.all([fire.collection('friendRequests').where('toUid','==',u.uid).limit(30).get(),fire.collection('friendRequests').where('fromUid','==',u.uid).limit(30).get()]);
-   const render=(docs,incoming)=>docs.map(doc=>({id:doc.id,...doc.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)).map(x=>'<div class="bc-challenge-card"><strong>'+String((incoming?x.fromName:x.toName)||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Stato: '+x.status+'</div>'+(incoming&&x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcAcceptFriendRequest(\''+x.id+'\')">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\''+x.id+'\')">RIFIUTA</button></div>':'')+'</div>').join('');
+   const all=[...a.docs,...b.docs],uids=[...new Set(all.map(doc=>{const x=doc.data();return x.fromUid===u.uid?x.toUid:x.fromUid;}).filter(Boolean))];
+   const names={};
+   await Promise.all(uids.map(async uid=>{try{const p=await fire.collection('communityProfiles').doc(uid).get();if(p.exists&&p.data().publicName)names[uid]=String(p.data().publicName).slice(0,32);}catch(e){}}));
+   const safe=v=>String(v||'Blader').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+   const render=(docs,incoming)=>docs.map(doc=>({id:doc.id,...doc.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)).map(x=>{
+    const otherUid=incoming?x.fromUid:x.toUid;
+    // Prima scelta: nome visualizzato nel profilo Beycrafter LIVE.
+    // Il nome salvato nella richiesta resta solo come ripiego per profili non pubblicati.
+    const displayName=names[otherUid]||((incoming?x.fromName:x.toName)||'Blader');
+    return '<div class="bc-challenge-card"><strong>'+safe(displayName)+'</strong><div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Stato: '+safe(x.status)+'</div>'+(incoming&&x.status==='pending'?'<div class="bc-challenge-actions"><button class="chip" onclick="bcAcceptFriendRequest(\\''+x.id+'\\')">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\\''+x.id+'\\')">RIFIUTA</button></div>':'')+'</div>';
+   }).join('');
    if(inbox)inbox.innerHTML=render(a.docs,true)||'<div class="bc-community-empty">Nessuna richiesta ricevuta.</div>';
    if(outbox)outbox.innerHTML=render(b.docs,false)||'<div class="bc-community-empty">Nessuna richiesta inviata.</div>';
   }catch(e){const msg='Richieste non disponibili ('+(e.code||e.message)+'). Verifica le regole Firestore.';if(inbox)inbox.textContent=msg;if(outbox)outbox.textContent=msg;}
