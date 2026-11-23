@@ -7819,17 +7819,31 @@ send.disabled=true;boot();
 .bc-rank-icon{width:58px;height:58px;flex:0 0 58px;filter:drop-shadow(0 0 10px var(--rank-glow))}
 .bc-rank-copy{min-width:0;flex:1}.bc-rank-name{font-size:15px;font-weight:1000;letter-spacing:.7px}.bc-rank-division{font-size:10px;font-weight:900;opacity:.8;margin-top:2px}.bc-rank-elo{font-size:12px;font-weight:900;margin-top:5px}.bc-rank-track{height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}.bc-rank-fill{height:100%;border-radius:9px;background:var(--rank-color);transition:width .35s ease}
 .bc-result-panel{margin-top:8px;padding:9px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid var(--border-color)}.bc-result-score{font-size:12px;font-weight:900;margin:5px 0}.bc-result-note{font-size:10px;color:var(--text-secondary);line-height:1.4}
+#bc-rankup-overlay{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 50% 44%,rgba(36,77,111,.78),rgba(2,6,15,.96) 68%);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s ease}
+#bc-rankup-overlay.bc-rankup-show{opacity:1;pointer-events:auto}
+.bc-rankup-box{width:min(390px,100%);text-align:center;position:relative;transform:translateY(18px) scale(.88);transition:transform .55s cubic-bezier(.16,1,.3,1)}
+.bc-rankup-show .bc-rankup-box{transform:translateY(0) scale(1)}
+.bc-rankup-kicker{font-size:11px;font-weight:1000;letter-spacing:4px;color:#c5eaff;text-shadow:0 0 15px #56b9ff;margin-bottom:15px}
+.bc-rankup-title{font-size:clamp(30px,9vw,46px);font-weight:1000;letter-spacing:1px;color:#fff;text-shadow:0 4px 25px rgba(85,190,255,.45);margin:6px 0}
+.bc-rankup-badge{width:156px;height:156px;margin:0 auto 13px;display:grid;place-items:center;animation:bcRankBadgeIn .8s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 0 24px var(--rank-glow))}
+.bc-rankup-badge .bc-rank-icon{width:100%;height:100%}
+.bc-rankup-sub{font-size:13px;color:#d7e9f8;margin:8px 0 20px}
+.bc-rankup-continue{border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:12px 28px;background:linear-gradient(135deg,#e8f7ff,#7cc8ff);color:#081522;font-weight:1000;letter-spacing:1px;box-shadow:0 0 25px rgba(93,190,255,.35)}
+.bc-rankup-rays{position:absolute;inset:50% auto auto 50%;width:260px;height:260px;transform:translate(-50%,-50%);border:1px solid rgba(165,220,255,.35);border-radius:50%;box-shadow:0 0 0 18px rgba(165,220,255,.035),0 0 0 42px rgba(165,220,255,.025);animation:bcRankPulse 2.4s ease-out infinite;pointer-events:none}
+@keyframes bcRankBadgeIn{0%{opacity:0;transform:scale(.25) rotate(-24deg)}65%{opacity:1;transform:scale(1.13) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes bcRankPulse{0%{opacity:.8;scale:.72}100%{opacity:0;scale:1.3}}
+@media(prefers-reduced-motion:reduce){.bc-rankup-box,.bc-rankup-badge,.bc-rankup-rays{animation:none!important;transition:none!important}}
 </style>
 <script id="bc-ranked-friend-challenges">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),auth=()=>window.bcFirebaseAuth||null,db=()=>window.bcFirebaseDb||null;
 const RANKS=[
-{name:'Beginner',min:1000,max:1199,color:'#8e9aa8',glow:'rgba(142,154,168,.45)',shape:'<path d="M50 5 88 20v29c0 24-15 38-38 46C27 87 12 73 12 49V20z"/><path d="M50 22 72 31v18c0 14-8 24-22 31-14-7-22-17-22-31V31z"/><path d="M39 49h22M50 38v22"/>'},
-{name:'Blader',min:1200,max:1399,color:'#35c9d0',glow:'rgba(53,201,208,.5)',shape:'<path d="M50 4 91 28 77 78 50 96 23 78 9 28z"/><path d="m50 19 25 15-8 34-17 12-17-12-8-34z"/><path d="m50 30 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>'},
-{name:'Pro',min:1400,max:1599,color:'#a77bff',glow:'rgba(167,123,255,.55)',shape:'<path d="M50 4 91 25 82 72 50 96 18 72 9 25z"/><path d="m50 18 26 14-6 32-20 17-20-17-6-32z"/><path d="m50 27 7 17 18 1-14 12 4 18-15-10-15 10 4-18-14-12 18-1z"/><circle cx="50" cy="50" r="7"/>'},
-{name:'Amateur',min:1600,max:1799,color:'#ff9d45',glow:'rgba(255,157,69,.55)',shape:'<path d="M50 3 94 26 85 76 50 98 15 76 6 26z"/><path d="m50 15 31 17-7 37-24 17-24-17-7-37z"/><path d="m50 24 8 18 20 2-15 13 4 20-17-11-17 11 4-20-15-13 20-2z"/><path d="M50 34v32M34 50h32"/>'},
-{name:'Master',min:1800,max:999999,color:'#ffd45a',glow:'rgba(255,212,90,.7)',shape:'<path d="M50 2 95 25 88 78 50 99 12 78 5 25z"/><path d="m50 12 34 18-6 42-28 17-28-17-6-42z"/><path d="m50 20 9 19 21 3-15 14 4 21-19-11-19 11 4-21-15-14 21-3z"/><circle cx="50" cy="53" r="8"/><path d="m28 78 22-13 22 13"/>'}
+{name:'Beginner',min:1000,max:1199,color:'#a7b4c5',glow:'rgba(167,180,197,.48)',shape:'<path d="M50 5 87 20v29c0 22-14 37-37 46C27 86 13 71 13 49V20z"/><path d="m50 17 25 10v22c0 16-10 27-25 34-15-7-25-18-25-34V27z" fill="none"/><path d="M50 30v39M31 49h38" fill="none"/>'},
+{name:'Blader',min:1200,max:1399,color:'#53d8e2',glow:'rgba(83,216,226,.55)',shape:'<path d="M50 4 91 27 82 72 50 96 18 72 9 27z"/><path d="m50 16 28 16-7 35-21 16-21-16-7-35z" fill="none"/><path d="m50 28 6 15 16 2-12 11 3 16-13-8-13 8 3-16-12-11 16-2z"/>'},
+{name:'Pro',min:1400,max:1599,color:'#ad91ff',glow:'rgba(173,145,255,.58)',shape:'<path d="M50 4 90 25 82 70 50 96 18 70 10 25z"/><path d="m50 15 27 15-6 34-21 17-21-17-6-34z" fill="none"/><path d="m50 25 7 17 18 2-14 12 4 18-15-10-15 10 4-18-14-12 18-2z"/><circle cx="50" cy="50" r="5" fill="#fff"/>'},
+{name:'Amateur',min:1600,max:1799,color:'#ffad62',glow:'rgba(255,173,98,.58)',shape:'<path d="M50 3 94 25 86 75 50 98 14 75 6 25z"/><path d="m50 14 31 16-7 38-24 17-24-17-7-38z" fill="none"/><path d="m50 22 8 18 20 2-15 13 4 20-17-11-17 11 4-20-15-13 20-2z"/><path d="m50 36 0 29m-14-14h28" fill="none" stroke="#fff" stroke-width="3"/>'},
+{name:'Master',min:1800,max:999999,color:'#ffdc72',glow:'rgba(255,220,114,.72)',shape:'<path d="M50 2 95 24 88 77 50 99 12 77 5 24z"/><path d="m50 12 34 17-6 43-28 18-28-18-6-43z" fill="none"/><path d="m50 19 9 19 21 3-15 14 4 21-19-11-19 11 4-21-15-14 21-3z"/><circle cx="50" cy="50" r="7" fill="#fff"/><path d="m28 78 22-12 22 12" fill="none"/>'}
 ];
 function rankFor(elo){
  const r=RANKS.find(x=>elo>=x.min&&elo<=x.max)||RANKS[0],span=r.max>=999999?300:r.max-r.min+1,step=Math.ceil(span/3);
@@ -7838,22 +7852,36 @@ function rankFor(elo){
  return {...r,division,next,progress:next===null?100:Math.max(0,Math.min(100,((elo-(next-step))/step)*100))};
 }
 function icon(rank){return '<svg class="bc-rank-icon" viewBox="0 0 100 100" role="img" aria-label="Rank '+rank.name+'" style="--rank-glow:'+rank.glow+'"><defs><linearGradient id="bcg-'+rank.name+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".28" stop-color="'+rank.color+'"/><stop offset="1" stop-color="#172235"/></linearGradient></defs><g fill="url(#bcg-'+rank.name+')" stroke="'+rank.color+'" stroke-width="2.5" stroke-linejoin="round">'+rank.shape+'</g></svg>';}
+function showRankUp(change){
+ const old= document.getElementById('bc-rankup-overlay');if(old)old.remove();
+ const overlay=document.createElement('div');overlay.id='bc-rankup-overlay';overlay.innerHTML='<div class="bc-rankup-box"><div class="bc-rankup-rays"></div><div class="bc-rankup-kicker">PROMOZIONE SBLOCCATA</div><div class="bc-rankup-badge">'+icon(change.after)+'</div><div class="bc-rankup-title">'+esc(change.after.name)+'</div><div class="bc-rankup-sub">Divisione '+esc(change.after.division)+' · '+change.after.min+'+ ELO<br>Hai conquistato un nuovo rank!</div><button class="bc-rankup-continue" type="button">CONTINUA</button></div>';
+ document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add('bc-rankup-show'));
+ const close=()=>{overlay.classList.remove('bc-rankup-show');setTimeout(()=>overlay.remove(),260);};
+ overlay.querySelector('.bc-rankup-continue').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ const onKey=e=>{if(e.key==='Escape'){close();document.removeEventListener('keydown',onKey);}};document.addEventListener('keydown',onKey);
+ setTimeout(()=>{if(overlay.isConnected)close();},9000);
+}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function rankHtml(elo){const r=rankFor(elo);return '<div class="bc-rank-card" style="--rank-color:'+r.color+';--rank-glow:'+r.glow+'">'+icon(r)+'<div class="bc-rank-copy"><div class="bc-rank-name" style="color:'+r.color+'">'+r.name.toUpperCase()+'</div><div class="bc-rank-division">DIVISIONE '+r.division+'</div><div class="bc-rank-elo">'+Math.round(elo)+' ELO</div><div class="bc-rank-track"><div class="bc-rank-fill" style="width:'+r.progress+'%"></div></div><div class="bc-result-note" style="margin-top:5px">'+(r.next===null?'Hai raggiunto il rank massimo.':Math.max(0,r.next-elo)+' Elo al prossimo livello')+'</div></div></div>';}
 function ensureRankSlot(){const anchor=$('profile-cosmetic-title');if(!anchor)return null;let slot=$('bc-profile-ranked-card');if(!slot){slot=document.createElement('div');slot.id='bc-profile-ranked-card';anchor.insertAdjacentElement('afterend',slot);}return slot;}
 async function refreshProfileRank(){const u=auth()?.currentUser,f=db(),slot=ensureRankSlot();if(!slot)return;if(!u||!f){slot.innerHTML=rankHtml(1000)+'<div class="bc-result-note">Accedi con Google per sincronizzare il rank.</div>';return;}try{const snap=await f.collection('rankedProfiles').doc(u.uid).get(),d=snap.exists?snap.data():{},elo=Number.isFinite(Number(d.elo))?Number(d.elo):1000;slot.innerHTML=rankHtml(elo);}catch(e){console.warn('Rank profile:',e);slot.innerHTML=rankHtml(1000);}}
 async function applyMyElo(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return;const ref=f.collection('friendChallenges').doc(id);
- await f.runTransaction(async tx=>{
+ const change=await f.runTransaction(async tx=>{
   const cs=await tx.get(ref);if(!cs.exists)throw new Error('Sfida non trovata.');const c=cs.data(),res=c.result||{};
   if(c.status!=='completed'||!res.confirmedBy)throw new Error('Il risultato deve essere confermato.');if(u.uid!==c.fromUid&&u.uid!==c.toUid)throw new Error('Non partecipi a questa sfida.');
-  const markerRef=ref.collection('ratingApplications').doc(u.uid),markerSnap=await tx.get(markerRef);if(markerSnap.exists)return;
+  const markerRef=ref.collection('ratingApplications').doc(u.uid),markerSnap=await tx.get(markerRef);if(markerSnap.exists)return null;
   const myRef=f.collection('rankedProfiles').doc(u.uid),mySnap=await tx.get(myRef),myData=mySnap.exists?mySnap.data():{};
   const fromElo=Number(res.fromElo)||1000,toElo=Number(res.toElo)||1000,myBefore=u.uid===c.fromUid?fromElo:toElo,opponentBefore=u.uid===c.fromUid?toElo:fromElo;
-  const expected=1/(1+Math.pow(10,(opponentBefore-myBefore)/400)),delta=Math.round(32*((res.winnerUid===u.uid?1:0)-expected)),newElo=Math.max(0,myBefore+delta),rank=rankFor(newElo);
+  const expected=1/(1+Math.pow(10,(opponentBefore-myBefore)/400)),delta=Math.round(32*((res.winnerUid===u.uid?1:0)-expected)),newElo=Math.max(0,myBefore+delta),beforeRank=rankFor(myBefore),rank=rankFor(newElo);
   tx.set(myRef,{uid:u.uid,publicName:String(myData.publicName||myData.bladerName||'Blader').slice(0,32),elo:newElo,rank:rank.name,rankDivision:rank.division,rankUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   tx.set(markerRef,{uid:u.uid,delta,appliedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  const order=['Beginner','Blader','Pro','Amateur','Master'],divisionOrder={III:0,II:1,I:2};
+  const promoted=order.indexOf(rank.name)>order.indexOf(beforeRank.name)||(rank.name===beforeRank.name&&divisionOrder[rank.division]>divisionOrder[beforeRank.division]);
+  return promoted?{before:beforeRank,after:rank,delta}:null;
  });
+ if(change)showRankUp(change);
 }
 window.bcSubmitFriendChallengeResult=async function(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return;
