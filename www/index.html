@@ -6475,23 +6475,50 @@ const RAIL_NODES = [];
  function status(a,b){if(statusEl())statusEl().textContent=a;if(syncEl())syncEl().textContent=b||'';}
  function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)data[k]=localStorage.getItem(k);}return data;}
  function stableJSON(value){return JSON.stringify(value,Object.keys(value||{}).sort());}
+  function parseStored(value,fallback){try{return JSON.parse(value??'')}catch(e){return fallback;}}
+ function mergeCloudData(cloud,local){
+  const merged={...(local||{}),...(cloud||{})};
+  ['beycrafter_achievements','beycrafter_pass_claimed'].forEach(k=>{
+   const a=parseStored(local?.[k],[]),b=parseStored(cloud?.[k],[]);
+   if(Array.isArray(a)||Array.isArray(b))merged[k]=JSON.stringify([...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]);
+  });
+  const localFlags=parseStored(local?.beycrafter_achievement_flags,{}),cloudFlags=parseStored(cloud?.beycrafter_achievement_flags,{});
+  if(localFlags&&typeof localFlags==='object'&&cloudFlags&&typeof cloudFlags==='object'){
+   const flags={...localFlags,...cloudFlags};
+   Object.keys(flags).forEach(k=>{if(localFlags[k]===true||cloudFlags[k]===true)flags[k]=true;});
+   merged.beycrafter_achievement_flags=JSON.stringify(flags);
+  }
+  const localStats=parseStored(local?.beycrafter_achievement_stats,{}),cloudStats=parseStored(cloud?.beycrafter_achievement_stats,{});
+  if(localStats&&typeof localStats==='object'&&cloudStats&&typeof cloudStats==='object'){
+   const stats={...localStats,...cloudStats};
+   new Set([...Object.keys(localStats),...Object.keys(cloudStats)]).forEach(k=>{
+    const a=Number(localStats[k]),b=Number(cloudStats[k]);
+    if(Number.isFinite(a)&&Number.isFinite(b))stats[k]=Math.max(a,b);
+   });
+   merged.beycrafter_achievement_stats=JSON.stringify(stats);
+  }
+  const cloudName=String(cloud?.beycrafter_blader_name||'').trim(),localName=String(local?.beycrafter_blader_name||'').trim();
+  if(cloudName||localName)merged.beycrafter_blader_name=cloudName||localName;
+  return merged;
+ }
  function applyCloudData(cloud,removeMissing){
   applyingCloud=true;
   try{
-   const current=snapshot();
-   Object.keys(cloud||{}).forEach(k=>{const v=String(cloud[k]);if(current[k]!==v)localStorage.setItem(k,v);});
-   if(removeMissing){Object.keys(current).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(cloud||{},k))localStorage.removeItem(k);});}
+   const current=snapshot(),merged=mergeCloudData(cloud,current);
+   Object.keys(merged).forEach(k=>{const v=String(merged[k]);if(current[k]!==v)localStorage.setItem(k,v);});
+   // Non cancellare chiavi locali assenti dal cloud: potrebbero contenere dati più recenti.
   }finally{applyingCloud=false;}
  }
- async function saveCloud(){
-  if(!currentUid||!db||!auth.currentUser||auth.currentUser.uid!==currentUid||applyingCloud)return;
-  if(syncing){pendingAfterSave=true;return;}
+async function saveCloud(){
+  if(!currentUid||!db||!auth.currentUser||auth.currentUser.uid!==currentUid||applyingCloud)return false;
+  if(syncing){pendingAfterSave=true;return false;}
   clearTimeout(timer);timer=null;
-  const uid=currentUid, data=snapshot(), dataJSON=JSON.stringify(data);
+  const uid=currentUid,data=snapshot(),dataJSON=JSON.stringify(data);
+  let saved=false;
   try{
    syncing=true;
    await db.collection('users').doc(uid).collection('privateData').doc('app').set({data:data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-   lastCloudJSON=dataJSON;
+   lastCloudJSON=dataJSON;saved=true;
    status('Connesso: '+(auth.currentUser.displayName||auth.currentUser.email),'☁️ Tutti i progressi sono sincronizzati.');
   }catch(e){
    console.error('Beycrafter cloud save:',e);
@@ -6501,8 +6528,9 @@ const RAIL_NODES = [];
    const changed=JSON.stringify(snapshot())!==dataJSON;
    if(pendingAfterSave||changed){pendingAfterSave=false;scheduleSave(300);}
   }
- }
- function scheduleSave(delay=1000){
+  return saved;
+}
+function scheduleSave(delay=1000){
   if(!currentUid||applyingCloud)return;
   if(syncing){pendingAfterSave=true;return;}
   clearTimeout(timer);timer=setTimeout(saveCloud,delay);
@@ -6511,29 +6539,31 @@ const RAIL_NODES = [];
   const ref=db.collection('users').doc(user.uid).collection('privateData').doc('app');
   const doc=await ref.get();
   if(currentUid!==user.uid)return;
+  let needsRuntimeRefresh=false;
   if(doc.exists&&doc.data()&&doc.data().data){
-   const cloud=doc.data().data;
-   // Ripristina i valori cloud e conserva eventuali dati solo locali, poi unisce il risultato.
-   const localBefore=snapshot();
-   applyCloudData(cloud,false);
-   const merged=snapshot();
+   const cloud=doc.data().data,localBefore=snapshot(),merged=mergeCloudData(cloud,localBefore);
+   needsRuntimeRefresh=JSON.stringify(localBefore)!==JSON.stringify(merged);
+   applyCloudData(merged,false);
+   const mergedJSON=JSON.stringify(snapshot());
    lastCloudJSON=JSON.stringify(cloud);
-   if(JSON.stringify(merged)!==JSON.stringify(cloud))scheduleSave(250);
+   if(mergedJSON!==JSON.stringify(cloud)){
+    const saved=await saveCloud();
+    if(saved)lastCloudJSON=mergedJSON;
+   }
    status('Connesso: '+(user.displayName||user.email),'☁️ Progressi recuperati. Sincronizzazione automatica attiva.');
   }else{
    status('Connesso: '+(user.displayName||user.email),'☁️ Primo salvataggio: caricamento dei progressi su cloud…');
    await saveCloud();
   }
-  // Ascolta gli aggiornamenti fatti dagli altri dispositivi collegati allo stesso account.
   if(unsubscribeCloud)unsubscribeCloud();
   unsubscribeCloud=ref.onSnapshot(snap=>{
    if(!snap.exists||!snap.data()||!snap.data().data||currentUid!==user.uid)return;
-   const cloud=snap.data().data, cloudJSON=JSON.stringify(cloud);
+   const cloud=snap.data().data,cloudJSON=JSON.stringify(cloud);
    if(cloudJSON===lastCloudJSON)return;
-   lastCloudJSON=cloudJSON;
-   const before=JSON.stringify(snapshot());
-   if(before!==cloudJSON){
-    applyCloudData(cloud,true);
+   const before=snapshot(),merged=mergeCloudData(cloud,before),mergedJSON=JSON.stringify(merged);
+   if(JSON.stringify(before)!==mergedJSON){
+    applyCloudData(merged,false);
+    lastCloudJSON=cloudJSON;
     status('Connesso: '+(user.displayName||user.email),'☁️ Aggiornamento ricevuto da un altro dispositivo. Ricarica la schermata per aggiornare tutte le viste.');
     window.dispatchEvent(new Event('beycrafter:cloud-updated'));
    }
@@ -6541,8 +6571,15 @@ const RAIL_NODES = [];
    console.error('Beycrafter cloud listener:',e);
    status('Account collegato','⚠️ Connessione cloud interrotta: '+(e.code||e.message));
   });
- }
- function refreshButtons(user){
+  if(needsRuntimeRefresh){
+   const marker='bc_cloud_runtime_refresh_'+user.uid,signature=JSON.stringify(snapshot());
+   if(sessionStorage.getItem(marker)!==signature){
+    sessionStorage.setItem(marker,signature);
+    setTimeout(()=>{if(currentUid===user.uid)location.reload();},350);
+   }
+  }
+}
+function refreshButtons(user){
   if(loginBtn())loginBtn().style.display=user?'none':'block';
   if(logoutBtn())logoutBtn().style.display=user?'block':'none';
   if(user)status('Connesso: '+(user.displayName||user.email),'☁️ Account Google attivo.');
