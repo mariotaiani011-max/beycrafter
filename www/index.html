@@ -7826,18 +7826,18 @@ function icon(rank){return '<svg class="bc-rank-icon" viewBox="0 0 100 100" role
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function rankHtml(elo){const r=rankFor(elo);return '<div class="bc-rank-card" style="--rank-color:'+r.color+';--rank-glow:'+r.glow+'">'+icon(r)+'<div class="bc-rank-copy"><div class="bc-rank-name" style="color:'+r.color+'">'+r.name.toUpperCase()+'</div><div class="bc-rank-division">DIVISIONE '+r.division+'</div><div class="bc-rank-elo">'+Math.round(elo)+' ELO</div><div class="bc-rank-track"><div class="bc-rank-fill" style="width:'+r.progress+'%"></div></div><div class="bc-result-note" style="margin-top:5px">'+(r.next===null?'Hai raggiunto il rank massimo.':Math.max(0,r.next-elo)+' Elo al prossimo livello')+'</div></div></div>';}
 function ensureRankSlot(){const anchor=$('profile-cosmetic-title');if(!anchor)return null;let slot=$('bc-profile-ranked-card');if(!slot){slot=document.createElement('div');slot.id='bc-profile-ranked-card';anchor.insertAdjacentElement('afterend',slot);}return slot;}
-async function refreshProfileRank(){const u=auth()?.currentUser,f=db(),slot=ensureRankSlot();if(!slot)return;if(!u||!f){slot.innerHTML=rankHtml(1000)+'<div class="bc-result-note">Accedi con Google per sincronizzare il rank.</div>';return;}try{const snap=await f.collection('communityProfiles').doc(u.uid).get(),d=snap.exists?snap.data():{},elo=Number.isFinite(Number(d.elo))?Number(d.elo):1000;slot.innerHTML=rankHtml(elo);}catch(e){console.warn('Rank profile:',e);slot.innerHTML=rankHtml(1000);}}
+async function refreshProfileRank(){const u=auth()?.currentUser,f=db(),slot=ensureRankSlot();if(!slot)return;if(!u||!f){slot.innerHTML=rankHtml(1000)+'<div class="bc-result-note">Accedi con Google per sincronizzare il rank.</div>';return;}try{const snap=await f.collection('rankedProfiles').doc(u.uid).get(),d=snap.exists?snap.data():{},elo=Number.isFinite(Number(d.elo))?Number(d.elo):1000;slot.innerHTML=rankHtml(elo);}catch(e){console.warn('Rank profile:',e);slot.innerHTML=rankHtml(1000);}}
 async function applyMyElo(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return;const ref=f.collection('friendChallenges').doc(id);
  await f.runTransaction(async tx=>{
   const cs=await tx.get(ref);if(!cs.exists)throw new Error('Sfida non trovata.');const c=cs.data(),res=c.result||{};
   if(c.status!=='completed'||!res.confirmedBy)throw new Error('Il risultato deve essere confermato.');if(u.uid!==c.fromUid&&u.uid!==c.toUid)throw new Error('Non partecipi a questa sfida.');
-  if((c.ratingAppliedBy||{})[u.uid])return;
-  const myRef=f.collection('communityProfiles').doc(u.uid),mySnap=await tx.get(myRef),myData=mySnap.exists?mySnap.data():{};
+  const markerRef=ref.collection('ratingApplications').doc(u.uid),markerSnap=await tx.get(markerRef);if(markerSnap.exists)return;
+  const myRef=f.collection('rankedProfiles').doc(u.uid),mySnap=await tx.get(myRef),myData=mySnap.exists?mySnap.data():{};
   const fromElo=Number(res.fromElo)||1000,toElo=Number(res.toElo)||1000,myBefore=u.uid===c.fromUid?fromElo:toElo,opponentBefore=u.uid===c.fromUid?toElo:fromElo;
   const expected=1/(1+Math.pow(10,(opponentBefore-myBefore)/400)),delta=Math.round(32*((res.winnerUid===u.uid?1:0)-expected)),newElo=Math.max(0,myBefore+delta),rank=rankFor(newElo);
   tx.set(myRef,{uid:u.uid,publicName:String(myData.publicName||myData.bladerName||'Blader').slice(0,32),elo:newElo,rank:rank.name,rankDivision:rank.division,rankUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-  tx.update(ref,{['ratingAppliedBy.'+u.uid]:true,['ratingDelta.'+u.uid]:delta});
+  tx.set(markerRef,{uid:u.uid,delta,appliedAt:firebase.firestore.FieldValue.serverTimestamp()});
  });
 }
 window.bcSubmitFriendChallengeResult=async function(id){
@@ -7847,7 +7847,7 @@ window.bcSubmitFriendChallengeResult=async function(id){
   if(![c.fromUid,c.toUid].includes(u.uid)||c.status!=='accepted'||c.result)throw new Error('La sfida non è disponibile per registrare il risultato.');
   const winner=prompt('Chi ha vinto?\n1 = '+(c.fromName||'Sfidante')+'\n2 = '+(c.toName||'Avversario'),'1');if(winner===null)return;if(!['1','2'].includes(winner.trim()))throw new Error('Inserisci 1 oppure 2.');
   const score=prompt('Inserisci il risultato (es. 3-1):','3-1');if(score===null)return;if(!/^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(score.trim()))throw new Error('Formato non valido: usa 3-1.');
-  const [a,b]=await Promise.all([f.collection('communityProfiles').doc(c.fromUid).get(),f.collection('communityProfiles').doc(c.toUid).get()]);
+  const [a,b]=await Promise.all([f.collection('rankedProfiles').doc(c.fromUid).get(),f.collection('rankedProfiles').doc(c.toUid).get()]);
   const fromElo=Number(a.exists?a.data().elo:1000)||1000,toElo=Number(b.exists?b.data().elo:1000)||1000;
   await f.runTransaction(async tx=>{const fresh=await tx.get(ref);if(!fresh.exists||fresh.data().status!=='accepted'||fresh.data().result)throw new Error('Risultato già inserito.');tx.update(ref,{status:'result_pending',result:{winnerUid:winner.trim()==='1'?c.fromUid:c.toUid,winnerName:winner.trim()==='1'?c.fromName:c.toName,score:score.trim(),reportedBy:u.uid,reportedAt:firebase.firestore.FieldValue.serverTimestamp(),fromElo,toElo}});});
   await window.bcRefreshFriendChallenges();
