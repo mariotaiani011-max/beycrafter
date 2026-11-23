@@ -7851,7 +7851,7 @@ function rankFor(elo){
  const next=r.name==='Master'?null:(division==='III'?r.min+step:division==='II'?r.min+step*2:r.max+1);
  return {...r,division,next,progress:next===null?100:Math.max(0,Math.min(100,((elo-(next-step))/step)*100))};
 }
-function icon(rank){return '<img class="bc-rank-icon" src="assets/ranks/'+rank.name.toLowerCase()+'.webp" alt="Rank '+rank.name+'" loading="eager" decoding="async">';}
+function icon(rank){return '<img class="bc-rank-icon" src="assets/ranks/'+rank.name.toLowerCase()+'.png" alt="Rank '+rank.name+'" loading="eager" decoding="async">';}
 function showRankUp(change){
  const old= document.getElementById('bc-rankup-overlay');if(old)old.remove();
  const overlay=document.createElement('div');overlay.id='bc-rankup-overlay';overlay.innerHTML='<div class="bc-rankup-box"><div class="bc-rankup-rays"></div><div class="bc-rankup-kicker">PROMOZIONE SBLOCCATA</div><div class="bc-rankup-badge">'+icon(change.after)+'</div><div class="bc-rankup-title">'+esc(change.after.name)+'</div><div class="bc-rankup-sub">Divisione '+esc(change.after.division)+' · '+change.after.min+'+ ELO<br>Hai conquistato un nuovo rank!</div><button class="bc-rankup-continue" type="button">CONTINUA</button></div>';
