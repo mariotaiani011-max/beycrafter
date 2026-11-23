@@ -7797,5 +7797,95 @@ send.disabled=true;boot();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<!-- BEYCRAFTER RANKED FRIEND CHALLENGES -->
+<style id="bc-ranked-system-style">
+.bc-rank-card{margin:10px 0 12px;padding:13px;border:1px solid var(--border-color);border-radius:14px;background:linear-gradient(135deg,rgba(20,35,55,.94),rgba(12,18,30,.96));display:flex;align-items:center;gap:12px}
+.bc-rank-icon{width:58px;height:58px;flex:0 0 58px;filter:drop-shadow(0 0 10px var(--rank-glow))}
+.bc-rank-copy{min-width:0;flex:1}.bc-rank-name{font-size:15px;font-weight:1000;letter-spacing:.7px}.bc-rank-division{font-size:10px;font-weight:900;opacity:.8;margin-top:2px}.bc-rank-elo{font-size:12px;font-weight:900;margin-top:5px}.bc-rank-track{height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}.bc-rank-fill{height:100%;border-radius:9px;background:var(--rank-color);transition:width .35s ease}
+.bc-result-panel{margin-top:8px;padding:9px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid var(--border-color)}.bc-result-score{font-size:12px;font-weight:900;margin:5px 0}.bc-result-note{font-size:10px;color:var(--text-secondary);line-height:1.4}
+</style>
+<script id="bc-ranked-friend-challenges">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),auth=()=>window.bcFirebaseAuth||null,db=()=>window.bcFirebaseDb||null;
+const RANKS=[
+{name:'Beginner',min:0,max:1199,color:'#8e9aa8',glow:'rgba(142,154,168,.45)',shape:'<path d="M50 5 88 20v29c0 24-15 38-38 46C27 87 12 73 12 49V20z"/><path d="M50 22 72 31v18c0 14-8 24-22 31-14-7-22-17-22-31V31z"/><path d="M39 49h22M50 38v22"/>'},
+{name:'Blader',min:1200,max:1399,color:'#35c9d0',glow:'rgba(53,201,208,.5)',shape:'<path d="M50 4 91 28 77 78 50 96 23 78 9 28z"/><path d="m50 19 25 15-8 34-17 12-17-12-8-34z"/><path d="m50 30 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>'},
+{name:'Pro',min:1400,max:1599,color:'#a77bff',glow:'rgba(167,123,255,.55)',shape:'<path d="M50 4 91 25 82 72 50 96 18 72 9 25z"/><path d="m50 18 26 14-6 32-20 17-20-17-6-32z"/><path d="m50 27 7 17 18 1-14 12 4 18-15-10-15 10 4-18-14-12 18-1z"/><circle cx="50" cy="50" r="7"/>'},
+{name:'Amateur',min:1600,max:1799,color:'#ff9d45',glow:'rgba(255,157,69,.55)',shape:'<path d="M50 3 94 26 85 76 50 98 15 76 6 26z"/><path d="m50 15 31 17-7 37-24 17-24-17-7-37z"/><path d="m50 24 8 18 20 2-15 13 4 20-17-11-17 11 4-20-15-13 20-2z"/><path d="M50 34v32M34 50h32"/>'},
+{name:'Master',min:1800,max:999999,color:'#ffd45a',glow:'rgba(255,212,90,.7)',shape:'<path d="M50 2 95 25 88 78 50 99 12 78 5 25z"/><path d="m50 12 34 18-6 42-28 17-28-17-6-42z"/><path d="m50 20 9 19 21 3-15 14 4 21-19-11-19 11 4-21-15-14 21-3z"/><circle cx="50" cy="53" r="8"/><path d="m28 78 22-13 22 13"/>'}
+];
+function rankFor(elo){
+ const r=RANKS.find(x=>elo>=x.min&&elo<=x.max)||RANKS[0],span=r.max>=999999?300:r.max-r.min+1,step=Math.ceil(span/3);
+ const division=r.name==='Master'?(elo>=2000?'I':elo>=1900?'II':'III'):(elo>=r.min+step*2?'I':elo>=r.min+step?'II':'III');
+ const next=r.name==='Master'?null:r.min+step*(division==='III'?1:division==='II'?2:3);
+ return {...r,division,next,progress:next===null?100:Math.max(0,Math.min(100,((elo-(next-step))/step)*100))};
+}
+function icon(rank){return '<svg class="bc-rank-icon" viewBox="0 0 100 100" role="img" aria-label="Rank '+rank.name+'" style="--rank-glow:'+rank.glow+'"><defs><linearGradient id="bcg-'+rank.name+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".28" stop-color="'+rank.color+'"/><stop offset="1" stop-color="#172235"/></linearGradient></defs><g fill="url(#bcg-'+rank.name+')" stroke="'+rank.color+'" stroke-width="2.5" stroke-linejoin="round">'+rank.shape+'</g></svg>';}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rankHtml(elo){const r=rankFor(elo);return '<div class="bc-rank-card" style="--rank-color:'+r.color+';--rank-glow:'+r.glow+'">'+icon(r)+'<div class="bc-rank-copy"><div class="bc-rank-name" style="color:'+r.color+'">'+r.name.toUpperCase()+'</div><div class="bc-rank-division">DIVISIONE '+r.division+'</div><div class="bc-rank-elo">'+Math.round(elo)+' ELO</div><div class="bc-rank-track"><div class="bc-rank-fill" style="width:'+r.progress+'%"></div></div><div class="bc-result-note" style="margin-top:5px">'+(r.next===null?'Hai raggiunto il rank massimo.':Math.max(0,r.next-elo)+' Elo al prossimo livello')+'</div></div></div>';}
+function ensureRankSlot(){const anchor=$('profile-cosmetic-title');if(!anchor)return null;let slot=$('bc-profile-ranked-card');if(!slot){slot=document.createElement('div');slot.id='bc-profile-ranked-card';anchor.insertAdjacentElement('afterend',slot);}return slot;}
+async function refreshProfileRank(){const u=auth()?.currentUser,f=db(),slot=ensureRankSlot();if(!slot)return;if(!u||!f){slot.innerHTML=rankHtml(1000)+'<div class="bc-result-note">Accedi con Google per sincronizzare il rank.</div>';return;}try{const snap=await f.collection('communityProfiles').doc(u.uid).get(),d=snap.exists?snap.data():{},elo=Number.isFinite(Number(d.elo))?Number(d.elo):1000;slot.innerHTML=rankHtml(elo);}catch(e){console.warn('Rank profile:',e);slot.innerHTML=rankHtml(1000);}}
+async function applyMyElo(id){
+ const u=auth()?.currentUser,f=db();if(!u||!f)return;const ref=f.collection('friendChallenges').doc(id);
+ await f.runTransaction(async tx=>{
+  const cs=await tx.get(ref);if(!cs.exists)throw new Error('Sfida non trovata.');const c=cs.data(),res=c.result||{};
+  if(c.status!=='completed'||!res.confirmedBy)throw new Error('Il risultato deve essere confermato.');if(u.uid!==c.fromUid&&u.uid!==c.toUid)throw new Error('Non partecipi a questa sfida.');
+  if((c.ratingAppliedBy||{})[u.uid])return;
+  const myRef=f.collection('communityProfiles').doc(u.uid),mySnap=await tx.get(myRef),myData=mySnap.exists?mySnap.data():{};
+  const fromElo=Number(res.fromElo)||1000,toElo=Number(res.toElo)||1000,myBefore=u.uid===c.fromUid?fromElo:toElo,opponentBefore=u.uid===c.fromUid?toElo:fromElo;
+  const expected=1/(1+Math.pow(10,(opponentBefore-myBefore)/400)),delta=Math.round(32*((res.winnerUid===u.uid?1:0)-expected)),newElo=Math.max(0,myBefore+delta),rank=rankFor(newElo);
+  tx.set(myRef,{uid:u.uid,publicName:String(myData.publicName||myData.bladerName||'Blader').slice(0,32),elo:newElo,rank:rank.name,rankDivision:rank.division,rankUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  tx.update(ref,{['ratingAppliedBy.'+u.uid]:true,['ratingDelta.'+u.uid]:delta});
+ });
+}
+window.bcSubmitFriendChallengeResult=async function(id){
+ const u=auth()?.currentUser,f=db();if(!u||!f)return;
+ try{
+  const ref=f.collection('friendChallenges').doc(id),snap=await ref.get();if(!snap.exists)throw new Error('Sfida non trovata.');const c=snap.data();
+  if(![c.fromUid,c.toUid].includes(u.uid)||c.status!=='accepted'||c.result)throw new Error('La sfida non è disponibile per registrare il risultato.');
+  const winner=prompt('Chi ha vinto?\n1 = '+(c.fromName||'Sfidante')+'\n2 = '+(c.toName||'Avversario'),'1');if(winner===null)return;if(!['1','2'].includes(winner.trim()))throw new Error('Inserisci 1 oppure 2.');
+  const score=prompt('Inserisci il risultato (es. 3-1):','3-1');if(score===null)return;if(!/^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(score.trim()))throw new Error('Formato non valido: usa 3-1.');
+  const [a,b]=await Promise.all([f.collection('communityProfiles').doc(c.fromUid).get(),f.collection('communityProfiles').doc(c.toUid).get()]);
+  const fromElo=Number(a.exists?a.data().elo:1000)||1000,toElo=Number(b.exists?b.data().elo:1000)||1000;
+  await f.runTransaction(async tx=>{const fresh=await tx.get(ref);if(!fresh.exists||fresh.data().status!=='accepted'||fresh.data().result)throw new Error('Risultato già inserito.');tx.update(ref,{status:'result_pending',result:{winnerUid:winner.trim()==='1'?c.fromUid:c.toUid,winnerName:winner.trim()==='1'?c.fromName:c.toName,score:score.trim(),reportedBy:u.uid,reportedAt:firebase.firestore.FieldValue.serverTimestamp(),fromElo,toElo}});});
+  await window.bcRefreshFriendChallenges();
+ }catch(e){alert('Impossibile registrare il risultato: '+(e.code||e.message));}
+};
+window.bcConfirmFriendChallengeResult=async function(id,yes){
+ const u=auth()?.currentUser,f=db();if(!u||!f)return;
+ try{const ref=f.collection('friendChallenges').doc(id),snap=await ref.get();if(!snap.exists)throw new Error('Sfida non trovata.');const c=snap.data(),res=c.result||{};
+  if(c.status!=='result_pending'||!res.reportedBy||res.reportedBy===u.uid||![c.fromUid,c.toUid].includes(u.uid))throw new Error('Solo l’altro partecipante può confermare.');
+  if(!yes)await ref.update({status:'accepted',result:firebase.firestore.FieldValue.delete(),resultRejectedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  else{await ref.update({status:'completed',result:{...res,confirmedBy:u.uid,confirmedAt:firebase.firestore.FieldValue.serverTimestamp()}});await applyMyElo(id);}
+  await window.bcRefreshFriendChallenges();await refreshProfileRank();
+ }catch(e){alert('Operazione non riuscita: '+(e.code||e.message));}
+};
+window.bcRefreshFriendChallenges=async function(){
+ const u=auth()?.currentUser,f=db();if(!u||!f)return;const inbox=$('bc-challenges-inbox'),outbox=$('bc-challenges-outbox');if(inbox)inbox.textContent='Caricamento…';if(outbox)outbox.textContent='Caricamento…';
+ try{
+  const [a,b]=await Promise.all([f.collection('friendChallenges').where('toUid','==',u.uid).limit(50).get(),f.collection('friendChallenges').where('fromUid','==',u.uid).limit(50).get()]);
+  const incoming=a.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0)),outgoing=b.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
+  const combo=c=>[c?.blade,c?.ratchet,c?.bit].filter(Boolean).map(esc).join(' · ');
+  const card=x=>{const sent=x.fromUid===u.uid,other=sent?(x.toName||'Blader'):(x.fromName||'Blader');let actions='';
+   if(x.status==='pending'&&!sent)actions='<div class="bc-challenge-actions"><button class="chip" onclick="bcRespondFriendChallenge(\''+esc(x.id)+'\',\'accepted\')">ACCETTA</button><button class="chip" onclick="bcRespondFriendChallenge(\''+esc(x.id)+'\',\'declined\')">RIFIUTA</button></div>';
+   if(x.status==='accepted')actions='<div class="bc-challenge-actions"><button class="primary-button" onclick="bcSubmitFriendChallengeResult(\''+esc(x.id)+'\')">🏆 REGISTRA RISULTATO</button></div>';
+   if(x.status==='result_pending'&&x.result){const can=x.result.reportedBy!==u.uid;actions='<div class="bc-result-panel"><div class="bc-result-score">🏆 '+esc(x.result.winnerName||'Vincitore')+' · '+esc(x.result.score||'')+'</div><div class="bc-result-note">'+(can?'Conferma il risultato per assegnare gli Elo.':'In attesa della conferma di '+esc(other)+'.')+'</div>'+(can?'<div class="bc-challenge-actions"><button class="chip" onclick="bcConfirmFriendChallengeResult(\''+esc(x.id)+'\',true)">CONFERMA</button><button class="chip" onclick="bcConfirmFriendChallengeResult(\''+esc(x.id)+'\',false)">CONTESTA</button></div>':'')+'</div>';}
+   if(x.status==='completed'&&x.result)actions='<div class="bc-result-panel"><div class="bc-result-score">🏆 '+esc(x.result.winnerName||'Vincitore')+' · '+esc(x.result.score||'')+'</div><div class="bc-result-note">Risultato confermato · Elo aggiornati</div></div>';
+   if(x.status==='declined')actions='<div class="bc-result-note">Sfida rifiutata.</div>';
+   return '<div class="bc-challenge-card"><strong>'+(sent?'Verso ':'Da ')+esc(other)+'</strong><div style="margin-top:4px">'+combo(x.combo)+'</div>'+(x.message?'<div class="bc-result-note" style="margin-top:4px">“'+esc(x.message)+'”</div>':'')+'<div style="margin-top:5px;color:var(--text-secondary)">Stato: '+esc(x.status||'pending')+'</div>'+actions+'</div>';
+  };
+  if(inbox)inbox.innerHTML=incoming.length?incoming.map(card).join(''):'<div class="bc-community-empty">Nessuna sfida ricevuta per ora.</div>';
+  if(outbox)outbox.innerHTML=outgoing.length?outgoing.map(card).join(''):'<div class="bc-community-empty">Non hai ancora inviato sfide.</div>';
+  for(const x of [...incoming,...outgoing])if(x.status==='completed'&&x.result&&!x.ratingAppliedBy?.[u.uid]){try{await applyMyElo(x.id);}catch(e){console.warn('Elo da applicare:',e);}}
+  await refreshProfileRank();
+ }catch(e){console.warn('Sfide/ranking:',e);const msg='<div class="bc-community-empty">Sfide non disponibili ('+esc(e.code||'permessi')+'). Verifica le regole Firestore.</div>';if(inbox)inbox.innerHTML=msg;if(outbox)outbox.innerHTML=msg;}
+};
+function init(){const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}a.onAuthStateChanged(async u=>{if(u){await refreshProfileRank();await window.bcRefreshFriendChallenges?.();}else{const slot=ensureRankSlot();if(slot)slot.innerHTML=rankHtml(1000)+'<div class="bc-result-note">Accedi con Google per salvare il rank.</div>';}});$('bc-friend-challenges')?.addEventListener('toggle',e=>{if(e.target.open)window.bcRefreshFriendChallenges?.();});const old=window.renderProfile;if(typeof old==='function'&&!old.__rankWrapped){const wrapped=function(){old.apply(this,arguments);refreshProfileRank();};wrapped.__rankWrapped=true;window.renderProfile=wrapped;}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
