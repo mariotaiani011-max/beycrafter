@@ -7961,6 +7961,7 @@ async function applyMyElo(id){
  });
  if(change)showRankUp(change);
 }
+const liveEloSynced=new Set();
 async function applyLiveElo(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return null;
  const ref=f.collection('battleInvites').doc(id);
@@ -8007,9 +8008,14 @@ window.bcFinalizeLiveMatch=async function(id,roomData){
   tx.update(ref,{status:'completed',completedAt:firebase.firestore.FieldValue.serverTimestamp(),result:{winnerUid:result.winnerUid||null,winnerName:String(result.winnerName||'Pareggio').slice(0,32),winnerBeyName:String(result.winnerBeyName||'').slice(0,80),winReason:String(result.winReason||'Battaglia conclusa').slice(0,120),fromElo,toElo,fromDelta,toDelta,reportedBy:roomData.hostUid,confirmedBy:'system',confirmedAt:firebase.firestore.FieldValue.serverTimestamp()}});
   return true;
  });
- if(finalized){await applyLiveElo(id);await refreshProfileRank();}
+ if(finalized){await applyLiveElo(id);liveEloSynced.add(id);await refreshProfileRank();}
 };
-window.bcSyncLiveInviteElo=async function(id){try{await applyLiveElo(id);await refreshProfileRank();}catch(e){console.warn('ELO sfida live:',e);}};
+window.bcSyncLiveInviteElo=async function(id){
+ if(liveEloSynced.has(id))return;
+ liveEloSynced.add(id);
+ try{await applyLiveElo(id);await refreshProfileRank();}
+ catch(e){liveEloSynced.delete(id);console.warn('ELO sfida live:',e);}
+};
 window.bcSubmitFriendChallengeResult=async function(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return;
  try{
