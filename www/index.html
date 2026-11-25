@@ -5086,7 +5086,9 @@ const RAIL_NODES = [];
    else if(pBey2.stamina<=0&&pBey1.stamina>0)winnerSide='host';
    else if(winnerName!=='PAREGGIO!')winnerSide=winnerName===pBey1.data.name?'host':'guest';
    const onlineResult={winnerUid:winnerSide==='host'?onlineMatch.hostUid:(winnerSide==='guest'?onlineMatch.guestUid:null),winnerName:winnerSide==='host'?onlineMatch.hostName:(winnerSide==='guest'?onlineMatch.guestName:'Pareggio'),winnerBeyName:winnerName,winReason:winReason,hostUid:onlineMatch.hostUid,guestUid:onlineMatch.guestUid};
-   onlineMatch.roomRef.update({phase:'finished',result:onlineResult,finishedAt:firebase.database.ServerValue.TIMESTAMP}).catch(e=>console.warn('Beycrafter online finish',e));
+   const resultRoom={hostUid:onlineMatch.hostUid,guestUid:onlineMatch.guestUid,result:onlineResult};
+   if(typeof window.bcFinalizeLiveMatch==='function')window.bcFinalizeLiveMatch(onlineMatch.roomId,resultRoom).catch(e=>{console.warn('Archiviazione/ELO live:',e);set('bc-live-invites','Partita conclusa, ma archiviazione/ELO non riusciti: '+(e.code||e.message));});
+   onlineMatch.roomRef.child('phase').set('finished').catch(e=>console.warn('Beycrafter online phase finish',e));
   }
   if(onlineMatch.listener&&onlineMatch.roomRef)onlineMatch.roomRef.child('live').off('value',onlineMatch.listener);
   bcOnlineBattle=null;
