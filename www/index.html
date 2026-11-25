@@ -1336,7 +1336,7 @@ html, body, *, *::before, *::after {
   </div>
   <div class="bey-card">
    <div style="font-weight:900;font-size:12px;margin-bottom:7px;">⚔️ INVITA UN AMICO A UNA SFIDA</div>
-   <input id="bc-live-blader-id" class="text-input" maxlength="24" placeholder="Blader ID dell'amico" style="width:100%;margin-bottom:7px;">
+   <select id="bc-live-friend-select" class="text-input" style="width:100%;margin-bottom:7px;"><option value="">Caricamento amici…</option></select>
    <select id="bc-live-own-bey" class="text-input" style="width:100%;margin-bottom:7px;"><option value="0">Il mio Bey: Slot 1</option></select>
    <button class="primary-button" id="bc-live-send-invite" style="width:100%;padding:10px;">INVIA INVITO</button>
    <div id="bc-live-invites" style="margin-top:9px;font-size:11px;">Gli inviti ricevuti e inviati appariranno qui.</div>
@@ -5076,11 +5076,19 @@ const RAIL_NODES = [];
 
  if (gameOver) {
  if(bcOnlineBattle){
-  if(bcOnlineBattle.role==='host'){
+  const onlineMatch=bcOnlineBattle;
+  if(onlineMatch.role==='host'&&onlineMatch.roomRef){
    publishOnlineSnapshot(true);
-   if(bcOnlineBattle.roomRef)bcOnlineBattle.roomRef.child('phase').set('finished').catch(e=>console.warn('Beycrafter online finish',e));
+   let winnerSide='draw';
+   if(pBey1.pocketed&&!pBey2.pocketed)winnerSide='guest';
+   else if(pBey2.pocketed&&!pBey1.pocketed)winnerSide='host';
+   else if(pBey1.stamina<=0&&pBey2.stamina>0)winnerSide='guest';
+   else if(pBey2.stamina<=0&&pBey1.stamina>0)winnerSide='host';
+   else if(winnerName!=='PAREGGIO!')winnerSide=winnerName===pBey1.data.name?'host':'guest';
+   const onlineResult={winnerUid:winnerSide==='host'?onlineMatch.hostUid:(winnerSide==='guest'?onlineMatch.guestUid:null),winnerName:winnerSide==='host'?onlineMatch.hostName:(winnerSide==='guest'?onlineMatch.guestName:'Pareggio'),winnerBeyName:winnerName,winReason:winReason,hostUid:onlineMatch.hostUid,guestUid:onlineMatch.guestUid};
+   onlineMatch.roomRef.update({phase:'finished',result:onlineResult,finishedAt:firebase.database.ServerValue.TIMESTAMP}).catch(e=>console.warn('Beycrafter online finish',e));
   }
-  if(bcOnlineBattle.listener&&bcOnlineBattle.roomRef)bcOnlineBattle.roomRef.child('live').off('value',bcOnlineBattle.listener);
+  if(onlineMatch.listener&&onlineMatch.roomRef)onlineMatch.roomRef.child('live').off('value',onlineMatch.listener);
   bcOnlineBattle=null;
  }
  state.battle.battling = false;
@@ -5154,7 +5162,7 @@ const RAIL_NODES = [];
    state.battle.bey1=makeBey(roomData.hostCombo);
    state.battle.bey2=makeBey(roomData.guestCombo);
    state.battle.mode='classic';state.battle.rewardSimulation=false;
-   bcOnlineBattle={roomId:roomData.inviteId,role:role,roomRef:roomRef,lastPublishAt:0,latestSnapshot:null,listener:null};
+   bcOnlineBattle={roomId:roomData.inviteId,role:role,roomRef:roomRef,hostUid:roomData.hostUid,guestUid:roomData.guestUid,hostName:roomData.hostName||'Blader',guestName:roomData.guestName||'Blader',lastPublishAt:0,latestSnapshot:null,listener:null};
    if(typeof switchTab==='function')switchTab('battle');
    drawArenaBackgroundOnly();
    startBattle();
@@ -7732,7 +7740,20 @@ send.disabled=true;boot();
   const box=$('bc-live-invites');if(!box)return;
   const incoming=a.docs.map(d=>({id:d.id,...d.data(),incoming:true})),outgoing=b.docs.map(d=>({id:d.id,...d.data(),incoming:false}));
   const all=[...incoming,...outgoing].sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
-  box.innerHTML=all.length?all.map(x=>'<div class="bey-card" style="margin:6px 0;"><strong>'+ (x.incoming?'Da: ':'A: ')+esc(x.incoming?x.fromName:x.toName)+'</strong><div style="font-size:10px;color:var(--text-secondary);margin:4px 0;">Stato: '+esc(x.status||'pending')+'</div>'+(x.incoming&&x.status==='pending'?'<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',true)">ACCETTA INVITO</button><button class="chip" style="width:100%;margin-top:5px;" onclick="bcLiveRespondInvite(\''+esc(x.id)+'\',false)">RIFIUTA</button>':'')+(x.status==='accepted'?'<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveSetReady(\''+esc(x.id)+'\')">SONO PRONTO</button>':'')+'</div>').join(''):'Nessun invito al momento.';
+  const active=all.filter(x=>x.status!=='completed'&&x.status!=='declined'),archived=all.filter(x=>x.status==='completed');
+  const card=x=>{
+   const other=x.incoming?(x.fromName||'Blader'):(x.toName||'Blader');let actions='';
+   if(x.incoming&&x.status==='pending')actions='<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveRespondInvite(&#39;'+esc(x.id)+'&#39;,true)">ACCETTA INVITO</button><button class="chip" style="width:100%;margin-top:5px;" onclick="bcLiveRespondInvite(&#39;'+esc(x.id)+'&#39;,false)">RIFIUTA</button>';
+   if(x.status==='accepted')actions='<button class="primary-button" style="width:100%;padding:8px;" onclick="bcLiveSetReady(&#39;'+esc(x.id)+'&#39;)">SONO PRONTO</button>';
+   if(x.status==='completed'&&x.result){
+    const delta=x.fromUid===auth()?.currentUser?.uid?Number(x.result.fromDelta||0):Number(x.result.toDelta||0);
+    actions='<div class="bc-result-panel"><div class="bc-result-score">🏆 '+esc(x.result.winnerName||'Pareggio')+'</div><div class="bc-result-note">'+esc(x.result.winReason||'Battaglia conclusa')+'</div><div class="bc-result-note" style="margin-top:5px;font-weight:900;color:'+(delta>=0?'var(--type-defense)':'var(--accent)')+'">'+(delta>0?'+':'')+delta+' ELO · SFIDA ARCHIVIATA</div></div>';
+   }
+   if(x.status==='declined')actions='<div class="bc-result-note">Invito rifiutato.</div>';
+   return '<div class="bey-card" style="margin:6px 0;"><strong>'+(x.incoming?'Da: ':'A: ')+esc(other)+'</strong><div style="font-size:10px;color:var(--text-secondary);margin:4px 0;">Stato: '+esc(x.status==='completed'?'Completata · Archiviata':x.status||'pending')+'</div>'+actions+'</div>';
+  };
+  box.innerHTML=(active.length?active.map(card).join(''):'<div class="bc-community-empty">Nessun invito attivo.</div>')+(archived.length?'<div class="section-label" style="margin-top:12px;">STORICO SFIDE</div>'+archived.map(card).join(''):'');
+  if(window.bcSyncLiveInviteElo)archived.forEach(x=>window.bcSyncLiveInviteElo(x.id));
  }
  let bcOnlineRoomUnsub=null;
  let bcOnlineRoomStarted='';
@@ -7742,6 +7763,10 @@ send.disabled=true;boot();
   const room=rtdb.ref('onlineMatches/'+id);
   const handler=snap=>{
    const data=snap.val()||{};
+   if(data.phase==='finished'&&data.result&&typeof window.bcFinalizeLiveMatch==='function'){
+    window.bcFinalizeLiveMatch(id,data).catch(e=>{console.warn('Finalizzazione sfida live:',e);set('bc-live-invites','Risultato rilevato, ma aggiornamento ELO non riuscito: '+(e.code||e.message));});
+    return;
+   }
    if((data.phase==='ready'||data.phase==='battle')&&bcOnlineRoomStarted!==id&&typeof window.bcStartOnlineBattle==='function'){
     const role=u.uid===data.hostUid?'host':(u.uid===data.guestUid?'guest':'');
     if(!role)return;
@@ -7776,23 +7801,32 @@ send.disabled=true;boot();
  };
  function watchInvites(){
   stopInvites();const u=auth()?.currentUser,fire=db();if(!u||!fire){set('bc-live-invites','Accedi con Google per usare gli inviti.');return;}
-  inviteUnsubA=fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).onSnapshot(a=>{const bCache=window.__bcLiveOutbox||{docs:[]};renderInvites(a,bCache);},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
-  inviteUnsubB=fire.collection('battleInvites').where('fromUid','==',u.uid).limit(30).onSnapshot(b=>{window.__bcLiveOutbox=b;fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).get().then(a=>renderInvites(a,b)).catch(()=>{});},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
+  const syncFinishedRooms=async(a,b)=>{
+   const rtdb=window.bcFirebaseRtdb;if(!rtdb||!window.bcFinalizeLiveMatch)return;
+   for(const d of [...(a?.docs||[]),...(b?.docs||[])]){
+    if(d.data().status!=='accepted')continue;
+    try{const roomSnap=await rtdb.ref('onlineMatches/'+d.id).once('value'),roomData=roomSnap.val()||{};
+     if(roomData.phase==='finished'&&roomData.result)await window.bcFinalizeLiveMatch(d.id,roomData);
+    }catch(e){console.warn('Recupero risultato live:',e);}
+   }
+  };
+  inviteUnsubA=fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).onSnapshot(a=>{const bCache=window.__bcLiveOutbox||{docs:[]};renderInvites(a,bCache);syncFinishedRooms(a,bCache);},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
+  inviteUnsubB=fire.collection('battleInvites').where('fromUid','==',u.uid).limit(30).onSnapshot(b=>{window.__bcLiveOutbox=b;fire.collection('battleInvites').where('toUid','==',u.uid).limit(30).get().then(a=>{renderInvites(a,b);syncFinishedRooms(a,b);}).catch(()=>{});},e=>set('bc-live-invites','Inviti non disponibili: '+(e.code||e.message)));
  }
  async function sendInvite(){
-  const u=auth()?.currentUser,fire=db(),input=$('bc-live-blader-id'),id=(input?.value||'').trim();
+  const u=auth()?.currentUser,fire=db(),select=$('bc-live-friend-select'),toUid=(select?.value||'').trim();
   if(!u||!fire){set('bc-live-invites','Accedi con Google.');return;}
-  if(!id){set('bc-live-invites','Inserisci il Blader ID.');return;}
+  if(!toUid){set('bc-live-invites','Seleziona un amico dalla lista.');return;}
   try{
-   const profile=await fire.collection('communityProfiles').where('bladerId','==',id).limit(1).get();
-   if(profile.empty)throw new Error('Blader ID non trovato o profilo non pubblicato.');
-   const target=profile.docs[0].data(),toUid=target.uid||profile.docs[0].id;
    if(toUid===u.uid)throw new Error('Non puoi invitare te stesso.');
    const friend=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();
-   if(!friend.exists)throw new Error('Puoi invitare solo un amico già aggiunto.');
+   if(!friend.exists)throw new Error('Questo utente non è più nella tua lista amici.');
+   const profile=await fire.collection('communityProfiles').doc(toUid).get();
+   const target=profile.exists?profile.data():{};
+   const targetName=String(target.publicName||friend.data().name||'Blader').slice(0,32);
    const chosen=window.bcGetSelectedLiveBey?.();if(!chosen?.blade||!chosen?.ratchet||!chosen?.bit)throw new Error('Scegli prima un Bey completo dal menu qui sopra.');
-   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),toName:String(target.publicName||'Blader').slice(0,32),hostCombo:chosen,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-   input.value='';set('bc-live-invites','Invito inviato a '+(target.publicName||'Blader')+'.');
+   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName:String(state.bladerName||localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32),toName:targetName,hostCombo:chosen,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   set('bc-live-invites','Invito inviato a '+targetName+'.');
   }catch(e){set('bc-live-invites','Invio non riuscito: '+(e.code||e.message));}
  }
  window.bcLiveRespondInvite=async function(id,accept){
@@ -7821,6 +7855,16 @@ send.disabled=true;boot();
   const idx=Number($('bc-live-own-bey')?.value||0),deck=typeof currentDeck==='function'?currentDeck():[];
   const c=deck[idx];return c?{blade:c.blade,ratchet:c.ratchet,bit:c.bit,name:c.name}:((typeof window.bcGetCurrentCombo==='function')?window.bcGetCurrentCombo():{});
  };
+ async function refreshLiveFriendPicker(){
+  const select=$('bc-live-friend-select');if(!select)return;
+  const u=auth()?.currentUser,fire=db();
+  if(!u||!fire){select.innerHTML='<option value="">Accedi per vedere gli amici</option>';return;}
+  select.innerHTML='<option value="">Caricamento amici…</option>';
+  try{
+   const snap=await fire.collection('users').doc(u.uid).collection('friends').limit(50).get();
+   select.innerHTML=snap.empty?'<option value="">Non hai ancora amici aggiunti</option>':'<option value="">Scegli un amico…</option>'+snap.docs.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.data().name||'Blader')+'</option>').join('');
+  }catch(e){select.innerHTML='<option value="">Errore caricamento amici</option>';set('bc-live-invites','Lista amici non disponibile: '+(e.code||e.message));}
+ }
  function refreshLiveBeyPicker(){
   const select=$('bc-live-own-bey');if(!select)return;
   const deck=typeof currentDeck==='function'?currentDeck():[];
@@ -7830,15 +7874,15 @@ send.disabled=true;boot();
  }
  function init(){
   const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}
-  refreshLiveBeyPicker();
+  refreshLiveBeyPicker();refreshLiveFriendPicker();
   $('bc-live-clan-select')?.addEventListener('change',e=>openChat(e.target.value));
   $('bc-live-clan-select')?.addEventListener('focus',()=>loadClanChoices());
   window.bcReloadClanChat=loadClanChoices;
   $('bc-live-chat-send')?.addEventListener('click',sendMessage);
   $('bc-live-chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
   $('bc-live-send-invite')?.addEventListener('click',sendInvite);
-  a.onAuthStateChanged(u=>{stopChat();stopInvites();if(u){refreshLiveBeyPicker();loadClanChoices();watchInvites();}else{loadClanChoices();}});
-  $('bc-social-live-panel')?.addEventListener('toggle',e=>{if(e.target.open){refreshLiveBeyPicker();loadClanChoices();watchInvites();}});
+  a.onAuthStateChanged(u=>{stopChat();stopInvites();if(u){refreshLiveBeyPicker();refreshLiveFriendPicker();loadClanChoices();watchInvites();}else{refreshLiveFriendPicker();loadClanChoices();}});
+  $('bc-social-live-panel')?.addEventListener('toggle',e=>{if(e.target.open){refreshLiveBeyPicker();refreshLiveFriendPicker();loadClanChoices();watchInvites();}});
   window.addEventListener('beforeunload',()=>{stopChat();stopInvites();});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -7915,6 +7959,53 @@ async function applyMyElo(id){
  });
  if(change)showRankUp(change);
 }
+async function applyLiveElo(id){
+ const u=auth()?.currentUser,f=db();if(!u||!f)return null;
+ const ref=f.collection('battleInvites').doc(id);
+ const change=await f.runTransaction(async tx=>{
+  const cs=await tx.get(ref);if(!cs.exists)throw new Error('Sfida live non trovata.');
+  const c=cs.data(),res=c.result||{};
+  if(c.status!=='completed'||!res.confirmedBy)throw new Error('Il risultato live non è ancora archiviato.');
+  if(u.uid!==c.fromUid&&u.uid!==c.toUid)throw new Error('Non partecipi a questa sfida.');
+  const markerRef=ref.collection('ratingApplications').doc(u.uid),markerSnap=await tx.get(markerRef);
+  if(markerSnap.exists)return null;
+  const myRef=f.collection('rankedProfiles').doc(u.uid),mySnap=await tx.get(myRef),myData=mySnap.exists?mySnap.data():{};
+  const fromElo=Number(res.fromElo)||1000,toElo=Number(res.toElo)||1000;
+  const before=u.uid===c.fromUid?fromElo:toElo;
+  const delta=Number(u.uid===c.fromUid?res.fromDelta:res.toDelta)||0;
+  const newElo=Math.max(0,before+delta),beforeRank=rankFor(before),rank=rankFor(newElo);
+  tx.set(myRef,{uid:u.uid,publicName:String(myData.publicName||myData.bladerName||'Blader').slice(0,32),elo:newElo,rank:rank.name,rankDivision:rank.division,rankUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  tx.set(markerRef,{uid:u.uid,delta,appliedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  const order=['Beginner','Blader','Pro','Amateur','Master'],divisionOrder={III:0,II:1,I:2};
+  const promoted=order.indexOf(rank.name)>order.indexOf(beforeRank.name)||(rank.name===beforeRank.name&&divisionOrder[rank.division]>divisionOrder[beforeRank.division]);
+  return promoted?{before:beforeRank,after:rank,delta}:null;
+ });
+ if(change)showRankUp(change);
+ return change;
+}
+window.bcFinalizeLiveMatch=async function(id,roomData){
+ const u=auth()?.currentUser,f=db();if(!u||!f||!roomData?.result)return;
+ const result=roomData.result,ref=f.collection('battleInvites').doc(id);
+ await f.runTransaction(async tx=>{
+  const snap=await tx.get(ref);if(!snap.exists)throw new Error('Invito della sfida non trovato.');
+  const c=snap.data();
+  if(![c.fromUid,c.toUid].includes(u.uid))throw new Error('Non partecipi a questa sfida.');
+  if(c.status==='completed'&&c.result?.confirmedBy)return;
+  if(c.status!=='accepted')throw new Error('La sfida non risulta accettata.');
+  if(c.fromUid!==roomData.hostUid||c.toUid!==roomData.guestUid)throw new Error('I partecipanti della stanza non corrispondono all’invito.');
+  if(result.winnerUid&&![c.fromUid,c.toUid].includes(result.winnerUid))throw new Error('Vincitore non valido.');
+  const fromRef=f.collection('rankedProfiles').doc(c.fromUid),toRef=f.collection('rankedProfiles').doc(c.toUid);
+  const [fromSnap,toSnap]=await Promise.all([tx.get(fromRef),tx.get(toRef)]);
+  const fromElo=Number(fromSnap.exists?fromSnap.data().elo:1000)||1000,toElo=Number(toSnap.exists?toSnap.data().elo:1000)||1000;
+  const fromScore=!result.winnerUid?0.5:(result.winnerUid===c.fromUid?1:0);
+  const expectedFrom=1/(1+Math.pow(10,(toElo-fromElo)/400));
+  const fromDelta=Math.round(32*(fromScore-expectedFrom)),toDelta=Math.round(32*((1-fromScore)-(1-expectedFrom)));
+  tx.update(ref,{status:'completed',completedAt:firebase.firestore.FieldValue.serverTimestamp(),result:{winnerUid:result.winnerUid||null,winnerName:String(result.winnerName||'Pareggio').slice(0,32),winnerBeyName:String(result.winnerBeyName||'').slice(0,80),winReason:String(result.winReason||'Battaglia conclusa').slice(0,120),fromElo,toElo,fromDelta,toDelta,reportedBy:roomData.hostUid,confirmedBy:'system',confirmedAt:firebase.firestore.FieldValue.serverTimestamp()}});
+ });
+ await applyLiveElo(id);
+ await refreshProfileRank();
+};
+window.bcSyncLiveInviteElo=async function(id){try{await applyLiveElo(id);await refreshProfileRank();}catch(e){console.warn('ELO sfida live:',e);}};
 window.bcSubmitFriendChallengeResult=async function(id){
  const u=auth()?.currentUser,f=db();if(!u||!f)return;
  try{
