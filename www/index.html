@@ -7986,11 +7986,13 @@ async function applyLiveElo(id){
 window.bcFinalizeLiveMatch=async function(id,roomData){
  const u=auth()?.currentUser,f=db();if(!u||!f||!roomData?.result)return;
  const result=roomData.result,ref=f.collection('battleInvites').doc(id);
- await f.runTransaction(async tx=>{
+ const finalized=await f.runTransaction(async tx=>{
   const snap=await tx.get(ref);if(!snap.exists)throw new Error('Invito della sfida non trovato.');
   const c=snap.data();
   if(![c.fromUid,c.toUid].includes(u.uid))throw new Error('Non partecipi a questa sfida.');
-  if(c.status==='completed'&&c.result?.confirmedBy)return;
+  if(c.status==='completed'&&c.result?.confirmedBy)return true;
+  // Solo chi ha creato l'invito (host della simulazione) registra il risultato definitivo.
+  if(c.fromUid!==u.uid)return false;
   if(c.status!=='accepted')throw new Error('La sfida non risulta accettata.');
   if(c.fromUid!==roomData.hostUid||c.toUid!==roomData.guestUid)throw new Error('I partecipanti della stanza non corrispondono all’invito.');
   if(result.winnerUid&&![c.fromUid,c.toUid].includes(result.winnerUid))throw new Error('Vincitore non valido.');
@@ -8001,9 +8003,9 @@ window.bcFinalizeLiveMatch=async function(id,roomData){
   const expectedFrom=1/(1+Math.pow(10,(toElo-fromElo)/400));
   const fromDelta=Math.round(32*(fromScore-expectedFrom)),toDelta=Math.round(32*((1-fromScore)-(1-expectedFrom)));
   tx.update(ref,{status:'completed',completedAt:firebase.firestore.FieldValue.serverTimestamp(),result:{winnerUid:result.winnerUid||null,winnerName:String(result.winnerName||'Pareggio').slice(0,32),winnerBeyName:String(result.winnerBeyName||'').slice(0,80),winReason:String(result.winReason||'Battaglia conclusa').slice(0,120),fromElo,toElo,fromDelta,toDelta,reportedBy:roomData.hostUid,confirmedBy:'system',confirmedAt:firebase.firestore.FieldValue.serverTimestamp()}});
+  return true;
  });
- await applyLiveElo(id);
- await refreshProfileRank();
+ if(finalized){await applyLiveElo(id);await refreshProfileRank();}
 };
 window.bcSyncLiveInviteElo=async function(id){try{await applyLiveElo(id);await refreshProfileRank();}catch(e){console.warn('ELO sfida live:',e);}};
 window.bcSubmitFriendChallengeResult=async function(id){
