@@ -8074,5 +8074,17 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 .bc-mini-bey-orbit{animation:bc-orbit 2.8s linear infinite!important}
 .bc-mini-bey{left:50%!important;top:0!important;margin:0 0 0 -22px!important;animation:bc-spin 1s linear infinite!important}
 </style>
+
+<script id="bc-xmas-hat-and-hub-trails-fix">
+(function(){
+ const colors={xmas_trail_candy:'#ff4b78',xmas_trail_snow:'#b8eeff',xmas_trail_gift:'#ffb34e'};
+ function syncHat(){const av=document.getElementById('profile-avatar');if(!av)return;let hat=av.querySelector('.bc-xmas-hat-overlay');const equipped=(()=>{try{return JSON.parse(localStorage.getItem('beycrafter_hub_equipped')||'{}')}catch(e){return {}}})();
+ if(equipped.xmas_avatar_santa){if(!hat){hat=document.createElement('span');hat.className='bc-xmas-hat-overlay';hat.textContent='🎅';av.appendChild(hat);}hat.style.display='block';}else if(hat)hat.style.display='none';}
+ const css=document.createElement('style');css.textContent='#profile-avatar{position:relative!important;overflow:visible!important}.bc-xmas-hat-overlay{position:absolute!important;display:block!important;top:-22px!important;right:-5px!important;font-size:38px!important;line-height:1!important;z-index:5!important;filter:drop-shadow(0 3px 4px #0008);transform:rotate(18deg);pointer-events:none}';document.head.appendChild(css);
+ const rp=window.renderProfile;if(typeof rp==='function'&&!rp.__xmasHat){window.renderProfile=function(){rp.apply(this,arguments);syncHat();};window.renderProfile.__xmasHat=true;}document.addEventListener('DOMContentLoaded',syncHat);setTimeout(syncHat,800);
+ // Scie acquistate nello shop: disegna una traccia persistente dietro il Bey durante il combattimento.
+ const draw=window.drawBeyTrail;if(typeof draw==='function'&&!draw.__xmasHubTrail){const wrapped=function(bey){let eq={};try{eq=JSON.parse(localStorage.getItem('beycrafter_hub_equipped')||'{}')}catch(e){}const id=Object.keys(eq).find(k=>eq[k]&&colors[k]);if(!id){draw.apply(this,arguments);return;}const color=colors[id],trail=bey._bcXmasTrail||(bey._bcXmasTrail=[]);trail.push({x:bey.x,y:bey.y});if(trail.length>30)trail.shift();const cv=document.getElementById('arena-canvas');if(!cv){draw.apply(this,arguments);return;}const ctx=cv.getContext('2d');ctx.save();ctx.lineCap='round';ctx.lineJoin='round';for(let i=1;i<trail.length;i++){if(Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y)>60)continue;const a=i/trail.length;ctx.globalAlpha=a*.85;ctx.shadowBlur=6+a*10;ctx.shadowColor=color;ctx.strokeStyle=color;ctx.lineWidth=2+a*6;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();ctx.globalAlpha=a*.45;ctx.shadowBlur=2;ctx.strokeStyle='#fff';ctx.lineWidth=1+a;ctx.stroke();}ctx.restore();};wrapped.__xmasHubTrail=true;window.drawBeyTrail=wrapped;}
+})();
+</script>
 </body>
 </html>
