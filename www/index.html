@@ -5717,7 +5717,15 @@ const RAIL_NODES = [];
     {id:'trail_ice',name:'Scia Glaciale',icon:'❄️',price:240,desc:'Effetto cosmetico per il profilo'},
     {id:'avatar_gold',name:'Avatar Dorato',icon:'👑',price:360,desc:'Decorazione esclusiva del blader'},
     {id:'arena_neon',name:'Tema Arena Neon',icon:'🌌',price:500,desc:'Tema speciale da collezione'},
-    {id:'title_champion',name:'Titolo: Campione',icon:'🏆',price:600,desc:'Titolo da mostrare nel profilo'}
+    {id:'title_champion',name:'Titolo: Campione',icon:'🏆',price:600,desc:'Titolo da mostrare nel profilo'},
+    {id:'xmas_trail_candy',name:'Scia Bastoncino di Zucchero',icon:'🍭',price:280,desc:'Scia festiva rossa e bianca'},
+    {id:'xmas_trail_snow',name:'Scia Blizzard',icon:'❄️',price:320,desc:'Una scia di cristalli di neve'},
+    {id:'xmas_avatar_santa',name:'Avatar Cappello di Natale',icon:'🎅',price:450,desc:'Un accessorio festivo per il Blader'},
+    {id:'xmas_arena_northern',name:'Arena Aurora Boreale',icon:'🌌',price:650,desc:'Tema invernale con aurora'},
+    {id:'xmas_title_snow',name:'Titolo: Snowstorm Blader',icon:'☃️',price:700,desc:'Titolo natalizio da sfoggiare'},
+    {id:'xmas_frame_ice',name:'Cornice Cristallo',icon:'🧊',price:800,desc:'Cornice profilo cristallina'},
+    {id:'xmas_title_star',name:'Titolo: Stella d’Inverno',icon:'⭐',price:900,desc:'Un titolo raro della stagione'},
+    {id:'xmas_trail_gift',name:'Scia Regali',icon:'🎁',price:950,desc:'Scia scintillante con colori festivi'}
   ];
   function hubRead(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}}
   function hubWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}}
@@ -5815,13 +5823,13 @@ const RAIL_NODES = [];
   function claimDailyMission(id){const d=dailyMissionState();if(!d.ids.includes(id)||d.claimed.includes(id))return;const m=DAILY_MISSION_POOL.find(x=>x.id===id),st=missionStats();if(!m||Number(st[m.key]||0)-Number(d.baseline[m.key]||0)<m.target)return;d.claimed.push(id);hubWrite('beycrafter_daily_mission_state',d);hubAddCoins(15);renderHub();}
 
   // --- BEYPASS: 100 soglie, ricompense e XP ---
-  function beyPassThreshold(level){return level<=30?1000:level<=90?1250:2500;}
+  function beyPassThreshold(level){return level<=30?500:level<=90?625:1250;}
   function beyPassTotalFor(level){let n=0;for(let i=1;i<=level;i++)n+=beyPassThreshold(i);return n;}
   function beyPassReward(level){if(level%20===0){const colors={20:'#f59e0b',40:'#22d3ee',60:'#a78bfa',80:'#fb7185',100:'#facc15'};return {type:'frame',name:'Cornice '+({20:'Bronzo',40:'Cromata',60:'Ametista',80:'Rubino',100:'Leggendaria'}[level]),value:colors[level],icon:'🖼️'};}if(level%10===0){const titles={10:'Blader d’Acciaio',30:'Maestro degli Scontri',50:'Signore delle Scie',70:'Leggenda dell’Arena',90:'Eroe Beycrafter'};return {type:'title',name:titles[level]||('Campione BeyPass '+level),value:titles[level]||('Campione BeyPass '+level),icon:'🏅'};}return {type:'coins',name:(20+level*5)+' monete',value:20+level*5,icon:'🪙'};}
   function passXP(){return Math.max(0,Number(localStorage.getItem('beycrafter_pass_xp')||0));}
   function addPassXP(amount){const n=Math.max(0,Math.floor(Number(amount)||0));localStorage.setItem('beycrafter_pass_xp',String(passXP()+n));missionStatAdd('xp_earned',n);}
   function renderBeyPass(){const el=document.getElementById('hub-beypass');if(!el)return;const xp=passXP(),claimed=hubRead('beycrafter_pass_claimed',[]),current=Array.from({length:100},(_,i)=>i+1).filter(l=>xp>=beyPassTotalFor(l));const reached=current.length,next=Math.min(100,reached+1),base=reached>=100?beyPassTotalFor(100):beyPassTotalFor(reached),need=reached>=100?0:beyPassTotalFor(next)-xp;let rows='';for(let level=1;level<=100;level++){const reward=beyPassReward(level),unlocked=xp>=beyPassTotalFor(level),got=claimed.includes(level);rows+=`<div class="collection-item" style="opacity:${unlocked?1:.55};"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div style="font-size:20px;min-width:26px;">${reward.icon}</div><div style="flex:1;"><div class="collection-item-title">Soglia ${level} · ${reward.name}</div><div class="collection-item-sub">${beyPassTotalFor(level)} XP totali</div></div></div><button class="chip" ${!unlocked||got?'disabled':''} onclick="claimBeyPassReward(${level})">${got?'Riscattata':unlocked?'Riscuoti':'🔒'}</button></div>`;}
-    el.innerHTML=`<div class="bey-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:900;"><span>PROGRESSO BEYPASS</span><span>${xp.toLocaleString('it-IT')} XP · ${reached}/100</span></div><div class="stat-track" style="height:9px;margin:9px 0;"><div class="stat-fill" style="width:${Math.min(100,xp/130000*100)}%;background:var(--accent-gradient);"></div></div><div style="font-size:10px;color:var(--text-secondary);">${reached>=100?'BeyPass completato!':need.toLocaleString('it-IT')+' XP alla prossima soglia'}</div></div><div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Ricompense riscattabili al raggiungimento della soglia. Le cornici e i titoli riscattati vengono applicati automaticamente al profilo.</div><div>${rows}</div>`;
+    el.innerHTML=`<div class="bey-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:900;"><span>PROGRESSO BEYPASS</span><span>${xp.toLocaleString('it-IT')} XP · ${reached}/100</span></div><div class="stat-track" style="height:9px;margin:9px 0;"><div class="stat-fill" style="width:${Math.min(100,xp/90000*100)}%;background:var(--accent-gradient);"></div></div><div style="font-size:10px;color:var(--text-secondary);">${reached>=100?'BeyPass completato!':need.toLocaleString('it-IT')+' XP alla prossima soglia'}</div></div><div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Ricompense riscattabili al raggiungimento della soglia. Le cornici e i titoli riscattati vengono applicati automaticamente al profilo.</div><div>${rows}</div>`;
   }
   function claimBeyPassReward(level){const xp=passXP(),claimed=hubRead('beycrafter_pass_claimed',[]);if(level<1||level>100||xp<beyPassTotalFor(level)||claimed.includes(level))return;const reward=beyPassReward(level);claimed.push(level);hubWrite('beycrafter_pass_claimed',claimed);if(reward.type==='coins')hubAddCoins(reward.value);else if(reward.type==='title')localStorage.setItem('beycrafter_pass_active_title',reward.value);else if(reward.type==='frame')localStorage.setItem('beycrafter_pass_active_frame',reward.value);renderHub();if(typeof renderProfile==='function')renderProfile();}
 
@@ -5990,26 +5998,26 @@ const RAIL_NODES = [];
 <script id="beypass-plus-and-shop-updates">
 (function(){
   const EXTRA_COSMETICS = [
-    {name:'Aura Plasma',icon:'⚡',color:'#a855f7'},
-    {name:'Cornice Turchese',icon:'🩵',color:'#22d3ee'},
-    {name:'Scia Cremisi',icon:'🩸',color:'#ef4444'},
-    {name:'Aura Smeraldo',icon:'💚',color:'#10b981'},
-    {name:'Cornice Solare',icon:'☀️',color:'#f59e0b'},
-    {name:'Scia Galattica',icon:'🌌',color:'#6366f1'},
-    {name:'Aura Magmatica',icon:'🌋',color:'#f97316'},
-    {name:'Cornice Prisma',icon:'💠',color:'#06b6d4'},
-    {name:'Scia Spettrale',icon:'👻',color:'#c084fc'},
-    {name:'Cornice Imperiale',icon:'👑',color:'#eab308'},
-    {name:'Aura Cyber',icon:'🤖',color:'#14b8a6'},
-    {name:'Scia Lunare',icon:'🌙',color:'#94a3b8'},
-    {name:'Cornice Rubino',icon:'♦️',color:'#dc2626'},
-    {name:'Aura Celestiale',icon:'✨',color:'#818cf8'},
-    {name:'Scia Tossica',icon:'☣️',color:'#84cc16'},
-    {name:'Cornice Zaffiro',icon:'💎',color:'#2563eb'},
-    {name:'Aura Elettrica',icon:'⚡',color:'#eab308'},
-    {name:'Scia Ombra',icon:'🌑',color:'#64748b'},
-    {name:'Cornice Aurora',icon:'🌈',color:'#ec4899'},
-    {name:'Aura Draconica',icon:'🐉',color:'#b91c1c'}
+    {name:'Aura Fiocco di Neve',icon:'❄️',color:'#8be9ff'},
+    {name:'Cornice Ghiaccio',icon:'🧊',color:'#b8f3ff'},
+    {name:'Scia Candy Cane',icon:'🍭',color:'#ff557a'},
+    {name:'Aura Abete',icon:'🎄',color:'#19c37d'},
+    {name:'Cornice Stella Polare',icon:'⭐',color:'#ffe58a'},
+    {name:'Scia Aurora',icon:'🌌',color:'#7b82ff'},
+    {name:'Aura Brina',icon:'✨',color:'#a7e8ff'},
+    {name:'Cornice Pacco Regalo',icon:'🎁',color:'#ff4d6d'},
+    {name:'Scia Campanellini',icon:'🔔',color:'#ffd166'},
+    {name:'Cornice Fiocco',icon:'🎀',color:'#ff8ac5'},
+    {name:'Aura Pupazzo',icon:'☃️',color:'#d9f7ff'},
+    {name:'Scia Stelle',icon:'🌟',color:'#f5d76e'},
+    {name:'Cornice Holly',icon:'🍃',color:'#3bd27d'},
+    {name:'Aura Rudolph',icon:'🦌',color:'#ff6b6b'},
+    {name:'Scia Magica',icon:'🪄',color:'#c4a1ff'},
+    {name:'Cornice Winter',icon:'❄️',color:'#6bdcff'},
+    {name:'Aura Cioccolata',icon:'🍫',color:'#c58b65'},
+    {name:'Scia Elf',icon:'🧝',color:'#4ee0a1'},
+    {name:'Cornice Lanterna',icon:'🕯️',color:'#ffcb70'},
+    {name:'Aura Polar Express',icon:'🚂',color:'#87bfff'}
   ];
   function plusOwned(){return localStorage.getItem('beycrafter_pass_plus')==='true';}
   function safeRead(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
@@ -6478,7 +6486,12 @@ const RAIL_NODES = [];
   function parseStored(value,fallback){try{return JSON.parse(value??'')}catch(e){return fallback;}}
  function mergeCloudData(cloud,local){
   const merged={...(local||{}),...(cloud||{})};
+  const seasonKey='mini_beypass_natalizio_2026';
+  if(local?.beycrafter_pass_season===seasonKey && cloud?.beycrafter_pass_season!==seasonKey){
+   ['beycrafter_pass_season','beycrafter_pass_xp','beycrafter_pass_claimed','beycrafter_pass_plus','beycrafter_pass_extra_cosmetics','beycrafter_pass_extra_equipped','beycrafter_pass_active_title','beycrafter_pass_active_frame','beycrafter_pass_active_frame_rewards','beycrafter_pass_unlocked_titles'].forEach(k=>{if(local[k]!==undefined)merged[k]=local[k];});
+  }
   ['beycrafter_achievements','beycrafter_pass_claimed'].forEach(k=>{
+   if(k==='beycrafter_pass_claimed'&&local?.beycrafter_pass_season==='mini_beypass_natalizio_2026'&&cloud?.beycrafter_pass_season!=='mini_beypass_natalizio_2026')return;
    const a=parseStored(local?.[k],[]),b=parseStored(cloud?.[k],[]);
    if(Array.isArray(a)||Array.isArray(b))merged[k]=JSON.stringify([...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]);
   });
@@ -7967,5 +7980,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script id="beycrafter-christmas-mini-pass-season">
+(function(){
+ const SEASON='mini_beypass_natalizio_2026';
+ if(localStorage.getItem('beycrafter_pass_season')===SEASON)return;
+ localStorage.setItem('beycrafter_pass_season',SEASON);
+ localStorage.setItem('beycrafter_pass_xp','0');
+ localStorage.setItem('beycrafter_pass_claimed','[]');
+ localStorage.setItem('beycrafter_pass_plus','false');
+ localStorage.setItem('beycrafter_pass_extra_cosmetics','[]');
+ localStorage.removeItem('beycrafter_pass_extra_equipped');
+ localStorage.removeItem('beycrafter_pass_active_title');
+ localStorage.removeItem('beycrafter_pass_active_frame');
+ localStorage.removeItem('beycrafter_pass_active_frame_rewards');
+ localStorage.removeItem('beycrafter_pass_unlocked_titles');
+ // Keep hub inventory and all purchased/owned items intact.
+ const seasonShopItems=['xmas_trail_candy','xmas_trail_snow','xmas_avatar_santa','xmas_arena_northern','xmas_title_snow','xmas_frame_ice','xmas_title_star','xmas_trail_gift'];
+ const owned=(()=>{try{return JSON.parse(localStorage.getItem('beycrafter_hub_inventory')||'[]')}catch(e){return []}})();
+ // no seasonal shop items are auto-granted; previously owned items are untouched.
+ window.__beycrafterPassSeason=SEASON;
+})();
+</script>
 </body>
 </html>
