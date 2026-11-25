@@ -8055,7 +8055,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   hubWrite('beycrafter_hub_equipped',eq);renderHub();if(typeof renderProfile==='function')renderProfile();syncProfile();if(typeof renderHome==='function')renderHome();
  };
  window.bcOpenShopPreview=function(id){
-  const item=HUB_SHOP_ITEMS.find(x=>x.id===id);if(!item)return;if(hubOwned().includes(id)){alert('Hai già questo oggetto!');return;}if(hubCoins()<item.price){alert('Monete insufficienti!');return;}
+  const item=HUB_SHOP_ITEMS.find(x=>x.id===id);if(!item)return;if(hubOwned().includes(id)){alert('Hai già questo oggetto!');return;}
   document.getElementById('bc-shop-preview-overlay')?.remove();const overlay=document.createElement('div');overlay.id='bc-shop-preview-overlay';
   const color=colors[id]||'#a8e8ff',avatar=localStorage.getItem('beycrafter_avatar')||'',kind=group(id);
   let visual=kind==='trail'?'<div class="bc-mini-bey-orbit" style="--preview-color:'+color+'"><div class="bc-mini-bey" style="--preview-color:'+color+'"></div></div><div style="text-align:center;color:var(--text-secondary);font-size:11px">Effetto scia: un Bey gira in orbita lasciando un effetto '+safe(item.name.replace('Scia ','').toLowerCase())+'</div>':
@@ -8070,5 +8070,9 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  document.addEventListener('DOMContentLoaded',syncProfile);setTimeout(syncProfile,700);
 })();
 </script>
+<style id="bc-shop-orbit-correction">
+.bc-mini-bey-orbit{animation:bc-orbit 2.8s linear infinite!important}
+.bc-mini-bey{left:50%!important;top:0!important;margin:0 0 0 -22px!important;animation:bc-spin 1s linear infinite!important}
+</style>
 </body>
 </html>
