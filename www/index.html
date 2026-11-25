@@ -1388,7 +1388,7 @@ html, body, *, *::before, *::after {
 
    <div class="section-label" style="margin-top:18px;">📅 MISSIONI GIORNALIERE</div>
    <div id="hub-daily-missions"></div>
-   <div class="section-label" style="margin-top:22px;">🎟️ BEYPASS · 100 SOGLIE</div>
+   <div class="section-label" style="margin-top:22px;">🎟️ 🎄 MINI BEYPASS NATALIZIO · 100 SOGLIE</div>
    <div id="hub-beypass"></div>
    <div class="section-label">NEGOZIO</div><div id="hub-shop-list"></div>
    <details id="hub-inventory-dropdown" class="hub-inventory-dropdown">
@@ -5829,7 +5829,7 @@ const RAIL_NODES = [];
   function passXP(){return Math.max(0,Number(localStorage.getItem('beycrafter_pass_xp')||0));}
   function addPassXP(amount){const n=Math.max(0,Math.floor(Number(amount)||0));localStorage.setItem('beycrafter_pass_xp',String(passXP()+n));missionStatAdd('xp_earned',n);}
   function renderBeyPass(){const el=document.getElementById('hub-beypass');if(!el)return;const xp=passXP(),claimed=hubRead('beycrafter_pass_claimed',[]),current=Array.from({length:100},(_,i)=>i+1).filter(l=>xp>=beyPassTotalFor(l));const reached=current.length,next=Math.min(100,reached+1),base=reached>=100?beyPassTotalFor(100):beyPassTotalFor(reached),need=reached>=100?0:beyPassTotalFor(next)-xp;let rows='';for(let level=1;level<=100;level++){const reward=beyPassReward(level),unlocked=xp>=beyPassTotalFor(level),got=claimed.includes(level);rows+=`<div class="collection-item" style="opacity:${unlocked?1:.55};"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div style="font-size:20px;min-width:26px;">${reward.icon}</div><div style="flex:1;"><div class="collection-item-title">Soglia ${level} · ${reward.name}</div><div class="collection-item-sub">${beyPassTotalFor(level)} XP totali</div></div></div><button class="chip" ${!unlocked||got?'disabled':''} onclick="claimBeyPassReward(${level})">${got?'Riscattata':unlocked?'Riscuoti':'🔒'}</button></div>`;}
-    el.innerHTML=`<div class="bey-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:900;"><span>PROGRESSO BEYPASS</span><span>${xp.toLocaleString('it-IT')} XP · ${reached}/100</span></div><div class="stat-track" style="height:9px;margin:9px 0;"><div class="stat-fill" style="width:${Math.min(100,xp/90000*100)}%;background:var(--accent-gradient);"></div></div><div style="font-size:10px;color:var(--text-secondary);">${reached>=100?'BeyPass completato!':need.toLocaleString('it-IT')+' XP alla prossima soglia'}</div></div><div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Ricompense riscattabili al raggiungimento della soglia. Le cornici e i titoli riscattati vengono applicati automaticamente al profilo.</div><div>${rows}</div>`;
+    el.innerHTML=`<div class="bey-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:900;"><span>PROGRESSO BEYPASS</span><span>${xp.toLocaleString('it-IT')} XP · ${reached}/100</span></div><div class="stat-track" style="height:9px;margin:9px 0;"><div class="stat-fill" style="width:${Math.min(100,xp/65000*100)}%;background:var(--accent-gradient);"></div></div><div style="font-size:10px;color:var(--text-secondary);">${reached>=100?'BeyPass completato!':need.toLocaleString('it-IT')+' XP alla prossima soglia'}</div></div><div style="font-size:10px;color:var(--text-secondary);margin-bottom:8px;">Ricompense riscattabili al raggiungimento della soglia. Le cornici e i titoli riscattati vengono applicati automaticamente al profilo.</div><div>${rows}</div>`;
   }
   function claimBeyPassReward(level){const xp=passXP(),claimed=hubRead('beycrafter_pass_claimed',[]);if(level<1||level>100||xp<beyPassTotalFor(level)||claimed.includes(level))return;const reward=beyPassReward(level);claimed.push(level);hubWrite('beycrafter_pass_claimed',claimed);if(reward.type==='coins')hubAddCoins(reward.value);else if(reward.type==='title')localStorage.setItem('beycrafter_pass_active_title',reward.value);else if(reward.type==='frame')localStorage.setItem('beycrafter_pass_active_frame',reward.value);renderHub();if(typeof renderProfile==='function')renderProfile();}
 
@@ -6085,12 +6085,12 @@ const RAIL_NODES = [];
     if(level%10===0){
       if(level%20===0){
         const frames=safeRead('beycrafter_pass_active_frame_rewards',[]);
-        const color=['#f59e0b','#22d3ee','#a78bfa','#fb7185','#facc15'][(level/20-1)%5];
-        frames.push({name:'Cornice BeyPass '+level,color});safeWrite('beycrafter_pass_active_frame_rewards',frames);
+        const color=['#19c37d','#8be9ff','#ff557a','#ffe58a','#c4a1ff'][(level/20-1)%5];
+        frames.push({name:'Cornice Natalizia '+level,color});safeWrite('beycrafter_pass_active_frame_rewards',frames);
         localStorage.setItem('beycrafter_pass_active_frame',color);
       }else{
         const titles=safeRead('beycrafter_pass_unlocked_titles',[]);
-        const title=['Blader d’Acciaio','Maestro degli Scontri','Signore delle Scie','Leggenda dell’Arena','Eroe Beycrafter'][(level/10-1)%5];
+        const title=['Elfo dell’Arena','Guardiano della Neve','Maestro dei Regali','Stella del BeyPass','Leggenda di Natale'][(level/10-1)%5];
         titles.push(title);safeWrite('beycrafter_pass_unlocked_titles',titles);localStorage.setItem('beycrafter_pass_active_title',title);
       }
     }
