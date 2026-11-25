@@ -8088,3 +8088,45 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 </script>
 </body>
 </html>
+
+<script id="bc-xmas-preview-trail-realstyle-and-private-board-editor">
+(function(){
+ const colors={xmas_trail_candy:'#ff4b78',xmas_trail_snow:'#b8eeff',xmas_trail_gift:'#ffb34e'};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ // Preview trail rendered on a canvas with fading, round strokes, glow and motion.
+ const oldPreview=window.bcOpenShopPreview;
+ window.bcOpenShopPreview=function(id){
+  const item=HUB_SHOP_ITEMS.find(x=>x.id===id);if(!item)return;if(hubOwned().includes(id)){alert('Hai già questo oggetto!');return;}
+  document.getElementById('bc-shop-preview-overlay')?.remove();
+  const color=colors[id]||'#a8e8ff',kind=id.startsWith('xmas_trail_')?'trail':id.startsWith('xmas_avatar_')?'avatar':id.startsWith('xmas_frame_')?'frame':id.startsWith('xmas_title_')?'title':'arena';
+  const avatar=localStorage.getItem('beycrafter_avatar')||'';
+  let visual='';
+  if(kind==='trail')visual='<canvas id="bc-preview-trail-canvas" width="300" height="180" style="display:block;width:100%;height:auto;max-height:210px;border-radius:16px;background:radial-gradient(circle,#25314b,#080b14);margin:12px auto"></canvas><div style="text-align:center;color:var(--text-secondary);font-size:11px">Traccia dinamica con sfumatura e scia, stile battaglia</div>';
+  else if(kind==='avatar'||kind==='frame')visual='<div class="bc-cosmetic-preview-avatar" style="--preview-color:'+color+';background-image:'+(avatar?'url('+JSON.stringify(avatar)+')':'none')+'">'+(avatar?'':'🧑‍🚀')+'</div><div style="text-align:center;font-size:11px;color:var(--text-secondary)">'+(kind==='frame'?'Cornice profilo':'Accessorio sul profilo')+'</div>';
+  else if(kind==='title')visual='<div style="margin:18px auto;text-align:center;padding:12px;border-radius:16px;background:linear-gradient(90deg,#174a68,#8be5ff,#174a68);color:#082032;font-weight:900">✦ '+esc(id==='xmas_title_snow'?'SNOWSTORM BLADER':'STELLA D’INVERNO')+' ✦</div>';
+  else visual='<div style="height:130px;border-radius:18px;margin:12px 0;background:radial-gradient(circle at 50% 20%,#c9b6ff,#14223d 60%,#05070e);border:1px solid #8b72ff;display:grid;place-items:center;color:#fff">🌌 AURORA ARENA</div>';
+  const overlay=document.createElement('div');overlay.id='bc-shop-preview-overlay';
+  overlay.innerHTML='<div id="bc-shop-preview-card" role="dialog" aria-modal="true"><div style="display:flex;justify-content:flex-end"><button class="close-modal" onclick="document.getElementById(\'bc-shop-preview-overlay\').remove()">✕</button></div><div style="text-align:center;color:var(--accent);font-size:10px;letter-spacing:1.5px;font-weight:800">ANTEPRIMA EFFETTO</div><h2 style="text-align:center;font-size:20px;margin:8px 0">'+esc(item.name)+'</h2>'+visual+'<div class="bc-preview-desc">'+esc(item.desc)+'</div><div style="margin:18px 0 0;padding:12px;border-radius:14px;background:var(--bg-card-alt);text-align:center"><div style="font-size:15px;color:var(--accent);font-weight:800">'+item.price+' 🪙</div><div style="font-size:10px;color:var(--text-secondary);margin-top:5px">Saldo disponibile: '+hubCoins()+' 🪙</div></div><div class="bc-preview-actions"><button class="chip" onclick="document.getElementById(\'bc-shop-preview-overlay\').remove()">Annulla</button><button class="primary-button" onclick="bcConfirmShopPurchase(\''+esc(id)+'\')">ACQUISTA</button></div></div>';
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});document.body.appendChild(overlay);
+  if(kind==='trail'){const cv=overlay.querySelector('#bc-preview-trail-canvas'),ctx=cv.getContext('2d'),trail=[];let frame=0,stopped=false;
+   const draw=()=>{if(stopped||!cv.isConnected)return;ctx.clearRect(0,0,cv.width,cv.height);const x=150+88*Math.cos(frame*.035),y=90+55*Math.sin(frame*.035);trail.push({x,y});if(trail.length>26)trail.shift();
+    for(let i=1;i<trail.length;i++){if(Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y)>60)continue;const a=i/trail.length;ctx.save();ctx.globalAlpha=a*.7;ctx.lineCap='round';ctx.strokeStyle=color;ctx.shadowBlur=6+a*10;ctx.shadowColor=color;ctx.lineWidth=1+a*7;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();ctx.restore();}
+    ctx.save();ctx.translate(x,y);ctx.rotate(frame*.18);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.stroke();ctx.restore();frame++;requestAnimationFrame(draw);
+   };draw();overlay.addEventListener('remove',()=>stopped=true);
+  }
+ };
+ // Private board editor: reveal only after a discreet repeated activation on the board summary.
+ const summary=document.querySelector('#bc-announcements-dropdown summary');
+ if(summary){let taps=0,timer=null;summary.addEventListener('click',()=>{taps++;clearTimeout(timer);timer=setTimeout(()=>taps=0,1800);if(taps<5)return;taps=0;
+  if(document.getElementById('bc-private-announcement-editor'))return;
+  const panel=document.createElement('div');panel.id='bc-private-announcement-editor';panel.style.cssText='padding:12px;margin:10px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-card-alt)';
+  panel.innerHTML='<div style="font-weight:900;margin-bottom:8px">Gestione annunci</div><input id="bc-admin-ann-title" placeholder="Titolo" style="width:100%;margin-bottom:7px"><select id="bc-admin-ann-cat" style="width:100%;margin-bottom:7px"><option>UPDATE</option><option>EVENT</option><option>MAINTENANCE</option><option>NEWS</option></select><textarea id="bc-admin-ann-body" rows="4" placeholder="Testo annuncio" style="width:100%;margin-bottom:8px"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary-button" id="bc-admin-ann-save">PUBBLICA</button><button class="chip" id="bc-admin-ann-cancel">CHIUDI</button></div><div id="bc-admin-ann-status" style="font-size:11px;margin-top:8px"></div><div id="bc-admin-ann-existing" style="margin-top:8px"></div>';
+  document.querySelector('#bc-announcements-dropdown .bc-community-content')?.appendChild(panel);
+  const status=panel.querySelector('#bc-admin-ann-status'),existing=panel.querySelector('#bc-admin-ann-existing'),title=panel.querySelector('#bc-admin-ann-title'),body=panel.querySelector('#bc-admin-ann-body'),cat=panel.querySelector('#bc-admin-ann-cat');let editing=null;
+  panel.querySelector('#bc-admin-ann-cancel').onclick=()=>panel.remove();
+  async function list(){try{const s=await db().collection('communityAnnouncements').orderBy('publishedAt','desc').limit(15).get();existing.innerHTML=s.docs.map(d=>'<div style="padding:6px;border-bottom:1px solid var(--border-color);font-size:11px"><b>'+esc(d.data().title||'Annuncio')+'</b> <button class="chip" data-edit="'+d.id+'">EDIT</button> <button class="chip" data-del="'+d.id+'">ELIMINA</button></div>').join('');existing.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{const d=await db().collection('communityAnnouncements').doc(b.dataset.edit).get(),v=d.data();editing=b.dataset.edit;title.value=v.title||'';body.value=v.body||v.message||'';cat.value=v.category||'NEWS';panel.querySelector('#bc-admin-ann-save').textContent='SALVA MODIFICHE';});existing.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Eliminare questo annuncio?'))return;try{await db().collection('communityAnnouncements').doc(b.dataset.del).delete();status.textContent='Annuncio eliminato.';list();}catch(e){status.textContent='Permessi Firestore insufficienti ('+(e.code||'errore')+').';}});}catch(e){status.textContent='Lettura gestione non riuscita: '+(e.code||e.message);}}
+  panel.querySelector('#bc-admin-ann-save').onclick=async()=>{const u=auth()?.currentUser,f=db();if(!u||!f){status.textContent='Accedi per gestire gli annunci.';return;}if(!title.value.trim()||!body.value.trim()){status.textContent='Inserisci titolo e testo.';return;}try{const payload={title:title.value.trim(),body:body.value.trim(),category:cat.value,publishedAt:firebase.firestore.FieldValue.serverTimestamp(),authorUid:u.uid};if(editing)await f.collection('communityAnnouncements').doc(editing).set(payload,{merge:true});else await f.collection('communityAnnouncements').add(payload);status.textContent='Annuncio salvato.';editing=null;title.value='';body.value='';panel.querySelector('#bc-admin-ann-save').textContent='PUBBLICA';list();window.bcRefreshCommunity?.();}catch(e){status.textContent='Scrittura non autorizzata dalle regole Firestore ('+(e.code||e.message)+').';}};
+  list();
+ });}
+})();
+</script>
