@@ -8020,5 +8020,55 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  };
 })();
 </script>
+<style id="bc-christmas-cosmetic-effects">
+.bc-cosmetic-preview-avatar{position:relative;width:104px;height:104px;margin:12px auto;border-radius:50%;background:var(--bg-card-alt) center/cover no-repeat;border:3px solid #a8e8ff;display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 0 20px #9eeaff66}
+.bc-cosmetic-preview-avatar:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--preview-color,#a8e8ff);box-shadow:0 0 18px var(--preview-color,#a8e8ff);animation:bc-preview-orbit 4s linear infinite}
+@keyframes bc-preview-orbit{to{transform:rotate(360deg)}}
+.bc-mini-bey-orbit{width:128px;height:128px;margin:10px auto;position:relative;border-radius:50%;border:1px dashed #ffffff30;animation:bc-orbit 4s linear infinite}
+.bc-mini-bey{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,var(--preview-color,#54d8ff) 35%,#26314d 72%);border:4px solid var(--preview-color,#54d8ff);box-shadow:0 0 20px var(--preview-color,#54d8ff);animation:bc-spin 1s linear infinite}
+.bc-mini-bey:after{content:"";position:absolute;inset:8px;border-radius:50%;border:3px solid #ffffffaa}
+@keyframes bc-orbit{to{transform:rotate(360deg)}}@keyframes bc-spin{to{transform:rotate(360deg)}}
+#profile-avatar.bc-xmas-frame{outline:3px solid #b9f1ff!important;outline-offset:3px;box-shadow:0 0 0 6px #60d9ff35,0 0 26px #a5eaff99!important}
+#profile-avatar.bc-xmas-aura{box-shadow:0 0 18px 6px #9ceaff99,0 0 36px #60d9ff66!important}
+#profile-avatar.bc-xmas-trail:after{content:"";position:absolute;inset:-9px;border:3px dotted var(--bc-trail-color,#a8e8ff);border-radius:50%;animation:bc-preview-orbit 3.5s linear infinite}
+#profile-cosmetic-title.bc-xmas-title{display:inline-block!important;background:linear-gradient(90deg,#174a68,#8be5ff,#174a68)!important;color:#082032!important;border:1px solid #a8e8ff!important;box-shadow:0 0 14px #9ceaff77}
+</style>
+<script id="bc-christmas-cosmetics-functional-preview">
+(function(){
+ const safe=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isTrail=id=>id.startsWith('xmas_trail_'),isAvatar=id=>id.startsWith('xmas_avatar_'),isArena=id=>id.startsWith('xmas_arena_'),isTitle=id=>id.startsWith('xmas_title_'),isFrame=id=>id.startsWith('xmas_frame_');
+ const group=id=>isTrail(id)?'trail':isAvatar(id)?'avatar':isArena(id)?'arena':isTitle(id)?'title':isFrame(id)?'frame':'other';
+ const colors={xmas_trail_candy:'#ff4b78',xmas_trail_snow:'#b8eeff',xmas_avatar_santa:'#ff4242',xmas_arena_northern:'#8b72ff',xmas_title_snow:'#b9eaff',xmas_frame_ice:'#9ceaff',xmas_title_star:'#ffe58b',xmas_trail_gift:'#ffb34e'};
+ function syncProfile(){
+  const av=document.getElementById('profile-avatar'),title=document.getElementById('profile-cosmetic-title');if(!av)return;
+  av.classList.remove('bc-xmas-frame','bc-xmas-aura','bc-xmas-trail');
+  const eq=hubRead('beycrafter_hub_equipped',{}),ids=Object.keys(eq).filter(id=>eq[id]),active=ids.find(id=>isTrail(id)||isAvatar(id)||isFrame(id));
+  if(active){av.style.setProperty('--bc-trail-color',colors[active]||'#b9eaff');if(isTrail(active))av.classList.add('bc-xmas-trail');if(isAvatar(active))av.classList.add('bc-xmas-aura');if(isFrame(active))av.classList.add('bc-xmas-frame');}
+  const t=ids.find(isTitle);if(title){title.classList.toggle('bc-xmas-title',!!t);if(t){title.style.display='inline-block';title.textContent='✦ '+(t==='xmas_title_snow'?'SNOWSTORM BLADER':'STELLA D’INVERNO');}}
+  const arena=ids.find(isArena);const screen=document.getElementById('screen-hub');if(screen)screen.classList.toggle('cosmetic-arena-neon',!!arena);
+ }
+ const oldToggle=window.hubToggleEquip;
+ window.hubToggleEquip=function(id){
+  if(!hubOwned().includes(id))return;const item=hubFindItem(id);if(!item)return;
+  const eq=hubRead('beycrafter_hub_equipped',{}),g=group(id);eq[id]=!eq[id];
+  if(eq[id]){Object.keys(eq).forEach(other=>{if(other!==id&&group(other)===g)eq[other]=false;});}
+  hubWrite('beycrafter_hub_equipped',eq);renderHub();if(typeof renderProfile==='function')renderProfile();syncProfile();if(typeof renderHome==='function')renderHome();
+ };
+ window.bcOpenShopPreview=function(id){
+  const item=HUB_SHOP_ITEMS.find(x=>x.id===id);if(!item)return;if(hubOwned().includes(id)){alert('Hai già questo oggetto!');return;}if(hubCoins()<item.price){alert('Monete insufficienti!');return;}
+  document.getElementById('bc-shop-preview-overlay')?.remove();const overlay=document.createElement('div');overlay.id='bc-shop-preview-overlay';
+  const color=colors[id]||'#a8e8ff',avatar=localStorage.getItem('beycrafter_avatar')||'',kind=group(id);
+  let visual=kind==='trail'?'<div class="bc-mini-bey-orbit" style="--preview-color:'+color+'"><div class="bc-mini-bey" style="--preview-color:'+color+'"></div></div><div style="text-align:center;color:var(--text-secondary);font-size:11px">Effetto scia: un Bey gira in orbita lasciando un effetto '+safe(item.name.replace('Scia ','').toLowerCase())+'</div>':
+  (kind==='frame'||kind==='avatar')?'<div class="bc-cosmetic-preview-avatar" style="--preview-color:'+color+';background-image:'+ (avatar?'url('+JSON.stringify(avatar)+')':'none')+'">'+(avatar?'':'🧑‍🚀')+'</div><div style="text-align:center;font-size:11px;color:var(--text-secondary)">'+(kind==='frame'?'Cornice applicata al profilo':'Aura/accessorio visualizzato sul profilo')+'</div>':
+  kind==='title'?'<div style="margin:18px auto;text-align:center;padding:12px;border-radius:16px;background:linear-gradient(90deg,#174a68,#8be5ff,#174a68);color:#082032;font-weight:900;box-shadow:0 0 20px #9ceaff66">✦ '+safe(id==='xmas_title_snow'?'SNOWSTORM BLADER':'STELLA D’INVERNO')+' ✦</div><div style="text-align:center;font-size:11px;color:var(--text-secondary)">Titolo mostrato sotto il nome del Blader</div>':
+  '<div style="height:130px;border-radius:18px;margin:12px 0;background:radial-gradient(circle at 50% 20%,#c9b6ff,#14223d 60%,#05070e);border:1px solid #8b72ff;box-shadow:inset 0 0 24px #a78bfa55;display:grid;place-items:center;color:#fff;font-size:16px">🌌 AURORA ARENA</div><div style="text-align:center;font-size:11px;color:var(--text-secondary)">Tema invernale applicato alla schermata Hub</div>';
+  overlay.innerHTML='<div id="bc-shop-preview-card" role="dialog" aria-modal="true"><div style="display:flex;justify-content:flex-end"><button class="close-modal" onclick="document.getElementById(\'bc-shop-preview-overlay\').remove()">✕</button></div><div style="text-align:center;color:var(--accent);font-size:10px;letter-spacing:1.5px;font-weight:800">ANTEPRIMA EFFETTO</div><h2 style="text-align:center;font-size:20px;margin:8px 0">'+safe(item.name)+'</h2>'+visual+'<div class="bc-preview-desc">'+safe(item.desc)+'</div><div style="margin:18px 0 0;padding:12px;border-radius:14px;background:var(--bg-card-alt);text-align:center"><div style="font-size:15px;color:var(--accent);font-weight:800">'+item.price+' 🪙</div><div style="font-size:10px;color:var(--text-secondary);margin-top:5px">Saldo disponibile: '+hubCoins()+' 🪙</div></div><div class="bc-preview-actions"><button class="chip" onclick="document.getElementById(\'bc-shop-preview-overlay\').remove()">Annulla</button><button class="primary-button" onclick="bcConfirmShopPurchase(\''+safe(id)+'\')">ACQUISTA</button></div></div>';
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});document.body.appendChild(overlay);
+ };
+ window.bcConfirmShopPurchase=function(id){const item=HUB_SHOP_ITEMS.find(x=>x.id===id);if(!item)return;const owned=hubOwned();if(owned.includes(id)||hubCoins()<item.price){alert(owned.includes(id)?'Hai già questo oggetto!':'Monete insufficienti!');return;}hubSetCoins(hubCoins()-item.price);owned.push(id);hubWrite('beycrafter_hub_inventory',owned);document.getElementById('bc-shop-preview-overlay')?.remove();renderHub();};
+ const oldProfile=window.renderProfile;if(typeof oldProfile==='function'&&!oldProfile.__bcXmasWrapped){window.renderProfile=function(){oldProfile.apply(this,arguments);syncProfile();};window.renderProfile.__bcXmasWrapped=true;}
+ document.addEventListener('DOMContentLoaded',syncProfile);setTimeout(syncProfile,700);
+})();
+</script>
 </body>
 </html>
