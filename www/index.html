@@ -8286,9 +8286,15 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   if(engine)return;
   if(loading)return loading;
   loading=new Promise((resolve,reject)=>{
-   const init=()=>{try{engine=createEngine();resolve(engine)}catch(e){console.error(e);document.getElementById('bc3d-status').textContent='Errore inizializzazione 3D';reject(e)}};
+   const loadScript=(src)=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(Error('Libreria non caricata: '+src));document.head.appendChild(sc)});
+   const init=async()=>{try{
+    if(!THREE.GLTFLoader)await loadScript('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js');
+    window.bcBeyModelTemplate=null;
+    await new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/models/white_mesh.glb',g=>{window.bcBeyModelTemplate=g.scene;ok()},undefined,no));
+    engine=createEngine();resolve(engine);
+   }catch(e){console.warn('Modello GLB non disponibile, uso il modello procedurale:',e);try{engine=createEngine();resolve(engine)}catch(err){console.error(err);document.getElementById('bc3d-status').textContent='Errore inizializzazione 3D';reject(err)}}};
    if(window.THREE)init();
-   else{let sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';sc.onload=init;sc.onerror=()=>{document.getElementById('bc3d-status').textContent='Impossibile caricare il motore 3D. Controlla la connessione.';reject(Error('Three.js non caricato'))};document.head.appendChild(sc)}
+   else loadScript('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js').then(init).catch(e=>{document.getElementById('bc3d-status').textContent='Impossibile caricare il motore 3D. Controlla la connessione.';reject(e)});
   });
   return loading;
  }
@@ -8479,13 +8485,15 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 
   // Bey in scala reale: Ø 4,7 cm · altezza ≈ 3,6 cm (punta a y=0)
   function makeTop(color){const wrap=new THREE.Group(),spin=new THREE.Group();wrap.rotation.order='YXZ';
-   const mat=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.32}),dark=new THREE.MeshStandardMaterial({color:0x303744,metalness:.5,roughness:.4}),gold=new THREE.MeshStandardMaterial({color:0xffb52e,metalness:.5,roughness:.3}),steel=new THREE.MeshStandardMaterial({color:0xaab2c0,metalness:.8,roughness:.25});
+   const mat=new THREE.MeshStandardMaterial({color,metalness:.72,roughness:.28}),dark=new THREE.MeshStandardMaterial({color:0x303744,metalness:.5,roughness:.4}),gold=new THREE.MeshStandardMaterial({color:0xffb52e,metalness:.5,roughness:.3}),steel=new THREE.MeshStandardMaterial({color:0xaab2c0,metalness:.8,roughness:.25});
+   if(window.bcBeyModelTemplate){const model=window.bcBeyModelTemplate.clone(true),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),diam=Math.max(size.x,size.z)||1,scale=4.6/diam;model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=mat.clone();}});spin.add(model)}else{
    const bit=new THREE.Mesh(new THREE.ConeGeometry(.55,1,16),gold);bit.rotation.x=Math.PI;bit.position.y=.5;spin.add(bit);
    const rat=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,.9,8),dark);rat.position.y=1.45;spin.add(rat);
    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2,.8,40),mat);base.position.y=2.3;spin.add(base);
    const upper=new THREE.Mesh(new THREE.CylinderGeometry(1.75,2,.55,24),gold);upper.position.y=2.975;spin.add(upper);
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.3,16),steel);cap.position.y=3.4;spin.add(cap);
    for(let i=0;i<6;i++){const a=i*Math.PI/3,fin=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,1.5),mat);fin.position.set(Math.sin(a)*1.6,2.5,Math.cos(a)*1.6);fin.rotation.y=a;spin.add(fin)}
+   }
    wrap.add(spin);scene.add(wrap);return {wrap,spin};
   }
   function getBit(b){return normalizeBit(b.bit_name||b.bit||'default')}
