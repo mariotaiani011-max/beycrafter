@@ -8313,7 +8313,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    document.getElementById('bc3d-status').textContent='Combo caricati. Premi Avvia battaglia 3D.';return true;
   }
   function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-  function start(){if(running){stop();return}if(!tops.length&&!build())return;if(!tops.length)return;running=true;last=performance.now();document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
+  function start(){if(running){stop();return}if(!tops.length||tops.every(t=>!t.active&&!t.finish)){if(!build())return}if(!tops.length)return;running=true;last=performance.now();document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
   function stop(){running=false;document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta.'}
   function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000||.016);last=now;
    if(running){for(const t of tops){if(!t.active)continue;const p=profiles[t.bit]||profiles.default,a=Math.atan2(t.z,t.x);t.stamina=Math.max(0,t.stamina-dt*(2.5+p[4]*1.4));t.vx+=-Math.sin(a)*p[1]*.2*dt+Math.cos(t.phase)*p[0]*.15*dt;t.vz+=Math.cos(a)*p[1]*.2*dt+Math.sin(t.phase)*p[0]*.15*dt;t.x+=t.vx*dt;t.z+=t.vz*dt;if(Math.hypot(t.x,t.z)>4.35){const d=Math.hypot(t.x,t.z)||1;t.x=t.x/d*4.3;t.z=t.z/d*4.3;t.vx=-t.vx*.8;t.vz=-t.vz*.8;t.stamina-=1.5}t.phase+=dt*2;t.mesh.position.set(t.x,.12,t.z);t.mesh.rotation.y+=dt*(t.stamina>0?14*t.stamina/100:2);if(t.stamina<=0){t.active=false;t.fall=0;t.finish=true}}
@@ -8326,7 +8326,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    renderer.render(scene,camera)
   }
   resize();window.addEventListener('resize',resize);build();raf=requestAnimationFrame(frame);
-  return {start,stop,resize,build};
+  return {start,stop,resize,build,isRunning:()=>running};
  }
  window.bcStart3DBattle=async()=>{if(bcIsOnlineBattle()){alert('Le battaglie LIVE restano in 2D.');return}try{await load3D();if(view!=='3d')window.bcSetBattleView('3d');engine.start()}catch(e){console.error(e)}};
  window.bcStop3DBattle=()=>engine&&engine.stop();
