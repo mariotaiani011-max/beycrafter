@@ -8472,7 +8472,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];
    if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}
    bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),bit=getBit(b),x0=i?8.4:-8.4;
-    const t={mesh:m.wrap,spin:m.spin,x:x0,z:0,vx:(i?-1.2:1.2)*S,vz:(i?.35:-.35)*S,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,vio:0,inPocket:false,pocketed:false,pk:null,endTime:0,spinDir:i?-1:1,railCooldown:0,railRide:0,railDir:1,railTx:0,railTz:1,seed:i*2.4};
+    const launchAngle=(i?Math.PI:0)+(Math.random()-.5)*.8,launchSpeed=((Number(b.attack)||50)/75+1.4)*((D.R/113)*60);const t={mesh:m.wrap,spin:m.spin,data:b,x:x0,z:0,vx:Math.cos(launchAngle+Math.PI/2)*launchSpeed,vz:Math.sin(launchAngle+Math.PI/2)*launchSpeed,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,vio:0,inPocket:false,pocketed:false,pk:null,endTime:0,spinDir:i?-1:1,swirl:i?-1:1,form:.93+Math.random()*.14,wobble:.03+Math.random()*.08,orbitR:(30+Math.random()*28)*(D.R/113),launchTimer:(b.bey_type==='Attacco'||b.bey_type==='Equilibrio')?110/60:0,knockedTimer:0,railCooldown:0,railRide:0,railDir:1,railTx:0,railTz:1,seed:i*2.4,mass:b.bey_type==='Difesa'?1.55:b.bey_type==='Resistenza'?1.8:1.5,radius:D.BEY_R,dashTimer:0,dashDist:0,isDashing:false};
     tops.push(t);place(t)});
    [1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});
    document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · combo caricati. Premi Avvia battaglia 3D.';return true;
@@ -8493,51 +8493,101 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
       else if(Math.random()<1-Math.pow(1-POCKET_EXIT,dt))exitPocket(t);
       continue}
      const p=profiles[normalizeBit(t.bit)]||profiles.default;
-      t.railCooldown=Math.max(0,t.railCooldown-dt);
-      t.stamina=Math.max(0,t.stamina-dt*(2.5+p.drain*1.4));
-      const r0=Math.hypot(t.x,t.z)||1,ux=t.x/r0,uz=t.z/r0,tx=-uz*t.spinDir,tz=ux*t.spinDir;
-      // drive spinge verso l'esterno, center richiama verso il centro, orbit crea il giro tipico della punta.
-      const radialAccel=(p.drive-p.center)*.38*S;
-      const orbitPulse=Math.sin(t.phase*1.15+t.seed)*.11*(p.orbit-1)*S;
-      const irregular=Math.sin(t.phase*2.31+t.seed*1.7)*.035*p.wobble*S;
-      t.vx+=(ux*radialAccel+tx*(orbitPulse+irregular))*dt;
-      t.vz+=(uz*radialAccel+tz*(orbitPulse+irregular))*dt;
-      t.vx*=Math.pow(.992,dt*60);t.vz*=Math.pow(.992,dt*60);
-      let sp=Math.hypot(t.vx,t.vz),mx=(1.75+p.drive*.92)*S;
-      if(sp>mx){t.vx*=mx/sp;t.vz*=mx/sp}
-      // Xtreme Line: si misura la distanza dalla vera rail mesh, non da un cerchio fittizio.
-      const rh=nearestRail(t.x,t.z);
+      const wp=D.R/113, vScale=wp*60, accelScale=wp*3600;
+      const staminaRatio=Math.max(.1,t.stamina/100);
+      const type=t.data?.bey_type||'Equilibrio';
+      const dx=t.x, dz=t.z, dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
+      const speedFactor=.4+.6*staminaRatio;
+      t.spinDir=t.spinDir||1;
+      if(t.knockedTimer>0)t.knockedTimer=Math.max(0,t.knockedTimer-dt*60);
+      if(t.launchTimer>0){
+       t.launchTimer=Math.max(0,t.launchTimer-dt*60);
+       const targetR=edgeAt(Math.atan2(t.x,t.z))-2.9, rDiff=targetR-dist;
+       t.vx+=ux*rDiff*.12*accelScale*dt;t.vz+=uz*rDiff*.12*accelScale*dt;
+      }else{
+       const bowlPull=.15+(dist/D.R)*.18;
+       t.vx-=ux*bowlPull*speedFactor*accelScale*dt;
+       t.vz-=uz*bowlPull*speedFactor*accelScale*dt;
+      }
+      if(type==='Attacco'){
+       if(t.stamina>35&&t.launchTimer<=0){t.vx+=ux*.06*speedFactor*accelScale*dt;t.vz+=uz*.06*speedFactor*accelScale*dt}
+      }else if(type==='Difesa'){
+       const f=.35*speedFactor*accelScale*dt;t.vx-=ux*f;t.vz-=uz*f;t.vx*=Math.pow(.99,dt*60);t.vz*=Math.pow(.99,dt*60);
+      }else if(type==='Resistenza'){
+       const diffR=dist-t.orbitR;t.vx-=ux*(diffR*.015)*accelScale*dt;t.vz-=uz*(diffR*.015)*accelScale*dt;
+       const tx=-uz*t.spinDir,tz=ux*t.spinDir;t.vx+=tx*t.swirl*.10*speedFactor*accelScale*dt;t.vz+=tz*t.swirl*.10*speedFactor*accelScale*dt;
+      }else if(t.stamina>25&&t.launchTimer<=0){
+       t.vx+=ux*.04*speedFactor*accelScale*dt;t.vz+=uz*.04*speedFactor*accelScale*dt;
+      }
+      // Bit: stessi coefficienti comportamentali del motore 2D, convertiti da px/frame a unità 3D.
+      if(t.launchTimer<=0&&!t.inPocket){
+       const tx=-uz*t.swirl,tz=ux*t.swirl;
+       t.vx+=ux*.035*(p.drive-1)*speedFactor*accelScale*dt;
+       t.vz+=uz*.035*(p.drive-1)*speedFactor*accelScale*dt;
+       t.vx-=ux*.035*(p.center-1)*speedFactor*accelScale*dt;
+       t.vz-=uz*.035*(p.center-1)*speedFactor*accelScale*dt;
+       const pulse=Math.sin(clock*60/850+t.phase)*.018*(p.orbit-1);
+       t.vx+=tx*pulse*accelScale*dt;t.vz+=tz*pulse*accelScale*dt;
+      }
+      // Irregolarità controllata come nel 2D, con intensità maggiore sulle punte aggressive.
+      const noise=(Math.random()-.5)*(.03+(.08*t.wobble))*speedFactor*p.wobble*vScale*60;
+      const noise2=(Math.random()-.5)*(.03+(.08*t.wobble))*speedFactor*p.wobble*vScale*60;
+      t.vx+=noise*dt;t.vz+=noise2*dt;
+      let sp=Math.hypot(t.vx,t.vz),mx=(5+(Number(t.data?.attack)||50)/40)*(.3+.7*staminaRatio)*t.form*(.88+.12*p.drive)*vScale;
+      if(sp>mx){const k=Math.max(mx/sp,.92);t.vx*=k;t.vz*=k}
+      t.stamina=Math.max(0,t.stamina-dt*(type==='Attacco'?25:type==='Resistenza'?7.5:14)*p.drain);
+      // Aggancio rail deterministico: basta entrare nella fascia con velocità tangenziale reale.
+      let rh=nearestRail(t.x,t.z);
       if(t.railRide>0){
-       if(rh.distance<D.BEY_R+4){
-        const rtx=rh.tx*t.railDir,rtz=rh.tz*t.railDir;
-        const targetSpeed=(2.25+p.drive*.45)*S*(.9+.1*p.rail),blend=Math.min(1,dt*8);
-        const targetX=rh.x+rh.nx*1.72,targetZ=rh.z+rh.nz*1.72;
-        t.x+=(targetX-t.x)*Math.min(1,dt*4.5);t.z+=(targetZ-t.z)*Math.min(1,dt*4.5);
-        t.vx+=(rtx*targetSpeed-t.vx)*blend;t.vz+=(rtz*targetSpeed-t.vz)*blend;
-        t.railTx=rtx;t.railTz=rtz;t.railRide=Math.max(0,t.railRide-dt);
-        if(t.railRide<=0){t.vx+=t.railTx*1.05*S*p.rail;t.vz+=t.railTz*1.05*S*p.rail;t.railCooldown=2.7;t.vio=Math.max(t.vio,1.1)}
-       }else{t.railRide=0;t.railCooldown=1.2}
-      }else if(t.railCooldown<=0&&rh.distance<=D.BEY_R+RW*.5&&sp>1.25*S&&p.rail>.6&&Math.random()<1-Math.exp(-dt*2.8*p.rail)){
+       const targetX=rh.x+rh.nx*1.72,targetZ=rh.z+rh.nz*1.72;
+       const along=t.vx*rh.tx+t.vz*rh.tz;
+       if(Math.abs(along)>1)t.railDir=along>0?1:-1;
+       const tx=rh.tx*t.railDir,tz=rh.tz*t.railDir;
+       const targetSpeed=(2.25+p.drive*.45)*vScale*60*(.9+.1*p.rail);
+       const blend=Math.min(1,dt*11);
+       t.x+=(targetX-t.x)*Math.min(1,dt*7);t.z+=(targetZ-t.z)*Math.min(1,dt*7);
+       t.vx+=(tx*targetSpeed-t.vx)*blend;t.vz+=(tz*targetSpeed-t.vz)*blend;
+       t.railTx=tx;t.railTz=tz;t.railRide=Math.max(0,t.railRide-dt);
+       t.railSparks=(t.railSparks||0)+dt;
+       if(t.railRide<=0){t.vx+=t.railTx*1.05*vScale*60*p.rail;t.vz+=t.railTz*1.05*vScale*60*p.rail;t.railCooldown=2.7;t.vio=Math.max(t.vio,1.1)}
+       rh=nearestRail(t.x,t.z);
+      }else if(t.railCooldown<=0&&rh.distance<=D.BEY_R+RW*.5&&sp>5*vScale&&p.rail>.6){
        const along=t.vx*rh.tx+t.vz*rh.tz;
        t.railDir=Math.abs(along)>.15?(along>0?1:-1):t.spinDir;
        t.railTx=rh.tx*t.railDir;t.railTz=rh.tz*t.railDir;
-       t.railRide=.48+p.rail*.18;t.vio=Math.max(t.vio,.9);
+       t.railRide=.85+p.rail*.28;t.vio=Math.max(t.vio,.9);
+       t.x=rh.x+rh.nx*1.72;t.z=rh.z+rh.nz*1.72;
        document.getElementById('bc3d-status').textContent=t.name+' ha agganciato la Xtreme Line!';
-      }
-      t.x+=t.vx*dt;t.z+=t.vz*dt;
+      }else t.railCooldown=Math.max(0,t.railCooldown-dt);
+      if(t.railRide<=0){t.x+=t.vx*dt;t.z+=t.vz*dt}
       const rr=Math.hypot(t.x,t.z),th=Math.atan2(t.x,t.z),edge=edgeAt(th);
       if(rr>edge){const nx=t.x/rr,nz=t.z/rr,vr=t.vx*nx+t.vz*nz,g=zoneAt(th);
        if(g&&t.vio>0&&vr>2*S){enterPocket(t,g)}
-       else{const corr=Math.min(rr-edge+.1,45*dt);t.x-=nx*corr;t.z-=nz*corr;if(vr>0){t.vx-=1.8*vr*nx;t.vz-=1.8*vr*nz;t.stamina-=1.5}}
+       else{const corr=Math.min(rr-edge+.1,45*dt);t.x-=nx*corr;t.z-=nz*corr;if(vr>0){t.vx-=2.05*vr*nx;t.vz-=2.05*vr*nz;t.stamina-=1.5}}
       }
       t.phase+=dt*2;t.spin.rotation.y+=dt*(t.stamina>0?14*t.stamina/100:2);
       if(t.stamina<=0&&!t.inPocket){t.active=false;t.fall=0;t.finish=true;t.endTime=clock}
     }
     if(tops[0]&&tops[1]&&tops[0].active&&tops[1].active&&!tops[0].inPocket&&!tops[1].inPocket){
-     const dx=tops[1].x-tops[0].x,dz=tops[1].z-tops[0].z,d=Math.hypot(dx,dz),md=D.BEY_R*1.96;
-     if(d<md){const nx=dx/(d||1),nz=dz/(d||1),ov=(md-d)/2,imp=.9*S*(.7+Math.random()*1.1);
-      tops[0].x-=nx*ov;tops[0].z-=nz*ov;tops[1].x+=nx*ov;tops[1].z+=nz*ov;
-      tops.forEach((t,i)=>{t.vx+=(i?nx:-nx)*imp;t.vz+=(i?nz:-nz)*imp;t.stamina-=.8;t.vio=.7})}
+     const b1=tops[0],b2=tops[1],dx=b2.x-b1.x,dz=b2.z-b1.z,d=Math.hypot(dx,dz),minD=b1.radius+b2.radius;
+     if(d<minD&&d>0){
+      const nx=dx/d,nz=dz/d,overlap=minD-d;
+      b1.x-=nx*overlap*.5;b1.z-=nz*overlap*.5;b2.x+=nx*overlap*.5;b2.z+=nz*overlap*.5;
+      const kx=b1.vx-b2.vx,kz=b1.vz-b2.vz;
+      const impulse=2*(nx*kx+nz*kz)/(b1.mass+b2.mass);
+      const v1x=b1.vx,v1z=b1.vz,v2x=b2.vx,v2z=b2.vz;
+      b1.vx-=impulse*b2.mass*nx;b1.vz-=impulse*b2.mass*nz;
+      b2.vx+=impulse*b1.mass*nx;b2.vz+=impulse*b1.mass*nz;
+      const dv1=Math.hypot(b1.vx-v1x,b1.vz-v1z),dv2=Math.hypot(b2.vx-v2x,b2.vz-v2z);
+      if(dv1>=13*(D.R/113)*60){b1.railRide=0;b1.railCooldown=.5;b1.knockedTimer=50/60;b1.isDashing=false}
+      if(dv2>=13*(D.R/113)*60){b2.railRide=0;b2.railCooldown=.5;b2.knockedTimer=50/60;b2.isDashing=false}
+      const impact=Math.hypot(kx,kz)/((D.R/113)*60),damage=impact*8;
+      b1.stamina=Math.max(0,b1.stamina-damage*((Number(b2.data.attack)||50)/50));
+      b2.stamina=Math.max(0,b2.stamina-damage*((Number(b1.data.attack)||50)/50));
+      b1.vio=b2.vio=.9;
+      const kick=Math.min(8,impact*.16);
+      b1.vx-=nx*kick;b1.vz-=nz*kick;b2.vx+=nx*kick;b2.vz+=nz*kick;
+     }
     }
    }
    tops.forEach((t,i)=>{
