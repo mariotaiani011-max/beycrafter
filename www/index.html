@@ -8530,8 +8530,8 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
        t.vx+=tx*pulse*accelScale*dt;t.vz+=tz*pulse*accelScale*dt;
       }
       // Irregolarità controllata come nel 2D, con intensità maggiore sulle punte aggressive.
-      const noise=(Math.random()-.5)*(.03+(.08*t.wobble))*speedFactor*p.wobble*vScale*60;
-      const noise2=(Math.random()-.5)*(.03+(.08*t.wobble))*speedFactor*p.wobble*vScale*60;
+      const noise=(Math.random()-.5)*t.wobble*speedFactor*p.wobble*vScale*60;
+      const noise2=(Math.random()-.5)*t.wobble*speedFactor*p.wobble*vScale*60;
       t.vx+=noise*dt;t.vz+=noise2*dt;
       if(t.isDashing){t.dashTimer-=dt;t.dashDist+=Math.hypot(t.vx,t.vz)*dt;if(t.dashTimer<=0){t.isDashing=false;const free=normalizeBit(t.bit).includes('free'),ratio=Math.min(1,t.dashDist/(2*D.R));t.stamina=Math.max(0,t.stamina-(free?1:1+4*ratio))}}
       let sp=Math.hypot(t.vx,t.vz),mx=(5+(Number(t.data?.attack)||50)/40)*(.3+.7*staminaRatio)*t.form*(.88+.12*p.drive)*vScale;
