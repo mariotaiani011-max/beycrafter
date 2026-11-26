@@ -4614,7 +4614,8 @@ function endDash(bey) {
 
  
 function updateBeyPhysics(bey, targetBey) {
- if (bey.pocketed) return;
+ // A stamina finish freezes this Bey immediately; the renderer handles its fall animation.
+ if (bey.pocketed || bey.stamina <= 0) return;
 
  let staminaRatio = Math.max(0.1, bey.stamina / bey.maxStamina);
  let spinDir = bey.isDragoon ? 1 : -1;
@@ -8505,7 +8506,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   function stop(){running=false;battleEnded=true;physicsAccumulator=0;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
   function endText(){const a=tops[0]?.phys,b=tops[1]?.phys;let msg;if(a?.pocketed&&b?.pocketed)msg='PAREGGIO! · Entrambi i Bey sono finiti nelle tasche';else if(a?.pocketed||b?.pocketed){const loser=a?.pocketed?tops[0]:tops[1],winner=a?.pocketed?tops[1]:tops[0];msg='Vince '+winner.name+' · '+(loser.phys.finishType||loser.phys.pocketTarget?.name||'Pocket Finish')}else if(a?.stamina<=0&&b?.stamina<=0)msg='PAREGGIO! · Entrambi i Bey hanno esaurito la resistenza';else{const w=a?.stamina<=0?tops[1]:b?.stamina<=0?tops[0]:(tops[0].endTime>=tops[1].endTime?tops[0]:tops[1]);msg='Vince '+w.name+' · Spin Finish (+1 pt)'}document.getElementById('bc3d-status').textContent=msg}
   function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000||.016);last=now;
-   if(running&&sharedPhysics&&physicsPair.length===2){physicsAccumulator=Math.min(.18,physicsAccumulator+dt);let ticks=0;while(physicsAccumulator>=1/60&&ticks<10&&running){const before=tops.map(t=>t.active);sharedPhysics.step(physicsPair);physicsAccumulator-=1/60;ticks++;clock+=1/60;tops.forEach((t,i)=>{syncTop(t);if(before[i]&&!t.active){t.finish=true;t.fall=0;t.endTime=clock;t.fallDir=i?-1:1}});if(tops.some(t=>t.phys.pocketed)||tops.every(t=>!t.active)){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}}}
+   if(running&&sharedPhysics&&physicsPair.length===2){physicsAccumulator=Math.min(.18,physicsAccumulator+dt);let ticks=0;while(physicsAccumulator>=1/60&&ticks<10&&running){const before=tops.map(t=>t.active);sharedPhysics.step(physicsPair);physicsAccumulator-=1/60;ticks++;clock+=1/60;tops.forEach((t,i)=>{syncTop(t);if(before[i]&&!t.active){t.finish=true;t.fall=0;t.endTime=clock;t.fallDir=i?-1:1}});if(tops.some(t=>t.phys.pocketed||t.phys.stamina<=0)){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}}}
    tops.forEach((t,i)=>{
     if(t.finish){t.fall+=dt;if(t.fall<.9){t.lean=Math.sin(t.fall*12)*.17*t.fall/.9*t.fallDir}else{const k=Math.min(1,(t.fall-.9)/.42);t.lean=t.fallDir*(Math.PI/2-.3)*k;if(k>=1)t.finish=false}}
     place(t);
