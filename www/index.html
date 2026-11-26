@@ -1088,8 +1088,20 @@ html, body, *, *::before, *::after {
  <button class="tab-btn-modal" id="battle-mode-rewards" onclick="setBattleMode('rewards')">🪙 Monete e XP</button>
  </div>
  <div id="battle-mode-hint" style="font-size:10px; color:var(--text-secondary); margin-bottom:6px;">Beyblade scelti liberamente, nessun bonus.</div>
- <div class="arena-container">
+ <div class="bc-battle-view-switch" id="bc-battle-view-switch">
+ <button type="button" class="bc-battle-view-btn active" id="bc-view-2d" onclick="bcSetBattleView('2d')">◉ BATTAGLIA 2D</button>
+ <button type="button" class="bc-battle-view-btn" id="bc-view-3d" onclick="bcSetBattleView('3d')">◇ BATTAGLIA 3D BETA</button>
+ </div>
+ <div class="arena-container" id="bc-arena-2d">
  <canvas id="arena-canvas" width="300" height="300"></canvas>
+ </div>
+ <div class="arena-container bc-arena-3d" id="bc-arena-3d" style="display:none">
+  <div id="bc-battle3d-view"></div>
+  <div class="bc-3d-hud">
+   <div class="bc-3d-hud-card"><b id="bc3d-name1">BEY 1</b><div class="bc3d-meter"><i id="bc3d-bar1"></i></div><small id="bc3d-st1">100%</small></div>
+   <div class="bc-3d-hud-card"><b id="bc3d-name2">BEY 2</b><div class="bc3d-meter"><i id="bc3d-bar2"></i></div><small id="bc3d-st2">100%</small></div>
+  </div>
+  <div id="bc3d-status">Seleziona due Bey per iniziare.</div>
  </div>
  <div id="battle-standard-panel">
  <div class="section-label">SELEZIONA I COMBATTENTI</div>
@@ -4041,11 +4053,13 @@ function saveRandomToCollection() {
  }
 
  function handleBattleBtnClick() {
- if (state.battle.battling) {
- stopBattle();
- } else {
- startBattle();
+ if (window.bcIsOnlineBattle && window.bcIsOnlineBattle()) { if(state.battle.battling) stopBattle(); else startBattle(); return; }
+ if (window.bcGetBattleView && window.bcGetBattleView()==='3d') {
+  if(window.bc3DBattleRunning && window.bc3DBattleRunning()){ window.bcStop3DBattle(); }
+  else window.bcStart3DBattle();
+  return;
  }
+ if (state.battle.battling) stopBattle(); else startBattle();
  }
 
  function stopBattle() {
@@ -8223,6 +8237,99 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  const rp=window.renderProfile;if(typeof rp==='function'&&!rp.__xmasHat){window.renderProfile=function(){rp.apply(this,arguments);syncHat();};window.renderProfile.__xmasHat=true;}document.addEventListener('DOMContentLoaded',syncHat);setTimeout(syncHat,800);
  // Scie acquistate nello shop: disegna una traccia persistente dietro il Bey durante il combattimento.
  const draw=window.drawBeyTrail;if(typeof draw==='function'&&!draw.__xmasHubTrail){const wrapped=function(bey){let eq={};try{eq=JSON.parse(localStorage.getItem('beycrafter_hub_equipped')||'{}')}catch(e){}const id=Object.keys(eq).find(k=>eq[k]&&colors[k]);if(!id){draw.apply(this,arguments);return;}const color=colors[id],trail=bey._bcXmasTrail||(bey._bcXmasTrail=[]);trail.push({x:bey.x,y:bey.y});if(trail.length>30)trail.shift();const cv=document.getElementById('arena-canvas');if(!cv){draw.apply(this,arguments);return;}const ctx=cv.getContext('2d');ctx.save();ctx.lineCap='round';ctx.lineJoin='round';for(let i=1;i<trail.length;i++){if(Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y)>60)continue;const a=i/trail.length;ctx.globalAlpha=a*.85;ctx.shadowBlur=6+a*10;ctx.shadowColor=color;ctx.strokeStyle=color;ctx.lineWidth=2+a*6;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();ctx.globalAlpha=a*.45;ctx.shadowBlur=2;ctx.strokeStyle='#fff';ctx.lineWidth=1+a;ctx.stroke();}ctx.restore();};wrapped.__xmasHubTrail=true;window.drawBeyTrail=wrapped;}
+})();
+</script>
+<style id="bc-battle3d-styles">
+.bc-battle-view-switch{display:flex;gap:7px;margin:0 0 10px;padding:4px;background:var(--bg-card-alt);border-radius:12px}
+.bc-battle-view-btn{flex:1;border:1px solid transparent;border-radius:9px;padding:10px 5px;background:transparent;color:var(--text-secondary);font:700 10px "Exo 2",sans-serif}
+.bc-battle-view-btn.active{background:var(--accent-gradient);color:#111;box-shadow:0 3px 14px #ff980044}
+.bc-arena-3d{display:block;position:relative;min-height:290px;aspect-ratio:1/1;background:#080b12}
+#bc-battle3d-view{position:absolute;inset:0}
+#bc-battle3d-view canvas{width:100%;height:100%;display:block}
+.bc-3d-hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.bc-3d-hud-card{min-width:0;width:46%;padding:7px 8px;border-radius:9px;background:#111722dd;border:1px solid #ffffff22;color:#fff;font:11px "Exo 2",sans-serif}
+.bc-3d-hud-card b,.bc-3d-hud-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc3d-meter{height:5px;background:#39404d;border-radius:8px;overflow:hidden;margin:5px 0}
+.bc3d-meter i{display:block;width:100%;height:100%;background:#ff9800}
+#bc3d-status{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;padding:6px;border-radius:8px;background:#111722cc;color:#ffbd55;font:700 11px "Exo 2",sans-serif;pointer-events:none}
+</style>
+<script id="bc-battle3d-integration">
+(()=> {
+ let view='2d', engine=null, loading=null;
+ window.bcGetBattleView=()=>view;
+ window.bc3DBattleRunning=()=>!!(engine&&engine.isRunning&&engine.isRunning());
+ window.bcGetBattleCombos=()=>({bey1:state.battle.bey1,bey2:state.battle.bey2,mode:state.battle.mode});
+ window.bcIsOnlineBattle=()=>!!bcOnlineBattle;
+ window.bcSetBattleView=(v)=>{
+  if(bcOnlineBattle){alert('Le battaglie LIVE restano in 2D.');return;}
+  if(state.battle.mode==='rewards'){alert('La modalità Monete e XP resta in 2D.');return;}
+  view=v;
+  document.getElementById('bc-arena-2d').style.display=v==='2d'?'flex':'none';
+  document.getElementById('bc-arena-3d').style.display=v==='3d'?'block':'none';
+  document.getElementById('bc-view-2d').classList.toggle('active',v==='2d');
+  document.getElementById('bc-view-3d').classList.toggle('active',v==='3d');
+  if(v==='3d') load3D().then(()=>engine&&engine.resize());
+  else if(engine) engine.stop();
+  const btn=document.getElementById('btn-start-battle');
+  if(btn&&!state.battle.battling)btn.innerText=v==='3d'?'▶ AVVIA BATTAGLIA 3D':'AVVIA BATTAGLIA';
+ };
+ async function load3D(){
+  if(engine)return;
+  if(loading)return loading;
+  loading=new Promise((resolve,reject)=>{
+   const init=()=>{try{engine=createEngine();resolve(engine)}catch(e){console.error(e);document.getElementById('bc3d-status').textContent='Errore inizializzazione 3D';reject(e)}};
+   if(window.THREE)init();
+   else{let sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';sc.onload=init;sc.onerror=()=>{document.getElementById('bc3d-status').textContent='Impossibile caricare il motore 3D. Controlla la connessione.';reject(Error('Three.js non caricato'))};document.head.appendChild(sc)}
+  });
+  return loading;
+ }
+ function createEngine(){
+  const root=document.getElementById('bc-battle3d-view'),scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x080b12);
+  const camera=new THREE.PerspectiveCamera(43,1,.1,100);camera.position.set(0,12.8,17.2);camera.lookAt(0,0,0);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xb9d8ff,0x15111c,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-5,10,6);scene.add(light);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:0x202632,metalness:.4,roughness:.7}));floor.rotation.x=-Math.PI/2;floor.position.y=-.16;scene.add(floor);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(5,.18,12,80),new THREE.MeshStandardMaterial({color:0xff9800,metalness:.4,roughness:.4}));ring.rotation.x=Math.PI/2;ring.position.y=.04;scene.add(ring);
+  for(let i=0;i<8;i++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,1.5),new THREE.MeshStandardMaterial({color:0x374151}));rail.position.set(Math.sin(i*Math.PI/4)*4.65,.04,Math.cos(i*Math.PI/4)*4.65);rail.rotation.y=i*Math.PI/4;scene.add(rail)}
+  const profiles={'Gear Flat':[1.45,1.3,.65,1.25,1.2],'Flat':[1.25,1.2,.7,1.1,1.15],'Rush':[1.25,1.1,.8,.8,1],'Jolt':[.8,.8,1.1,.6,.8],'Hexa':[.7,.65,1.3,.5,.85],'Ball':[.7,.65,1.25,.4,.85],'Orb':[.65,.55,1.35,.35,.8],'Needle':[.85,.7,1.1,.65,1],'Taper':[1,.9,.95,.8,1],default:[1,.9,1,.8,1]};
+  let tops=[],running=false,last=0,raf=0,disposed=false;
+  function colorFor(b,i){let c=b&&b.color;if(typeof c==='string'&&/^#?[0-9a-f]{6}$/i.test(c))return parseInt(c.replace('#',''),16);return i?0xff5577:0x37b9ff}
+  function makeTop(color,slot){let g=new THREE.Group(),model=new THREE.Group(),blade=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.32}),dark=new THREE.MeshStandardMaterial({color:0x303744,metalness:.5,roughness:.4}),gold=new THREE.MeshStandardMaterial({color:0xffb52e,metalness:.5,roughness:.3});
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.82,.18,32),mat);base.position.y=.28;blade.add(base);
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.8,.65,.16,12),gold);upper.position.y=.39;blade.add(upper);
+   for(let i=0;i<6;i++){let fin=new THREE.Mesh(new THREE.BoxGeometry(.28,.14,.72),mat);fin.position.set(Math.cos(i*Math.PI/3)*.72,.38,Math.sin(i*Math.PI/3)*.72);fin.rotation.y=-i*Math.PI/3;blade.add(fin)}
+   let rat=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.18,8),dark);rat.position.y=.18;model.add(rat);
+   let bit=new THREE.Mesh(new THREE.ConeGeometry(.16,.22,10),gold);bit.position.y=-.02;model.add(bit);
+   blade.position.y=.22;model.add(blade);model.position.y=.14;g.add(model);g.scale.setScalar(.58);g.userData.blade=blade;scene.add(g);return g;
+  }
+  function getBit(b){return b.bit_name||b.bit||'default'}
+  function build(){
+   tops.forEach(t=>scene.remove(t.mesh));tops=[];
+   const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];
+   if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}
+   bs.forEach((b,i)=>{const mesh=makeTop(colorFor(b,i),i),bit=getBit(b);mesh.position.set(i?2.3:-2.3,.12,0);tops.push({mesh,x:i?2.3:-2.3,z:0,vx:i?-1.2:1.2,vz:i?.35:-.35,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false})});
+   [1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});
+   document.getElementById('bc3d-status').textContent='Combo caricati. Premi Avvia battaglia 3D.';return true;
+  }
+  function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  function start(){if(running){stop();return}if(!tops.length&&!build())return;if(!tops.length)return;running=true;last=performance.now();document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
+  function stop(){running=false;document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta.'}
+  function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000||.016);last=now;
+   if(running){for(const t of tops){if(!t.active)continue;const p=profiles[t.bit]||profiles.default,a=Math.atan2(t.z,t.x);t.stamina=Math.max(0,t.stamina-dt*(2.5+p[4]*1.4));t.vx+=-Math.sin(a)*p[1]*.2*dt+Math.cos(t.phase)*p[0]*.15*dt;t.vz+=Math.cos(a)*p[1]*.2*dt+Math.sin(t.phase)*p[0]*.15*dt;t.x+=t.vx*dt;t.z+=t.vz*dt;if(Math.hypot(t.x,t.z)>4.35){const d=Math.hypot(t.x,t.z)||1;t.x=t.x/d*4.3;t.z=t.z/d*4.3;t.vx=-t.vx*.8;t.vz=-t.vz*.8;t.stamina-=1.5}t.phase+=dt*2;t.mesh.position.set(t.x,.12,t.z);t.mesh.rotation.y+=dt*(t.stamina>0?14*t.stamina/100:2);if(t.stamina<=0){t.active=false;t.fall=0;t.finish=true}}
+    if(tops[0]?.active&&tops[1]?.active){let dx=tops[1].x-tops[0].x,dz=tops[1].z-tops[0].z,d=Math.hypot(dx,dz);if(d<1.12){let nx=dx/(d||1),nz=dz/(d||1);tops.forEach((t,i)=>{t.vx+=(i===0?-nx:nx)*.9;t.vz+=(i===0?-nz:nz)*.9;t.stamina-=.8})}}
+   }
+   tops.forEach((t,i)=>{if(t.finish){t.fall+=dt;if(t.fall<.9){let w=Math.sin(t.fall*12)*.17*t.fall/.9;t.mesh.rotation.z=w;t.mesh.rotation.x=Math.cos(t.fall*12)*.1*t.fall/.9}else{let k=Math.min(1,(t.fall-.9)/.42);t.mesh.rotation.z=Math.PI/2*k;t.mesh.rotation.x=0;if(k>=1)t.finish=false}}
+    const n=i+1;document.getElementById('bc3d-bar'+n).style.width=t.stamina+'%';document.getElementById('bc3d-st'+n).textContent=Math.round(t.stamina)+'%';
+   });
+   if(running&&tops.every(t=>!t.active)) {running=false;document.getElementById('bc3d-status').textContent='Battaglia terminata · simulazione 3D';}
+   renderer.render(scene,camera)
+  }
+  resize();window.addEventListener('resize',resize);build();raf=requestAnimationFrame(frame);
+  return {start,stop,resize,build};
+ }
+ window.bcStart3DBattle=async()=>{if(bcIsOnlineBattle()){alert('Le battaglie LIVE restano in 2D.');return}try{await load3D();if(view!=='3d')window.bcSetBattleView('3d');engine.start()}catch(e){console.error(e)}};
+ window.bcStop3DBattle=()=>engine&&engine.stop();
 })();
 </script>
 </body>
