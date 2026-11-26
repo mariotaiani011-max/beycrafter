@@ -4840,7 +4840,7 @@ const RAIL_NODES = [];
   bey.vy+=bpy*(0.035*(bp.drive-1)*speedFactor);
   bey.vx-=bpx*(0.035*(bp.center-1)*speedFactor);
   bey.vy-=bpy*(0.035*(bp.center-1)*speedFactor);
-  let orbitPulse=Math.sin((nowFrame||performance.now())/850+(bey.spinAngle||0))*0.018*(bp.orbit-1);
+  let orbitPulse=Math.sin(performance.now()/850+(bey.spinAngle||0))*0.018*(bp.orbit-1);
   bey.vx+=tbx*orbitPulse; bey.vy+=tby*orbitPulse;
  }
 
