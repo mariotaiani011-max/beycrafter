@@ -8355,6 +8355,22 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   const railPath=[];const path=railPath;for(let i=0;i<=70;i++){const th=thc+(2*Math.PI-2*thc)*i/70;path.push(pol(Rc,th))}
   path.push([-4,13.2],[0,12.2],[4,13.2]);
   for(let i=0;i<path.length;i++)path[i]=[-path[i][0],-path[i][1]];   // la V (fine del rail) sta sul retro, opposta alle tasche
+  // Tabella ad ascissa curvilinea: il Bey avanza lungo la linea vera senza inseguire ogni frame il punto più vicino (causa di scatti).
+  const railCum=[0];
+  for(let i=0;i<railPath.length;i++){const a=railPath[i],b=railPath[(i+1)%railPath.length];railCum.push(railCum[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
+  const railTotal=railCum[railCum.length-1];
+  function railPointAt(distance){
+   let d=((distance%railTotal)+railTotal)%railTotal,idx=0;
+   while(idx<railPath.length-1&&railCum[idx+1]<d)idx++;
+   const a=railPath[idx],b=railPath[(idx+1)%railPath.length],len=railCum[idx+1]-railCum[idx]||1,u=(d-railCum[idx])/len;
+   return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u};
+  }
+  function sampleRail(distance){
+   const p=railPointAt(distance),before=railPointAt(distance-.28),after=railPointAt(distance+.28);
+   let tx=after.x-before.x,tz=after.z-before.z,l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+   let nx=-tz,nz=tx;if(nx*p.x+nz*p.z>0){nx=-nx;nz=-nz}
+   return {...p,tx,tz,nx,nz};
+  }
   {const n=path.length,pos=[],idx=[],tp=[];
    for(let i=0;i<n;i++){const a=path[(i+n-1)%n],b=path[(i+1)%n];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
     let nx=-tz,nz=tx;if(nx*path[i][0]+nz*path[i][1]>0){nx=-nx;nz=-nz}   // normale verso il centro
@@ -8433,13 +8449,13 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   // raggio massimo del centro del bey: segue il rail, compresa la "V" davanti all'Xtreme Zone
   function edgeAt(th){const a=Math.PI-Math.abs(th);if(a>=thc)return EDGE0;const cp=[[0,12.2],[16.9*dr,13.8],[thc,Rc]];for(let i=1;i<cp.length;i++){if(a<=cp[i][0]){const p=cp[i-1],q=cp[i],k=(a-p[0])/((q[0]-p[0])||1);return p[1]+(q[1]-p[1])*k-(Rc-EDGE0)}}return EDGE0}
    function nearestRail(x,z){
-    let best=Infinity,hit=null;
+    let best=Infinity,bestS=0;
     for(let i=0;i<railPath.length;i++){
      const a=railPath[i],b=railPath[(i+1)%railPath.length],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1;
      const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),px=a[0]+dx*u,pz=a[1]+dz*u,d2=(x-px)*(x-px)+(z-pz)*(z-pz);
-     if(d2<best){best=d2;const len=Math.sqrt(l2);let tx=dx/len,tz=dz/len,nx=-tz,nz=tx;if(nx*px+nz*pz>0){nx=-nx;nz=-nz}hit={x:px,z:pz,tx,tz,nx,nz}}
+     if(d2<best){best=d2;bestS=railCum[i]+u*Math.sqrt(l2)}
     }
-    return hit?{...hit,distance:Math.sqrt(best)}:{x:0,z:0,tx:1,tz:0,nx:0,nz:-1,distance:Infinity};
+    return {...sampleRail(bestS),s:bestS,distance:Math.sqrt(best)};
    }
   const ZX={name:'Xtreme Finish',pts:3,th:0,r:18.4,floor:-3},ZOL={name:'Over Finish',pts:2,th:-50*dr,r:18.9,floor:-2.4},ZOR={name:'Over Finish',pts:2,th:50*dr,r:18.9,floor:-2.4};
   function zoneAt(th){const a=Math.abs(th);if(a<tx0)return ZX;if(a>tO1&&a<tO2)return th>0?ZOR:ZOL;return null}
@@ -8472,14 +8488,14 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];
    if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}
    bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),bit=getBit(b),x0=i?8.4:-8.4;
-    const launchAngle=(i?Math.PI:0)+(Math.random()-.5)*.8,launchSpeed=((Number(b.attack)||50)/75+1.4)*((D.R/113)*60);const t={mesh:m.wrap,spin:m.spin,data:b,x:x0,z:0,vx:Math.cos(launchAngle+Math.PI/2)*launchSpeed,vz:Math.sin(launchAngle+Math.PI/2)*launchSpeed,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,vio:0,inPocket:false,pocketed:false,pk:null,endTime:0,spinDir:i?-1:1,swirl:i?-1:1,form:.93+Math.random()*.14,wobble:.03+Math.random()*.08,orbitR:(30+Math.random()*28)*(D.R/113),launchTimer:(b.bey_type==='Attacco'||b.bey_type==='Equilibrio')?110:0,knockedTimer:0,railCooldown:0,railRide:0,railDir:1,railTx:0,railTz:1,seed:i*2.4,mass:b.bey_type==='Difesa'?1.55:b.bey_type==='Resistenza'?1.8:1.5,radius:18*(D.R/113),dashTimer:0,dashDist:0,isDashing:false};
+    const launchAngle=(i?Math.PI:0)+(Math.random()-.5)*.8,launchSpeed=((Number(b.attack)||50)/75+1.4)*((D.R/113)*60);const t={mesh:m.wrap,spin:m.spin,data:b,x:x0,z:0,vx:Math.cos(launchAngle+Math.PI/2)*launchSpeed,vz:Math.sin(launchAngle+Math.PI/2)*launchSpeed,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,vio:0,inPocket:false,pocketed:false,pk:null,endTime:0,spinDir:i?-1:1,swirl:i?-1:1,form:.93+Math.random()*.14,wobble:.03+Math.random()*.08,orbitR:(30+Math.random()*28)*(D.R/113),launchTimer:(b.bey_type==='Attacco'||b.bey_type==='Equilibrio')?110:0,knockedTimer:0,railCooldown:0,railRide:0,railS:0,railRemaining:0,railDir:1,railTx:0,railTz:1,seed:i*2.4,mass:b.bey_type==='Difesa'?1.55:b.bey_type==='Resistenza'?1.8:1.5,radius:18*(D.R/113),dashTimer:0,dashDist:0,isDashing:false};
     tops.push(t);place(t)});
    [1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});
    document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · combo caricati. Premi Avvia battaglia 3D.';return true;
   }
   function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-  function start(){if(running){stop();return}if(!tops.length||tops.every(t=>!t.active&&!t.finish)){if(!build())return}if(!tops.length)return;running=true;last=performance.now();document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
-  function stop(){running=false;document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta.'}
+  function start(){if(running){stop();return}if(!tops.length||tops.every(t=>!t.active)){if(!build())return}if(!tops.length)return;running=true;last=performance.now();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='INTERROMPI BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
+  function stop(){running=false;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
   function endText(){const pk=tops.find(t=>t.pocketed);let msg;
    if(pk){const w=tops.find(t=>t!==pk);msg='Vince '+w.name+' · '+pk.pk.z.name+' (+'+pk.pk.z.pts+' pt)'}
    else{const w=tops[0].endTime>=tops[1].endTime?tops[0]:tops[1];msg='Vince '+w.name+' · Spin Finish (+1 pt)'}
@@ -8540,26 +8556,25 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
       // Aggancio rail deterministico: basta entrare nella fascia con velocità tangenziale reale.
       let rh=nearestRail(t.x,t.z);
       if(t.railRide>0){
-       const targetX=rh.x+rh.nx*1.72,targetZ=rh.z+rh.nz*1.72;
-       const along=t.vx*rh.tx+t.vz*rh.tz;
-       if(Math.abs(along)>1)t.railDir=along>0?1:-1;
-       const tx=rh.tx*t.railDir,tz=rh.tz*t.railDir;
-       const targetSpeed=(2.25+p.drive*.45)*5*vScale*(.9+.1*p.rail);
-       const blend=Math.min(1,dt*11);
-       t.x+=(targetX-t.x)*Math.min(1,dt*7);t.z+=(targetZ-t.z)*Math.min(1,dt*7);
-       t.vx+=(tx*targetSpeed-t.vx)*blend;t.vz+=(tz*targetSpeed-t.vz)*blend;
-       // Avanza davvero lungo la Xtreme Line, non resta soltanto incollato al punto di contatto.
-       t.x=targetX+tx*targetSpeed*dt;t.z=targetZ+tz*targetSpeed*dt;
-       t.railTx=tx;t.railTz=tz;t.railRide=Math.max(0,t.railRide-dt);
+       const railSpeed=68+p.drive*9;
+       const travel=Math.min(t.railRemaining,railSpeed*dt);
+       t.railS=(t.railS||0)+t.railDir*travel;
+       t.railRemaining=Math.max(0,t.railRemaining-travel);
+       const rp=sampleRail(t.railS),targetX=rp.x+rp.nx*1.72,targetZ=rp.z+rp.nz*1.72;
+       const tx=rp.tx*t.railDir,tz=rp.tz*t.railDir;
+       t.x=targetX;t.z=targetZ;t.vx=tx*railSpeed;t.vz=tz*railSpeed;
+       t.railTx=tx;t.railTz=tz;t.railRide=t.railRemaining>0?1:0;
        t.railSparks=(t.railSparks||0)+dt;
-       if(t.railRide<=0){const target=tops.find(q=>q!==t);const ang=target?Math.atan2(target.z-t.z,target.x-t.x):Math.atan2(t.railTz,t.railTx);const attackSpeed=(9+(Number(t.data?.attack)||50)/12)*vScale*(.3+.7*staminaRatio);t.vx=Math.cos(ang)*attackSpeed;t.vz=Math.sin(ang)*attackSpeed;t.isDashing=true;t.dashTimer=25/60;t.dashDist=0;t.railCooldown=30/60;t.vio=Math.max(t.vio,1.1)}
-       rh=nearestRail(t.x,t.z);
+       if(t.railRemaining<=0){
+        const target=tops.find(q=>q!==t),ang=target?Math.atan2(target.z-t.z,target.x-t.x):Math.atan2(t.railTz,t.railTx);
+        const attackSpeed=(9+(Number(t.data?.attack)||50)/12)*vScale*(.3+.7*staminaRatio);
+        t.vx=Math.cos(ang)*attackSpeed;t.vz=Math.sin(ang)*attackSpeed;t.isDashing=true;t.dashTimer=25/60;t.dashDist=0;t.railCooldown=30/60;t.vio=Math.max(t.vio,1.1);
+       }
       }else if(t.railCooldown<=0&&rh.distance<=D.BEY_R+RW*.5&&sp>5*vScale&&p.rail>.6){
        const along=t.vx*rh.tx+t.vz*rh.tz;
        t.railDir=Math.abs(along)>.15?(along>0?1:-1):t.spinDir;
-       t.railTx=rh.tx*t.railDir;t.railTz=rh.tz*t.railDir;
-       t.railRide=.85+p.rail*.28;t.vio=Math.max(t.vio,.9);
-       t.x=rh.x+rh.nx*1.72;t.z=rh.z+rh.nz*1.72;
+       t.railS=rh.s;t.railRemaining=railTotal*.46;t.railRide=1;t.railTx=rh.tx*t.railDir;t.railTz=rh.tz*t.railDir;t.vio=Math.max(t.vio,.9);
+       const target=sampleRail(t.railS);t.x=target.x+target.nx*1.72;t.z=target.z+target.nz*1.72;
        document.getElementById('bc3d-status').textContent=t.name+' ha agganciato la Xtreme Line!';
       }else t.railCooldown=Math.max(0,t.railCooldown-dt);
       if(t.railRide<=0){t.x+=t.vx*dt;t.z+=t.vz*dt}
@@ -8598,7 +8613,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
     place(t);
     const n=i+1;document.getElementById('bc3d-bar'+n).style.width=t.stamina+'%';document.getElementById('bc3d-st'+n).textContent=Math.round(t.stamina)+'%';
    });
-   if(running&&tops.length&&(tops.some(t=>t.pocketed)||tops.every(t=>!t.active))){running=false;endText()}
+   if(running&&tops.length&&(tops.some(t=>t.pocketed)||tops.every(t=>!t.active))){running=false;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}
    renderer.render(scene,camera)
   }
   resize();window.addEventListener('resize',resize);build();raf=requestAnimationFrame(frame);
