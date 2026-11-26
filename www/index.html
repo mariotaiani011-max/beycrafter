@@ -8493,12 +8493,12 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   const ZX={name:'Xtreme Finish',pts:3,th:0,r:18.4,floor:-3},ZOL={name:'Over Finish',pts:2,th:-50*dr,r:18.9,floor:-2.4},ZOR={name:'Over Finish',pts:2,th:50*dr,r:18.9,floor:-2.4};
   function zoneAt(th){const a=Math.abs(th);if(a<tx0)return ZX;if(a>tO1&&a<tO2)return th>0?ZOR:ZOL;return null}
   let tops=[],running=false,last=0,raf=0,disposed=false,clock=0,battleEnded=false;
-  function colorFor(b,i){let c=b&&b.color;if(typeof c==='string'&&/^#?[0-9a-f]{6}$/i.test(c))return parseInt(c.replace('#',''),16);return i?0xff5577:0x37b9ff}
+  function colorFor(b,i){return i?0xd92332:0x0878e8}
 
   // Bey in scala reale: Ø 4,7 cm · altezza ≈ 3,6 cm (punta a y=0)
-  function makeTop(color){const wrap=new THREE.Group(),spin=new THREE.Group();wrap.rotation.order='YXZ';
+  function makeTop(color,index){const wrap=new THREE.Group(),spin=new THREE.Group();wrap.rotation.order='YXZ';
    const mat=new THREE.MeshStandardMaterial({color,metalness:.72,roughness:.28}),dark=new THREE.MeshStandardMaterial({color:0x303744,metalness:.5,roughness:.4}),gold=new THREE.MeshStandardMaterial({color:0xffb52e,metalness:.5,roughness:.3}),steel=new THREE.MeshStandardMaterial({color:0xaab2c0,metalness:.8,roughness:.25});
-   if(window.bcBeyModelTemplate){const model=window.bcBeyModelTemplate.clone(true),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),diam=Math.max(size.x,size.z)||1,scale=4.6/diam;model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=mat.clone();}});spin.add(model)}else{
+   if(window.bcBeyModelTemplate){const model=window.bcBeyModelTemplate.clone(true),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),diam=Math.max(size.x,size.z)||1,scale=4.6/diam;model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.geometry=o.geometry.clone();const p=o.geometry.getAttribute('position');let maxR=0;for(let v=0;v<p.count;v++)maxR=Math.max(maxR,Math.hypot(p.getX(v),p.getZ(v)));const body=new THREE.Color(color),silver=new THREE.Color(0xc5ccd6),arr=new Float32Array(p.count*3);for(let v=0;v<p.count;v++){const r=Math.hypot(p.getX(v),p.getZ(v)),c=r>maxR*.72?silver:body;arr[v*3]=c.r;arr[v*3+1]=c.g;arr[v*3+2]=c.b;}o.geometry.setAttribute('color',new THREE.BufferAttribute(arr,3));o.material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.78,roughness:.27});}});spin.add(model)}else{
    const bit=new THREE.Mesh(new THREE.ConeGeometry(.55,1,16),gold);bit.rotation.x=Math.PI;bit.position.y=.5;spin.add(bit);
    const rat=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,.9,8),dark);rat.position.y=1.45;spin.add(rat);
    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2,.8,40),mat);base.position.y=2.3;spin.add(base);
