@@ -4529,41 +4529,11 @@ const RAIL_NODES = [];
  ctx.drawImage(getCachedArenaBackground(), 0, 0);
  }
 
- function startBattle() {
- if (!state.battle.bey1 || !state.battle.bey2 || state.battle.battling) return;
- state.battle.battling = true;
- // Durante il combattimento sospende gli effetti decorativi più costosi.
- document.body.classList.add('bc-battle-performance');
- updateBattleButtonState();
-
- if (battleAnimId) cancelAnimationFrame(battleAnimId);
-
- const b1 = state.battle.bey1;
- const b2 = state.battle.bey2;
-
- const isRewardBattle = !!state.battle.rewardSimulation;
- document.getElementById('battle-bey1-lbl').innerText = b1.name.slice(0, 10);
- document.getElementById('battle-bey2-lbl').innerText = b2.name.slice(0, 10);
- document.getElementById('battle-result-card').style.display = isRewardBattle ? 'none' : 'block';
- document.getElementById('battle-winner-title').innerText = 'COMBATTIMENTO IN CORSO...';
- const rewardStaminaCard = document.getElementById('reward-stamina-card');
- if (rewardStaminaCard) rewardStaminaCard.style.display = isRewardBattle ? 'block' : 'none';
- if (isRewardBattle) {
-   document.getElementById('reward-stamina-title').innerText = 'STAMINA IN BATTAGLIA';
-   document.getElementById('reward-sta1-lbl').innerText = b1.name.slice(0, 10);
-   document.getElementById('reward-sta2-lbl').innerText = b2.name.slice(0, 10);
-   document.getElementById('reward-stamina-reason').innerText = 'La resistenza dei Bey si aggiorna in tempo reale.';
- }
- const sta1BarEl = document.getElementById(isRewardBattle ? 'reward-sta1-bar' : 'battle-sta1-bar');
- const sta1ValEl = document.getElementById(isRewardBattle ? 'reward-sta1-val' : 'battle-sta1-val');
- const sta2BarEl = document.getElementById(isRewardBattle ? 'reward-sta2-bar' : 'battle-sta2-bar');
- const sta2ValEl = document.getElementById(isRewardBattle ? 'reward-sta2-val' : 'battle-sta2-val');
-
- const cvs = document.getElementById('arena-canvas');
- const ctx = cvs.getContext('2d');
- const cx = ARENA.cx, cy = ARENA.cy, rOuter = ARENA.R;
-
- function createPhysicsBey(beyData, startAngle) {
+ 
+/* Shared Beycrafter physics: exact 2D simulation, independent from its renderer. */
+window.bcBattlePhysicsGeometry={arena:ARENA,railNodes:RAIL_NODES,pockets:POCKETS};
+window.bcCreateSharedBattlePhysics=function(){let emitSparks=()=>{};function spawnSparks(...args){try{emitSparks(...args)}catch(e){}}
+function createPhysicsBey(beyData, startAngle) {
  const type = beyData.bey_type;
  const isDragoon = isDragoonBey(beyData);
  const rpmF = (state.battle.mode === 'deck' && beyData.launchRpm)
@@ -4596,8 +4566,8 @@ const RAIL_NODES = [];
  type: type,
  isDragoon: isDragoon,
  rpmF: rpmF,
- x: cx + Math.cos(startAngle) * startR,
- y: cy + Math.sin(startAngle) * startR,
+ x: ARENA.cx + Math.cos(startAngle) * startR,
+ y: ARENA.cy + Math.sin(startAngle) * startR,
  vx: vx,
  vy: vy,
  radius: 18, 
@@ -4629,57 +4599,7 @@ const RAIL_NODES = [];
  launchTimer: (type === 'Attacco' || type === 'Equilibrio') ? 110 : 0
  };
  }
-
- let pBey1 = createPhysicsBey(b1, 0);
- let pBey2 = createPhysicsBey(b2, Math.PI);
-
- function onlineBeySnapshot(bey) {
-  return {
-   x:bey.x,y:bey.y,vx:bey.vx,vy:bey.vy,spinAngle:bey.spinAngle,
-   stamina:bey.stamina,maxStamina:bey.maxStamina,inPocket:!!bey.inPocket,
-   pocketed:!!bey.pocketed,finishType:bey.finishType||'',onRail:!!bey.onRail,
-   railIndex:bey.railIndex,railDir:bey.railDir,railCooldown:bey.railCooldown,
-   isDashing:!!bey.isDashing,dashTimer:bey.dashTimer,dashDist:bey.dashDist,
-   knockedTimer:bey.knockedTimer,launchTimer:bey.launchTimer,
-   form:bey.form,wobble:bey.wobble,homeAngle:bey.homeAngle,homeR:bey.homeR,orbitR:bey.orbitR
-  };
- }
- function publishOnlineSnapshot(finished) {
-  const session=bcOnlineBattle;
-  if(!session||session.role!=='host'||!session.roomRef)return;
-  const payload={bey1:onlineBeySnapshot(pBey1),bey2:onlineBeySnapshot(pBey2),finished:!!finished,updatedAt:firebase.database.ServerValue.TIMESTAMP};
-  session.roomRef.child('live').set(payload).catch(e=>console.warn('Beycrafter online snapshot',e));
- }
-
- let sparks = [];
- let frameDt = 1 / 60;
- let collisionCooldown = 0;
- // Beycrafter Battle Engine: simulazione locale con qualità effetti adattiva,
- // qualità visiva adattiva e aggiornamenti DOM limitati.
- let bcLastFrameAt = 0, bcLastHudAt = 0, bcPerfWindowAt = 0, bcPerfFrames = 0;
- let bcBattleFps = 60, bcLowPerf = false, bcRecoveryFrames = 0;
- let bcBattleQuality = 'high';
- const BC_FRAME_INTERVAL = 1000 / 60;
- let BC_MAX_SPARKS = 72;
- // Qualità a tre livelli: mantiene la simulazione invariata e scala solo gli effetti.
-
- function spawnSparks(x, y, count = 10, isGreen = false) {
- if (!appSettings.animations || bcLowPerf || document.hidden) return;
- count = Math.min(count, Math.max(0, BC_MAX_SPARKS - sparks.length));
- for (let i = 0; i < count; i++) {
- let angle = Math.random() * Math.PI * 2;
- let spd = Math.random() * 4 + 2;
- sparks.push({
- x: x, y: y,
- vx: Math.cos(angle) * spd,
- vy: Math.sin(angle) * spd,
- life: 15,
- color: isGreen ? '#39D310' : (Math.random() > 0.5 ? '#FFEB3B' : '#FF9800')
- });
- }
- }
-
- function endDash(bey) {
+function endDash(bey) {
  if (!bey.isDashing) return;
  bey.isDashing = false;
  let bitNameStr = (bey.data.bit_name || bey.data.bit || "").toLowerCase();
@@ -4692,7 +4612,8 @@ const RAIL_NODES = [];
  bey.stamina = Math.max(0, bey.stamina - bey.maxStamina * lossPct / 100);
  }
 
- function updateBeyPhysics(bey, targetBey) {
+ 
+function updateBeyPhysics(bey, targetBey) {
  if (bey.pocketed) return;
 
  let staminaRatio = Math.max(0.1, bey.stamina / bey.maxStamina);
@@ -4703,15 +4624,15 @@ const RAIL_NODES = [];
  if (bey.knockedTimer > 0) bey.knockedTimer--;
 
  if (bey.inPocket) {
- bey.stamina = Math.max(0, bey.stamina - bey.pocketDrainRate * frameDt);
- let exitChance = 1 - Math.pow(1 - POCKET_EXIT_CHANCE_PER_SEC, frameDt);
+ bey.stamina = Math.max(0, bey.stamina - bey.pocketDrainRate * (1/60));
+ let exitChance = 1 - Math.pow(1 - POCKET_EXIT_CHANCE_PER_SEC, (1/60));
 
  if (bey.stamina > 0 && Math.random() < exitChance) {
  bey.inPocket = false;
- let pAng = Math.atan2(bey.pocketTarget.y - cy, bey.pocketTarget.x - cx);
- bey.x = cx + Math.cos(pAng) * (rOuter - 14);
- bey.y = cy + Math.sin(pAng) * (rOuter - 14);
- let angleOut = Math.atan2(cy - bey.y, cx - bey.x);
+ let pAng = Math.atan2(bey.pocketTarget.y - ARENA.cy, bey.pocketTarget.x - ARENA.cx);
+ bey.x = ARENA.cx + Math.cos(pAng) * (ARENA.R - 14);
+ bey.y = ARENA.cy + Math.sin(pAng) * (ARENA.R - 14);
+ let angleOut = Math.atan2(ARENA.cy - bey.y, ARENA.cx - bey.x);
  bey.vx = Math.cos(angleOut) * 5.5;
  bey.vy = Math.sin(angleOut) * 5.5;
  spawnSparks(bey.x, bey.y, 12, false);
@@ -4774,20 +4695,20 @@ const RAIL_NODES = [];
  return;
  }
 
- let dx = bey.x - cx;
- let dy = bey.y - cy;
+ let dx = bey.x - ARENA.cx;
+ let dy = bey.y - ARENA.cy;
  let distCenter = Math.sqrt(dx * dx + dy * dy);
  let invD = 1 / Math.max(distCenter, 0.001);
  let speedFactor = 0.4 + (0.6 * staminaRatio);
 
  if (bey.launchTimer > 0) {
  bey.launchTimer--;
- let targetR = rOuter - 18;
+ let targetR = ARENA.R - 18;
  let rDiff = targetR - distCenter;
  bey.vx += (dx * invD) * (rDiff * 0.12);
  bey.vy += (dy * invD) * (rDiff * 0.12);
  } else {
- let bowlPullForce = 0.15 + (distCenter / rOuter) * 0.18;
+ let bowlPullForce = 0.15 + (distCenter / ARENA.R) * 0.18;
  bey.vx -= (dx * invD) * bowlPullForce * speedFactor;
  bey.vy -= (dy * invD) * bowlPullForce * speedFactor;
  }
@@ -4895,11 +4816,11 @@ const RAIL_NODES = [];
  bey.y += bey.vy;
  if (bey.isDashing) bey.dashDist += Math.hypot(bey.vx, bey.vy);
 
- dx = bey.x - cx;
- dy = bey.y - cy;
+ dx = bey.x - ARENA.cx;
+ dy = bey.y - ARENA.cy;
  distCenter = Math.sqrt(dx * dx + dy * dy);
 
- if (distCenter > rOuter - 6) {
+ if (distCenter > ARENA.R - 6) {
  let inPocket = false;
 
  for (let pi = 0; pi < POCKETS.length && !inPocket; pi++) {
@@ -4915,7 +4836,7 @@ const RAIL_NODES = [];
  if (!inPocket && !bey.pocketed && !bey.inPocket) {
  let normX = dx / distCenter;
  let normY = dy / distCenter;
- bey.x = cx + normX * (rOuter - 6);
+ bey.x = ARENA.cx + normX * (ARENA.R - 6);
  let dot = bey.vx * normX + bey.vy * normY;
  bey.vx -= 1.6 * dot * normX;
  bey.vy -= 1.6 * dot * normY;
@@ -4931,7 +4852,8 @@ const RAIL_NODES = [];
  bey.stamina = Math.max(0, bey.stamina - staminaLoss);
  }
 
- function processPocketEntry(bey, pk) {
+ 
+function processPocketEntry(bey, pk) {
  bey.inPocket = true;
  bey.pocketTarget = pk;
  bey.x = pk.x;
@@ -4943,7 +4865,8 @@ const RAIL_NODES = [];
  bey.pocketDrainRate = bey.maxStamina / POCKET_DRAIN_SECONDS;
  }
 
- function handleBeyCollision(b1, b2) {
+ 
+function handleBeyCollision(b1, b2) {
  if (b1.pocketed || b2.pocketed || b1.inPocket || b2.inPocket) return;
 
  let dx = b2.x - b1.x;
@@ -4997,6 +4920,99 @@ const RAIL_NODES = [];
  spawnSparks((b1.x + b2.x) / 2, (b1.y + b2.y) / 2, Math.floor(impactSpd * 3) + 4);
  }
  }
+return {createBey:createPhysicsBey,update:updateBeyPhysics,collide:handleBeyCollision,processPocketEntry,endDash,setEffects(fn){emitSparks=typeof fn==='function'?fn:()=>{}},step(pair){handleBeyCollision(pair[0],pair[1]);updateBeyPhysics(pair[0],pair[1]);updateBeyPhysics(pair[1],pair[0]);return pair}};};
+function startBattle() {
+ if (!state.battle.bey1 || !state.battle.bey2 || state.battle.battling) return;
+ state.battle.battling = true;
+ // Durante il combattimento sospende gli effetti decorativi più costosi.
+ document.body.classList.add('bc-battle-performance');
+ updateBattleButtonState();
+
+ if (battleAnimId) cancelAnimationFrame(battleAnimId);
+
+ const b1 = state.battle.bey1;
+ const b2 = state.battle.bey2;
+ const bcSharedPhysics=window.bcCreateSharedBattlePhysics();
+
+ const isRewardBattle = !!state.battle.rewardSimulation;
+ document.getElementById('battle-bey1-lbl').innerText = b1.name.slice(0, 10);
+ document.getElementById('battle-bey2-lbl').innerText = b2.name.slice(0, 10);
+ document.getElementById('battle-result-card').style.display = isRewardBattle ? 'none' : 'block';
+ document.getElementById('battle-winner-title').innerText = 'COMBATTIMENTO IN CORSO...';
+ const rewardStaminaCard = document.getElementById('reward-stamina-card');
+ if (rewardStaminaCard) rewardStaminaCard.style.display = isRewardBattle ? 'block' : 'none';
+ if (isRewardBattle) {
+   document.getElementById('reward-stamina-title').innerText = 'STAMINA IN BATTAGLIA';
+   document.getElementById('reward-sta1-lbl').innerText = b1.name.slice(0, 10);
+   document.getElementById('reward-sta2-lbl').innerText = b2.name.slice(0, 10);
+   document.getElementById('reward-stamina-reason').innerText = 'La resistenza dei Bey si aggiorna in tempo reale.';
+ }
+ const sta1BarEl = document.getElementById(isRewardBattle ? 'reward-sta1-bar' : 'battle-sta1-bar');
+ const sta1ValEl = document.getElementById(isRewardBattle ? 'reward-sta1-val' : 'battle-sta1-val');
+ const sta2BarEl = document.getElementById(isRewardBattle ? 'reward-sta2-bar' : 'battle-sta2-bar');
+ const sta2ValEl = document.getElementById(isRewardBattle ? 'reward-sta2-val' : 'battle-sta2-val');
+
+ const cvs = document.getElementById('arena-canvas');
+ const ctx = cvs.getContext('2d');
+ const cx = ARENA.cx, cy = ARENA.cy, rOuter = ARENA.R;
+
+ function createPhysicsBey(beyData,startAngle){return bcSharedPhysics.createBey(beyData,startAngle)}
+
+
+ let pBey1 = createPhysicsBey(b1, 0);
+ let pBey2 = createPhysicsBey(b2, Math.PI);
+
+ function onlineBeySnapshot(bey) {
+  return {
+   x:bey.x,y:bey.y,vx:bey.vx,vy:bey.vy,spinAngle:bey.spinAngle,
+   stamina:bey.stamina,maxStamina:bey.maxStamina,inPocket:!!bey.inPocket,
+   pocketed:!!bey.pocketed,finishType:bey.finishType||'',onRail:!!bey.onRail,
+   railIndex:bey.railIndex,railDir:bey.railDir,railCooldown:bey.railCooldown,
+   isDashing:!!bey.isDashing,dashTimer:bey.dashTimer,dashDist:bey.dashDist,
+   knockedTimer:bey.knockedTimer,launchTimer:bey.launchTimer,
+   form:bey.form,wobble:bey.wobble,homeAngle:bey.homeAngle,homeR:bey.homeR,orbitR:bey.orbitR
+  };
+ }
+ function publishOnlineSnapshot(finished) {
+  const session=bcOnlineBattle;
+  if(!session||session.role!=='host'||!session.roomRef)return;
+  const payload={bey1:onlineBeySnapshot(pBey1),bey2:onlineBeySnapshot(pBey2),finished:!!finished,updatedAt:firebase.database.ServerValue.TIMESTAMP};
+  session.roomRef.child('live').set(payload).catch(e=>console.warn('Beycrafter online snapshot',e));
+ }
+
+ let sparks = [];
+ let frameDt = 1 / 60;
+ let collisionCooldown = 0;
+ // Beycrafter Battle Engine: simulazione locale con qualità effetti adattiva,
+ // qualità visiva adattiva e aggiornamenti DOM limitati.
+ let bcLastFrameAt = 0, bcLastHudAt = 0, bcPerfWindowAt = 0, bcPerfFrames = 0;
+ let bcBattleFps = 60, bcLowPerf = false, bcRecoveryFrames = 0;
+ let bcBattleQuality = 'high';
+ const BC_FRAME_INTERVAL = 1000 / 60;
+ let BC_MAX_SPARKS = 72;
+ // Qualità a tre livelli: mantiene la simulazione invariata e scala solo gli effetti.
+
+ function spawnSparks(x, y, count = 10, isGreen = false) {
+ if (!appSettings.animations || bcLowPerf || document.hidden) return;
+ count = Math.min(count, Math.max(0, BC_MAX_SPARKS - sparks.length));
+ for (let i = 0; i < count; i++) {
+ let angle = Math.random() * Math.PI * 2;
+ let spd = Math.random() * 4 + 2;
+ sparks.push({
+ x: x, y: y,
+ vx: Math.cos(angle) * spd,
+ vy: Math.sin(angle) * spd,
+ life: 15,
+ color: isGreen ? '#39D310' : (Math.random() > 0.5 ? '#FFEB3B' : '#FF9800')
+ });
+ }
+ }
+
+ function endDash(bey){bcSharedPhysics.endDash(bey)}
+ function updateBeyPhysics(bey,targetBey){bcSharedPhysics.setEffects(spawnSparks);bcSharedPhysics.update(bey,targetBey)}
+ function processPocketEntry(bey,pk){bcSharedPhysics.processPocketEntry(bey,pk)}
+ function handleBeyCollision(a,b){bcSharedPhysics.setEffects(spawnSparks);bcSharedPhysics.collide(a,b)}
+
 
  function gameLoop(timestamp) {
  const nowFrame = Number.isFinite(timestamp) ? timestamp : performance.now();
@@ -8352,9 +8368,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 
   // Xtreme Line: fascia verde sottile con dentini; passa davanti alle zone e fa una "V" verso il centro all'Xtreme Zone
   const Rc=17.05,thc=17.5*dr,RW=1.3;
-  const railPath=[];const path=railPath;for(let i=0;i<=70;i++){const th=thc+(2*Math.PI-2*thc)*i/70;path.push(pol(Rc,th))}
-  path.push([-4,13.2],[0,12.2],[4,13.2]);
-  for(let i=0;i<path.length;i++)path[i]=[-path[i][0],-path[i][1]];   // la V (fine del rail) sta sul retro, opposta alle tasche
+  const railPath=window.bcBattlePhysicsGeometry.railNodes.slice(0,-1).map(n=>[(n.x-window.bcBattlePhysicsGeometry.arena.cx)*(D.R/113),(n.y-window.bcBattlePhysicsGeometry.arena.cy)*(D.R/113)]);const path=railPath;
   // Tabella ad ascissa curvilinea: il Bey avanza lungo la linea vera senza inseguire ogni frame il punto più vicino (causa di scatti).
   const railCum=[0];
   for(let i=0;i<railPath.length;i++){const a=railPath[i],b=railPath[(i+1)%railPath.length];railCum.push(railCum[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
@@ -8477,145 +8491,27 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   function place(t){
    let x=t.x,z=t.z,y,tilt=0;
    if(t.pk){const k=Math.min(1,t.pk.k),e=k*k*(3-2*k),g=t.pk.z;x=t.pk.sx+(g.r*Math.sin(g.th)-t.pk.sx)*e;z=t.pk.sz+(g.r*Math.cos(g.th)-t.pk.sz)*e;y=t.pk.sy+(g.floor+.05-t.pk.sy)*e}
-   else{const r=Math.hypot(x,z);y=H(r);tilt=-Math.atan((H(r+.15)-H(Math.max(0,r-.15)))/.3)}
+   else if(t.inPocket){const pk=t.phys?.pocketTarget;y=pk?.id==='extreme_center'?-2.8:-2.2;tilt=0}else{const r=Math.hypot(x,z);y=H(r);tilt=-Math.atan((H(r+.15)-H(Math.max(0,r-.15)))/.3)}
    t.mesh.rotation.set(tilt+t.lean,Math.atan2(x,z),0);
    t.mesh.position.set(x,y+Math.abs(Math.sin(t.lean))*2,z);
   }
   function enterPocket(t,g){t.inPocket=true;t.pk={z:g,k:0,sx:t.x,sz:t.z,sy:H(Math.hypot(t.x,t.z))};t.vx=0;t.vz=0;t.vio=0;document.getElementById('bc3d-status').textContent=t.name+' è finito nella tasca ('+g.name+')!'}
   function exitPocket(t){const th=t.pk.z.th,r=edgeAt(th)-.8;t.inPocket=false;t.x=r*Math.sin(th);t.z=r*Math.cos(th);t.vx=-Math.sin(th)*1.5*S;t.vz=-Math.cos(th)*1.5*S;t.pk=null;document.getElementById('bc3d-status').textContent=t.name+' è uscito dalla tasca!'}
-  function build(){
-   battleEnded=false;clock=0;
-   tops.forEach(t=>scene.remove(t.mesh));tops=[];clock=0;
-   const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];
-   if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}
-   bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),bit=getBit(b),x0=i?8.4:-8.4;
-    const launchAngle=(i?Math.PI:0)+(Math.random()-.5)*.8,launchSpeed=((Number(b.attack)||50)/75+1.4)*((D.R/113)*60);const t={mesh:m.wrap,spin:m.spin,data:b,x:x0,z:0,vx:Math.cos(launchAngle+Math.PI/2)*launchSpeed,vz:Math.sin(launchAngle+Math.PI/2)*launchSpeed,stamina:100,phase:i*2.4,bit,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,vio:0,inPocket:false,pocketed:false,pk:null,endTime:0,spinDir:i?-1:1,swirl:i?-1:1,form:.93+Math.random()*.14,wobble:.03+Math.random()*.08,orbitR:(30+Math.random()*28)*(D.R/113),launchTimer:(b.bey_type==='Attacco'||b.bey_type==='Equilibrio')?110:0,knockedTimer:0,railCooldown:0,railRide:0,railS:0,railRemaining:0,railDir:1,railTx:0,railTz:1,seed:i*2.4,mass:b.bey_type==='Difesa'?1.55:b.bey_type==='Resistenza'?1.8:1.5,radius:18*(D.R/113),dashTimer:0,dashDist:0,isDashing:false};
-    tops.push(t);place(t)});
-   [1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});
-   document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · combo caricati. Premi Avvia battaglia 3D.';return true;
-  }
+  let sharedPhysics=null,physicsPair=[],physicsAccumulator=0;
+  function syncTop(t){const q=t.phys,sc=D.R/113;t.x=(q.x-150)*sc;t.z=(q.y-150)*sc;t.stamina=q.maxStamina>0?100*q.stamina/q.maxStamina:0;t.active=!q.pocketed&&q.stamina>0;t.inPocket=!!q.inPocket;t.pocketed=!!q.pocketed;t.spin.rotation.y=q.spinAngle||0;}
+  function build(){battleEnded=false;clock=0;physicsAccumulator=0;tops.forEach(t=>scene.remove(t.mesh));tops=[];physicsPair=[];const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}sharedPhysics=window.bcCreateSharedBattlePhysics();sharedPhysics.setEffects(()=>{});physicsPair=[sharedPhysics.createBey(bs[0],0),sharedPhysics.createBey(bs[1],Math.PI)];bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),q=physicsPair[i],t={mesh:m.wrap,spin:m.spin,data:b,phys:q,x:0,z:0,stamina:100,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,inPocket:false,pocketed:false,pk:null,endTime:0,vio:0};tops.push(t);syncTop(t);place(t)});[1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · motore fisico 2D condiviso. Premi Avvia battaglia 3D.';return true;}
   function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-  function start(){if(running){stop();return}if(battleEnded||!tops.length||tops.every(t=>!t.active)){if(!build())return}if(!tops.length)return;battleEnded=false;running=true;last=performance.now();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='INTERROMPI BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
-  function stop(){running=false;battleEnded=true;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
-  function endText(){const pk=tops.find(t=>t.pocketed);let msg;
-   if(pk){const w=tops.find(t=>t!==pk);msg='Vince '+w.name+' · '+pk.pk.z.name+' (+'+pk.pk.z.pts+' pt)'}
-   else{const w=tops[0].endTime>=tops[1].endTime?tops[0]:tops[1];msg='Vince '+w.name+' · Spin Finish (+1 pt)'}
-   document.getElementById('bc3d-status').textContent=msg}
+  function start(){if(running){stop();return}if(battleEnded||!tops.length||tops.every(t=>!t.active)){if(!build())return}physicsAccumulator=0;if(!tops.length)return;battleEnded=false;running=true;last=performance.now();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='INTERROMPI BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
+  function stop(){running=false;battleEnded=true;physicsAccumulator=0;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
+  function endText(){const a=tops[0]?.phys,b=tops[1]?.phys;let msg;if(a?.pocketed&&b?.pocketed)msg='PAREGGIO! · Entrambi i Bey sono finiti nelle tasche';else if(a?.pocketed||b?.pocketed){const loser=a?.pocketed?tops[0]:tops[1],winner=a?.pocketed?tops[1]:tops[0];msg='Vince '+winner.name+' · '+(loser.phys.finishType||loser.phys.pocketTarget?.name||'Pocket Finish')}else if(a?.stamina<=0&&b?.stamina<=0)msg='PAREGGIO! · Entrambi i Bey hanno esaurito la resistenza';else{const w=a?.stamina<=0?tops[1]:b?.stamina<=0?tops[0]:(tops[0].endTime>=tops[1].endTime?tops[0]:tops[1]);msg='Vince '+w.name+' · Spin Finish (+1 pt)'}document.getElementById('bc3d-status').textContent=msg}
   function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000||.016);last=now;
-   if(running){clock+=dt;
-    for(const t of tops){if(!t.active)continue;
-     t.vio=Math.max(0,t.vio-dt);
-     if(t.inPocket){t.pk.k+=dt*2.5;t.stamina=Math.max(0,t.stamina-100/POCKET_DRAIN*dt);t.spin.rotation.y+=dt*(t.stamina>0?14*t.stamina/100:2);
-      if(t.stamina<=0){t.active=false;t.finish=true;t.fall=0;t.pocketed=true;t.endTime=clock;t.fallDir=t.pk.z.th>=0?1:-1}
-      else if(Math.random()<1-Math.pow(1-POCKET_EXIT,dt))exitPocket(t);
-      continue}
-     const p=profiles[normalizeBit(t.bit)]||profiles.default;
-      const wp=D.R/113, vScale=wp*60, accelScale=wp*3600;
-      const staminaRatio=Math.max(.1,t.stamina/100);
-      const type=t.data?.bey_type||'Equilibrio';
-      const dx=t.x, dz=t.z, dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
-      const speedFactor=.4+.6*staminaRatio;
-      t.spinDir=t.spinDir||1;
-      if(t.knockedTimer>0)t.knockedTimer=Math.max(0,t.knockedTimer-dt*60);
-      if(t.launchTimer>0){
-       t.launchTimer=Math.max(0,t.launchTimer-dt*60);
-       const targetR=edgeAt(Math.atan2(t.x,t.z))-2.9, rDiff=targetR-dist;
-       t.vx+=ux*rDiff*.12*accelScale*dt;t.vz+=uz*rDiff*.12*accelScale*dt;
-      }else{
-       const bowlPull=.15+(dist/D.R)*.18;
-       t.vx-=ux*bowlPull*speedFactor*accelScale*dt;
-       t.vz-=uz*bowlPull*speedFactor*accelScale*dt;
-      }
-      if(type==='Attacco'){
-       if(t.stamina>35&&t.launchTimer<=0){t.vx+=ux*.06*speedFactor*accelScale*dt;t.vz+=uz*.06*speedFactor*accelScale*dt}
-      }else if(type==='Difesa'){
-       const f=.35*speedFactor*accelScale*dt;t.vx-=ux*f;t.vz-=uz*f;t.vx*=Math.pow(.99,dt*60);t.vz*=Math.pow(.99,dt*60);
-      }else if(type==='Resistenza'){
-       const diffR=dist-t.orbitR;t.vx-=ux*(diffR*.015)*accelScale*dt;t.vz-=uz*(diffR*.015)*accelScale*dt;
-       const tx=-uz*t.spinDir,tz=ux*t.spinDir;t.vx+=tx*t.swirl*.10*speedFactor*accelScale*dt;t.vz+=tz*t.swirl*.10*speedFactor*accelScale*dt;
-      }else if(t.stamina>25&&t.launchTimer<=0){
-       t.vx+=ux*.04*speedFactor*accelScale*dt;t.vz+=uz*.04*speedFactor*accelScale*dt;
-      }
-      // Bit: stessi coefficienti comportamentali del motore 2D, convertiti da px/frame a unità 3D.
-      if(t.launchTimer<=0&&!t.inPocket){
-       const tx=-uz*t.swirl,tz=ux*t.swirl;
-       t.vx+=ux*.035*(p.drive-1)*speedFactor*accelScale*dt;
-       t.vz+=uz*.035*(p.drive-1)*speedFactor*accelScale*dt;
-       t.vx-=ux*.035*(p.center-1)*speedFactor*accelScale*dt;
-       t.vz-=uz*.035*(p.center-1)*speedFactor*accelScale*dt;
-       const pulse=Math.sin(clock*60/850+t.phase)*.018*(p.orbit-1);
-       t.vx+=tx*pulse*accelScale*dt;t.vz+=tz*pulse*accelScale*dt;
-      }
-      // Irregolarità controllata come nel 2D, con intensità maggiore sulle punte aggressive.
-      const noise=(Math.random()-.5)*t.wobble*speedFactor*p.wobble*vScale*60;
-      const noise2=(Math.random()-.5)*t.wobble*speedFactor*p.wobble*vScale*60;
-      t.vx+=noise*dt;t.vz+=noise2*dt;
-      if(t.isDashing){t.dashTimer-=dt;t.dashDist+=Math.hypot(t.vx,t.vz)*dt;if(t.dashTimer<=0){t.isDashing=false;const free=normalizeBit(t.bit).includes('free'),ratio=Math.min(1,t.dashDist/(2*D.R));t.stamina=Math.max(0,t.stamina-(free?1:1+4*ratio))}}
-      let sp=Math.hypot(t.vx,t.vz),mx=(5+(Number(t.data?.attack)||50)/40)*(.3+.7*staminaRatio)*t.form*(.88+.12*p.drive)*vScale;
-      if(!t.isDashing&&t.knockedTimer<=0&&sp>mx){const k=Math.max(mx/sp,.92);t.vx*=k;t.vz*=k}
-      const frameDrain=t.railRide>0?.3:(type==='Attacco'?.40+Math.random()*.3:type==='Resistenza'?.10+Math.random()*.12:.22+Math.random()*.25)*(t.isDashing?1.3:1)*p.drain;
-      t.stamina=Math.max(0,t.stamina-frameDrain*dt*60);
-      // Aggancio rail deterministico: basta entrare nella fascia con velocità tangenziale reale.
-      let rh=nearestRail(t.x,t.z);
-      if(t.railRide>0){
-       const railSpeed=68+p.drive*9;
-       const travel=Math.min(t.railRemaining,railSpeed*dt);
-       t.railS=(t.railS||0)+t.railDir*travel;
-       t.railRemaining=Math.max(0,t.railRemaining-travel);
-       const rp=sampleRail(t.railS),targetX=rp.x+rp.nx*1.72,targetZ=rp.z+rp.nz*1.72;
-       const tx=rp.tx*t.railDir,tz=rp.tz*t.railDir;
-       t.x=targetX;t.z=targetZ;t.vx=tx*railSpeed;t.vz=tz*railSpeed;
-       t.railTx=tx;t.railTz=tz;t.railRide=t.railRemaining>0?1:0;
-       t.railSparks=(t.railSparks||0)+dt;
-       if(t.railRemaining<=0){
-        const target=tops.find(q=>q!==t),ang=target?Math.atan2(target.z-t.z,target.x-t.x):Math.atan2(t.railTz,t.railTx);
-        const attackSpeed=(9+(Number(t.data?.attack)||50)/12)*vScale*(.3+.7*staminaRatio);
-        t.vx=Math.cos(ang)*attackSpeed;t.vz=Math.sin(ang)*attackSpeed;t.isDashing=true;t.dashTimer=25/60;t.dashDist=0;t.railCooldown=30/60;t.vio=Math.max(t.vio,1.1);
-       }
-      }else if(t.railCooldown<=0&&rh.distance<=D.BEY_R+RW*.5&&sp>5*vScale&&p.rail>.6){
-       const along=t.vx*rh.tx+t.vz*rh.tz;
-       t.railDir=Math.abs(along)>.15?(along>0?1:-1):t.spinDir;
-       t.railS=rh.s;t.railRemaining=railTotal*.46;t.railRide=1;t.railTx=rh.tx*t.railDir;t.railTz=rh.tz*t.railDir;t.vio=Math.max(t.vio,.9);
-       const target=sampleRail(t.railS);t.x=target.x+target.nx*1.72;t.z=target.z+target.nz*1.72;
-       document.getElementById('bc3d-status').textContent=t.name+' ha agganciato la Xtreme Line!';
-      }else t.railCooldown=Math.max(0,t.railCooldown-dt);
-      if(t.railRide<=0){t.x+=t.vx*dt;t.z+=t.vz*dt}
-      const rr=Math.hypot(t.x,t.z),th=Math.atan2(t.x,t.z),edge=edgeAt(th);
-      if(!t.railRide&&rr>edge){const nx=t.x/rr,nz=t.z/rr,vr=t.vx*nx+t.vz*nz,g=zoneAt(th);
-       if(g&&t.vio>0&&vr>2*S){enterPocket(t,g)}
-       else{const corr=Math.min(rr-edge+.1,45*dt);t.x-=nx*corr;t.z-=nz*corr;if(vr>0){t.vx-=2.05*vr*nx;t.vz-=2.05*vr*nz;t.stamina-=1.5}}
-      }
-      t.phase+=dt*2;t.spin.rotation.y+=dt*(t.stamina>0?14*t.stamina/100:2);
-      if(t.stamina<=0&&!t.inPocket){t.active=false;t.fall=0;t.finish=true;t.endTime=clock}
-    }
-    if(tops[0]&&tops[1]&&tops[0].active&&tops[1].active&&!tops[0].inPocket&&!tops[1].inPocket){
-     const b1=tops[0],b2=tops[1],dx=b2.x-b1.x,dz=b2.z-b1.z,d=Math.hypot(dx,dz),minD=b1.radius+b2.radius;
-     if(d<minD&&d>0&&!b1.railRide&&!b2.railRide){
-      const nx=dx/d,nz=dz/d,overlap=minD-d;
-      b1.x-=nx*overlap*.5;b1.z-=nz*overlap*.5;b2.x+=nx*overlap*.5;b2.z+=nz*overlap*.5;
-      const kx=b1.vx-b2.vx,kz=b1.vz-b2.vz;
-      const impulse=2*(nx*kx+nz*kz)/(b1.mass+b2.mass);
-      const v1x=b1.vx,v1z=b1.vz,v2x=b2.vx,v2z=b2.vz;
-      b1.vx-=impulse*b2.mass*nx;b1.vz-=impulse*b2.mass*nz;
-      b2.vx+=impulse*b1.mass*nx;b2.vz+=impulse*b1.mass*nz;
-      const dv1=Math.hypot(b1.vx-v1x,b1.vz-v1z),dv2=Math.hypot(b2.vx-v2x,b2.vz-v2z);
-      if(dv1>=13*(D.R/113)*60&&!b1.railRide){b1.railCooldown=.5;b1.knockedTimer=50/60;b1.isDashing=false}
-      if(dv2>=13*(D.R/113)*60&&!b2.railRide){b2.railCooldown=.5;b2.knockedTimer=50/60;b2.isDashing=false}
-      const impact=Math.hypot(kx,kz)/((D.R/113)*60),damage=impact*8;
-      b1.stamina=Math.max(0,b1.stamina-damage*((Number(b2.data.attack)||50)/50));
-      b2.stamina=Math.max(0,b2.stamina-damage*((Number(b1.data.attack)||50)/50));
-      b1.vio=b2.vio=.9;
-      const kick=Math.min(8,impact*.16);
-      b1.vx-=nx*kick;b1.vz-=nz*kick;b2.vx+=nx*kick;b2.vz+=nz*kick;
-     }
-    }
-   }
+   if(running&&sharedPhysics&&physicsPair.length===2){physicsAccumulator=Math.min(.18,physicsAccumulator+dt);let ticks=0;while(physicsAccumulator>=1/60&&ticks<10&&running){const before=tops.map(t=>t.active);sharedPhysics.step(physicsPair);physicsAccumulator-=1/60;ticks++;clock+=1/60;tops.forEach((t,i)=>{syncTop(t);if(before[i]&&!t.active){t.finish=true;t.fall=0;t.endTime=clock;t.fallDir=i?-1:1}});if(tops.some(t=>t.phys.pocketed)||tops.every(t=>!t.active)){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}}}
    tops.forEach((t,i)=>{
     if(t.finish){t.fall+=dt;if(t.fall<.9){t.lean=Math.sin(t.fall*12)*.17*t.fall/.9*t.fallDir}else{const k=Math.min(1,(t.fall-.9)/.42);t.lean=t.fallDir*(Math.PI/2-.3)*k;if(k>=1)t.finish=false}}
     place(t);
     const n=i+1;document.getElementById('bc3d-bar'+n).style.width=t.stamina+'%';document.getElementById('bc3d-st'+n).textContent=Math.round(t.stamina)+'%';
    });
-   if(running&&tops.length&&(tops.some(t=>t.pocketed)||tops.every(t=>!t.active))){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}
+   if(running&&tops.length&&(tops.some(t=>t.phys?.pocketed)||tops.every(t=>!t.active))){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}
    renderer.render(scene,camera)
   }
   resize();window.addEventListener('resize',resize);build();raf=requestAnimationFrame(frame);
