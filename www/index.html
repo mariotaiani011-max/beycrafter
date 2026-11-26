@@ -4807,12 +4807,49 @@ const RAIL_NODES = [];
  }
  }
 
- bey.vx += (Math.random() - 0.5) * bey.wobble * speedFactor;
- bey.vy += (Math.random() - 0.5) * bey.wobble * speedFactor;
+ // Profilo comportamentale della Bit: indipendente dal tipo nominale del Bey.
+ const bitKey=(bey.data.bit_name||bey.data.bit||'').toLowerCase().replace(/\s*\([^)]*\)/,'').trim();
+ const bitProfile={
+ 'gear flat':{drive:1.55,orbit:1.35,center:0.65,wobble:1.25,drain:1.18,rail:1.2},
+ 'flat':{drive:1.35,orbit:1.2,center:0.7,wobble:1.1,drain:1.16,rail:1.1},
+ 'rush':{drive:1.28,orbit:1.12,center:0.82,wobble:0.85,drain:0.98,rail:0.9},
+ 'gear rush':{drive:1.42,orbit:1.22,center:0.75,wobble:1.05,drain:1.08,rail:1.08},
+ 'jolt':{drive:0.82,orbit:0.85,center:1.08,wobble:0.65,drain:0.78,rail:0.75},
+ 'hexa':{drive:0.72,orbit:0.7,center:1.35,wobble:0.55,drain:0.86,rail:0.65},
+ 'ball':{drive:0.72,orbit:0.65,center:1.25,wobble:0.45,drain:0.88,rail:0.65},
+ 'orb':{drive:0.65,orbit:0.55,center:1.35,wobble:0.4,drain:0.82,rail:0.6},
+ 'needle':{drive:0.7,orbit:0.55,center:1.32,wobble:0.45,drain:0.9,rail:0.6},
+ 'high needle':{drive:0.68,orbit:0.55,center:1.3,wobble:0.45,drain:0.9,rail:0.6},
+ 'under needle':{drive:0.72,orbit:0.6,center:1.28,wobble:0.5,drain:0.92,rail:0.65},
+ 'gear needle':{drive:0.85,orbit:0.7,center:1.2,wobble:0.55,drain:0.95,rail:0.7},
+ 'taper':{drive:1.02,orbit:0.92,center:0.95,wobble:0.75,drain:0.96,rail:0.85},
+ 'point':{drive:0.92,orbit:0.85,center:1.05,wobble:0.7,drain:0.95,rail:0.8},
+ 'gear point':{drive:1.1,orbit:0.9,center:0.9,wobble:0.8,drain:1,rail:0.85},
+ 'glide':{drive:0.8,orbit:0.78,center:1.12,wobble:0.55,drain:0.84,rail:0.7},
+ 'elevate':{drive:0.9,orbit:0.9,center:1,wobble:0.7,drain:0.9,rail:0.8},
+ 'unite':{drive:1.02,orbit:1,center:0.95,wobble:0.8,drain:0.96,rail:0.85},
+ 'free ball':{drive:0.75,orbit:0.6,center:1.22,wobble:0.45,drain:0.75,rail:0.6},
+ 'free flat':{drive:1.25,orbit:1.15,center:0.78,wobble:0.95,drain:0.78,rail:1},
+ 'gear ball':{drive:0.85,orbit:0.7,center:1.18,wobble:0.6,drain:0.95,rail:0.7}
+ };
+ const bp=bitProfile[bitKey]||{drive:1,orbit:1,center:1,wobble:1,drain:1,rail:1};
+ // La Bit modifica la dinamica senza sostituire le regole base del tipo.
+ if(bey.launchTimer<=0&&!bey.inPocket){
+  let bpx=dx*invD,bpy=dy*invD,tbx=-bpy,tby=bpx;
+  bey.vx+=bpx*(0.035*(bp.drive-1)*speedFactor);
+  bey.vy+=bpy*(0.035*(bp.drive-1)*speedFactor);
+  bey.vx-=bpx*(0.035*(bp.center-1)*speedFactor);
+  bey.vy-=bpy*(0.035*(bp.center-1)*speedFactor);
+  let orbitPulse=Math.sin((nowFrame||performance.now())/850+(bey.spinAngle||0))*0.018*(bp.orbit-1);
+  bey.vx+=tbx*orbitPulse; bey.vy+=tby*orbitPulse;
+ }
+
+ bey.vx += (Math.random() - 0.5) * bey.wobble * speedFactor * bp.wobble;
+ bey.vy += (Math.random() - 0.5) * bey.wobble * speedFactor * bp.wobble;
 
  if (!bey.isDashing && bey.knockedTimer <= 0) {
  let spd = Math.hypot(bey.vx, bey.vy);
- let cap = (5.0 + bey.data.attack / 40) * (0.3 + 0.7 * staminaRatio) * bey.form;
+ let cap = (5.0 + bey.data.attack / 40) * (0.3 + 0.7 * staminaRatio) * bey.form * (0.88 + 0.12 * bp.drive);
  if (spd > cap) {
  let k = Math.max(cap / spd, 0.92);
  bey.vx *= k;
@@ -4821,7 +4858,7 @@ const RAIL_NODES = [];
  }
 
  if (bey.railCooldown <= 0 && bey.knockedTimer <= 0) {
- let canCheckRail = !(bey.type === 'Resistenza' && Math.random() > 0.22);
+ let canCheckRail = !(bey.type === 'Resistenza' && Math.random() > 0.22 * bp.rail);
 
  if (canCheckRail) {
  let detectionRadius = (bey.launchTimer > 0) ? 30 : 16;
@@ -4879,6 +4916,7 @@ const RAIL_NODES = [];
  if (bey.type === 'Attacco') staminaLoss = 0.40 + (Math.random() * 0.3);
  if (bey.type === 'Resistenza') staminaLoss = 0.10 + (Math.random() * 0.12);
  if (bey.isDashing) staminaLoss *= 1.3;
+ staminaLoss *= bp.drain;
 
  bey.stamina = Math.max(0, bey.stamina - staminaLoss);
  }
