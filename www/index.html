@@ -8285,17 +8285,29 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  async function load3D(){
   if(engine)return;
   if(loading)return loading;
-  loading=new Promise((resolve,reject)=>{
-   const loadScript=(src)=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(Error('Libreria non caricata: '+src));document.head.appendChild(sc)});
-   const init=async()=>{try{
-    if(!THREE.GLTFLoader)await loadScript('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js');
+  loading=(async()=>{
+   try{
+    const THREE_MOD='https://esm.sh/three@0.160.0';
+    const [THREE_NS,LOADER_NS]=await Promise.all([
+     import(THREE_MOD),
+     import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')
+    ]);
+    window.THREE=THREE_NS;
     window.bcBeyModelTemplate=null;
-    await new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/models/white_mesh.glb',g=>{window.bcBeyModelTemplate=g.scene;ok()},undefined,no));
-    engine=createEngine();resolve(engine);
-   }catch(e){console.warn('Modello GLB non disponibile, uso il modello procedurale:',e);try{engine=createEngine();resolve(engine)}catch(err){console.error(err);document.getElementById('bc3d-status').textContent='Errore inizializzazione 3D';reject(err)}}};
-   if(window.THREE)init();
-   else loadScript('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js').then(init).catch(e=>{document.getElementById('bc3d-status').textContent='Impossibile caricare il motore 3D. Controlla la connessione.';reject(e)});
-  });
+    const gltf=await new Promise((ok,no)=>new LOADER_NS.GLTFLoader().load(
+     'https://beycrafterapp.neocities.org/assets/models/white_mesh.glb',
+     ok,undefined,no
+    ));
+    window.bcBeyModelTemplate=gltf.scene;
+    engine=createEngine();
+    return engine;
+   }catch(e){
+    console.error('Caricamento modello Bey GLB fallito:',e);
+    const status=document.getElementById('bc3d-status');
+    if(status)status.textContent='Errore caricamento modello 3D: controlla assets/models/white_mesh.glb';
+    throw e;
+   }
+  })();
   return loading;
  }
  function createEngine(){
