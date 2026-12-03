@@ -3600,18 +3600,12 @@ function toggleSetting(key, val) {
    const file = BLADE_IMAGE_FILES[canonical] || BLADE_IMAGE_FILES[base];
    return file ? 'assets/bey%20images/' + file : '';
  }
- function renderBladeImageHTML(bladeName, size = 42) {
-   const src = getBladeImageUrl(bladeName);
-   if (!src) return '';
-   const file = src.split('/').pop();
-   return `<img src="${src}" alt="${bladeName || 'blade'}" loading="lazy" style="width:${size}px;height:${size}px;object-fit:contain;flex-shrink:0;" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='images/${file}';}else{this.style.display='none';}">`;
- }
 
  function renderBeyCardHTML(bey) {
  const typeColor = TYPE_COLORS[bey.bey_type] || '#FF9800';
  const bladeImage = getBladeImageUrl(bey.blade_name || bey.blade);
  const imageOrBadge = bladeImage
-   ? `<div style="width:58px;height:58px;flex-shrink:0;border-radius:12px;background:var(--bg-card-alt);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border-color);"><img src="${bladeImage}" alt="${bey.blade_name || bey.blade || 'blade'}" loading="lazy" style="width:100%;height:100%;object-fit:contain;" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='images/${bladeImage.split('/').pop()}';}else{this.parentElement.style.display='none';}"></div>`
+   ? `<div style="width:58px;height:58px;flex-shrink:0;border-radius:12px;background:var(--bg-card-alt);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border-color);"><img src="${bladeImage}" alt="${bey.blade_name || bey.blade || 'blade'}" loading="lazy" style="width:100%;height:100%;object-fit:contain;" onerror="this.parentElement.style.display='none'"></div>`
    : `<div class="type-badge" style="background-color: ${typeColor}"><svg style="width:26px; height:26px; fill:#000" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.00 0.60 L15.95 3.91 L17.66 4.49 L20.06 3.94 L20.51 9.07 L21.31 10.69 L23.40 12.00 L20.09 15.95 L19.51 17.66 L20.06 20.06 L14.93 20.51 L13.31 21.31 L12.00 23.40 L8.05 20.09 L6.34 19.51 L3.94 20.06 L3.49 14.93 L2.69 13.31 L0.60 12.00 L3.91 8.05 L4.49 6.34 L3.94 3.94 L9.07 3.49 L10.69 2.69Z"/></svg></div>`;
  return `
  <div class="bey-card" style="border-color: ${typeColor}">
@@ -3847,10 +3841,9 @@ function toggleSetting(key, val) {
  if (usedSet.has(item)) isUsed = true;
  }
  }
- let safeItem = item.replace(/'/g, "\\'");
- const bladeThumb = isBladeList ? renderBladeImageHTML(item, 30) : '';
+ let safeItem = item.replace(/'/g, "\'");
  return `
- <div class="chip ${isSelected ? 'selected' : ''} ${isUsed && !isSelected ? 'disabled' : ''}" style="${isBladeList ? 'display:inline-flex;align-items:center;gap:6px;' : ''}" ${isUsed && !isSelected ? 'title="Pezzo già utilizzato in un altro slot del deck"' : ''} onclick="${isUsed && !isSelected ? '' : `${globalFnName}('${safeItem}')`}">${bladeThumb}${item} ${isUsed && !isSelected ? '🔒' : ''}</div>
+ <div class="chip ${isSelected ? 'selected' : ''} ${isUsed && !isSelected ? 'disabled' : ''}" ${isUsed && !isSelected ? 'title="Pezzo già utilizzato in un altro slot del deck"' : ''} onclick="${isUsed && !isSelected ? '' : `${globalFnName}('${safeItem}')`}">${item} ${isUsed && !isSelected ? '🔒' : ''}</div>
  `;
  }).join('');
  }
@@ -4054,9 +4047,8 @@ function saveRandomToCollection() {
  const wrText = wr.total > 0 ? `WR: ${wr.pct}% (${wr.wins}/${wr.total})` : 'WR: —';
  const star = c.favorite ? '⭐' : '☆';
  return `
- <div class="collection-item" style="border-left-color: ${typeColor};display:flex;align-items:center;gap:10px;">
- <div>${renderBladeImageHTML(bBlade, 54)}</div>
- <div style="flex:1;min-width:0;">
+ <div class="collection-item" style="border-left-color: ${typeColor}">
+ <div style="flex:1;">
  <div class="collection-item-title">${bName}</div>
  <div class="collection-item-sub">${bBlade} • ${bRatchet} • ${bBit}</div>
  <div class="collection-item-type" style="color: ${typeColor}">${beyType.toUpperCase()}</div>
@@ -4245,10 +4237,9 @@ function saveRandomToCollection() {
  let safeBeyObj = JSON.stringify({ name: bName, bey_type: beyType, attack: stats.attack, defense: stats.defense, stamina: stats.stamina, bit_name: c.bit }).replace(/"/g, '&quot;');
  
  return `
- <div class="picker-row" style="display:flex;align-items:center;gap:10px;" onclick="selectPickedBey(${safeBeyObj})">
- ${renderBladeImageHTML(c.blade, 42)}
- <div style="flex:1;min-width:0;"><div style="font-weight:800; font-size:13px;">${bName}</div>
- <div style="font-size:10px; color:var(--text-secondary);">${beyType}</div></div>
+ <div class="picker-row" onclick="selectPickedBey(${safeBeyObj})">
+ <div style="font-weight:800; font-size:13px;">${bName}</div>
+ <div style="font-size:10px; color:var(--text-secondary);">${beyType}</div>
  </div>
  `;
  }).join('');
@@ -4277,10 +4268,9 @@ function saveRandomToCollection() {
  html += `<div class="empty-text">Nessun Bey nel catalogo.</div>`;
  } else {
  html += sortedCatalog.map(c => `
- <div class="picker-row" style="display:flex;align-items:center;gap:10px;" onclick="selectPickedBey(${JSON.stringify(c).replace(/"/g, '&quot;')})">
- ${renderBladeImageHTML(c.blade_name, 42)}
- <div style="flex:1;min-width:0;"><div style="font-weight:800; font-size:13px;">${c.name}</div>
- <div style="font-size:10px; color:var(--text-secondary);">${c.bey_type}</div></div>
+ <div class="picker-row" onclick="selectPickedBey(${JSON.stringify(c).replace(/"/g, '&quot;')})">
+ <div style="font-weight:800; font-size:13px;">${c.name}</div>
+ <div style="font-size:10px; color:var(--text-secondary);">${c.bey_type}</div>
  </div>
  `).join('');
  }
