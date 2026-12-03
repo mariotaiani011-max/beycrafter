@@ -3658,8 +3658,39 @@ function toggleSetting(key, val) {
   "Scythe Incendio": "Hells Scythe",
   "Valor": "Valor Bison"
 };
+ const CX_CHIP_IMAGE_CODES = {
+   Bahamut: 'Bh', Brachio: 'Br', Croco: 'Co', Croc: 'Co', Cerberus: 'Cr',
+   Dran: 'Dr', Emperor: 'Em', Fox: 'Fx', Hells: 'Hl', Incendio: 'Hl',
+   Knight: 'Kn', Pegasus: 'Pg', Phoenix: 'Ph', Perseus: 'Pr', Ragna: 'Rg',
+   Rhino: 'Rh', Sol: 'Sl', Unicorn: 'Un', Valkyrie: 'Vl', Whale: 'Wh',
+   Wolf: 'Wl', Wizard: 'Wz'
+ };
+ const CX_MAIN_IMAGE_CODES = {
+   Arc: 'Ar', Blast: 'Bl', Brave: 'Br', Courage: 'Br', Brush: 'Bs',
+   Dark: 'Dr', Eclipse: 'Ec', Umbra: 'Ec', Flame: 'Fl', Flare: 'Fr',
+   Hunt: 'Hn', Might: 'Mg', Reaper: 'Rp', Volt: 'Vl'
+ };
+ function getCXCompositeImageUrl(bladeName) {
+   if (!bladeName) return '';
+   const words = String(bladeName).match(/[A-Za-z]+/g) || [];
+   const chipName = words.find(word => CX_CHIP_IMAGE_CODES[word]);
+   const mainName = words.find(word => CX_MAIN_IMAGE_CODES[word]);
+   if (!chipName || !mainName) return '';
+   const chipFile = 'chip-' + CX_CHIP_IMAGE_CODES[chipName] + '.webp';
+   const mainFile = 'main-' + CX_MAIN_IMAGE_CODES[mainName] + '.webp';
+   const basePath = '/assets/bey_images/';
+   // Vista dall'alto: main blade completo e lock chip centrato.
+   // L'assist blade è intenzionalmente esclusa perché non è visibile dall'alto.
+   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">' +
+     '<image href="' + basePath + mainFile + '" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>' +
+     '<image href="' + basePath + chipFile + '" x="174" y="174" width="164" height="164" preserveAspectRatio="xMidYMid meet"/>' +
+     '</svg>';
+   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+ }
  function getBladeImageUrl(bladeName) {
    if (!bladeName) return '';
+   const cxComposite = getCXCompositeImageUrl(bladeName);
+   if (cxComposite) return cxComposite;
    const parsed = typeof parseBladeParts === 'function' ? parseBladeParts(bladeName) : null;
    const base = parsed ? parsed.base : bladeName;
    const canonical = BLADE_IMAGE_ALIASES[base] || base;
