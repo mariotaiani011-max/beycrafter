@@ -3525,7 +3525,117 @@ function toggleSetting(key, val) {
  renderPickerContent();
  };
 
+
+ const BLADE_IMAGE_FILES = {
+  "Aero Pegasus": "ArPg.webp",
+  "Bullet Griffon": "BlGr.webp",
+  "Black Shell": "BlSh.webp",
+  "Bear Scratch": "BrSc.webp",
+  "Valor Bison": "BsBr-v2.webp",
+  "Cobalt Dragoon": "CbDg.webp",
+  "Cobalt Drake": "CbDr.webp",
+  "Clock Mirage": "ClMr.webp",
+  "Bite Croc": "CrCr.webp",
+  "Crimson Garuda": "CrGr.webp",
+  "Dran Buster": "DrBs.webp",
+  "Dran Dagger": "DrDg.webp",
+  "Dran Strike": "DrSt.webp",
+  "Dran Sword": "DrSw.webp",
+  "Circle Ghost": "GhCr.webp",
+  "Golem Rock": "GlRc.webp",
+  "Glory Valkyrie": "GlVl.webp",
+  "Goat Tackle": "GtTc.webp",
+  "Hells Chain": "HlCh.webp",
+  "Hells Hammer": "HlHm.webp",
+  "Hells Nether": "HlNt_official.webp",
+  "Hells Scythe": "HlSc.webp",
+  "Shatter Horus": "HrSh.webp",
+  "Aether Ring": "HvRg.webp",
+  "Impact Drake": "ImDr.webp",
+  "Knight Lance": "KnLn.webp",
+  "Knight Mail": "KnMl.webp",
+  "Knight Shield": "KnSh.webp",
+  "Leon Claw": "LnCl.webp",
+  "Leon Crest": "LnCr.webp",
+  "Luster Dragoon": "LuDr.webp",
+  "Mummy Curse": "MmCr.webp",
+  "Tusk Mammoth": "MmTs.webp",
+  "Meteor Dragoon": "MtDg.webp",
+  "Orochi Cluster": "OrCl.webp",
+  "Phoenix Feather": "PhFt.webp",
+  "Phoenix Rudder": "PhRd.webp",
+  "Phoenix Wing": "PhWn.webp",
+  "Rhino Horn": "RhHr.webp",
+  "Scorpio Spear": "ScSp.webp",
+  "Shelter Drake": "ShDr.webp",
+  "Shark Edge": "ShEd.webp",
+  "Shark Scale": "ShSc.webp",
+  "Shinobi Shadow": "ShSh.webp",
+  "Silver Wolf": "SlWl.webp",
+  "Samurai Calibur": "SmCl.webp",
+  "Samurai Saber": "SmSb.webp",
+  "Samurai Steel": "SmSt.webp",
+  "Sphinx Cowl": "SpCw.webp",
+  "Tyranno Beat": "TyBt.webp",
+  "Tyranno Roar": "TyRr.webp",
+  "Unicorn Sting": "UnSt.webp",
+  "Viper Tail": "VpTl.webp",
+  "Whale Wave": "WhWv.webp",
+  "Weiss Tiger": "WsTg.webp",
+  "Gale Wyvern": "WyGl.webp",
+  "Hover Wyvern": "WyHv.webp",
+  "Wizard Arrow": "WzAr.webp",
+  "Wizard Rod": "WzRd.webp"
+};
+ const BLADE_IMAGE_ALIASES = {
+  "Wyvern Gale": "Gale Wyvern",
+  "Scythe Incendio": "Hells Scythe",
+  "Valor": "Valor Bison"
+};
+ function getBladeImageUrl(bladeName) {
+   if (!bladeName) return '';
+   const parsed = typeof parseBladeParts === 'function' ? parseBladeParts(bladeName) : null;
+   const base = parsed ? parsed.base : bladeName;
+   const canonical = BLADE_IMAGE_ALIASES[base] || base;
+   const file = BLADE_IMAGE_FILES[canonical] || BLADE_IMAGE_FILES[base];
+   return file ? 'images/' + file : '';
+ }
+
  function renderBeyCardHTML(bey) {
+ const typeColor = TYPE_COLORS[bey.bey_type] || '#FF9800';
+ const bladeImage = getBladeImageUrl(bey.blade_name || bey.blade);
+ const imageOrBadge = bladeImage
+   ? `<div style="width:58px;height:58px;flex-shrink:0;border-radius:12px;background:var(--bg-card-alt);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border-color);"><img src="${bladeImage}" alt="${bey.blade_name || bey.blade || 'blade'}" loading="lazy" style="width:100%;height:100%;object-fit:contain;" onerror="this.parentElement.style.display='none'"></div>`
+   : `<div class="type-badge" style="background-color: ${typeColor}"><svg style="width:26px; height:26px; fill:#000" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.00 0.60 L15.95 3.91 L17.66 4.49 L20.06 3.94 L20.51 9.07 L21.31 10.69 L23.40 12.00 L20.09 15.95 L19.51 17.66 L20.06 20.06 L14.93 20.51 L13.31 21.31 L12.00 23.40 L8.05 20.09 L6.34 19.51 L3.94 20.06 L3.49 14.93 L2.69 13.31 L0.60 12.00 L3.91 8.05 L4.49 6.34 L3.94 3.94 L9.07 3.49 L10.69 2.69Z"/></svg></div>`;
+ return `
+ <div class="bey-card" style="border-color: ${typeColor}">
+ <div class="bey-card-header">
+ ${imageOrBadge}
+ <div>
+ <div class="bey-card-title">${bey.name}</div>
+ <div class="bey-card-sub">${bey.blade_name} • ${bey.ratchet_name} • ${bey.bit_name}</div>
+ </div>
+ <div class="bey-card-type" style="color: ${typeColor}">${bey.bey_type.toUpperCase()}</div>
+ </div>
+ <div class="stat-row">
+ <span class="stat-label">ATK</span>
+ <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.attack)}%; background: var(--type-attack)"></div></div>
+ <span class="stat-value">${bey.attack}</span>
+ </div>
+ <div class="stat-row">
+ <span class="stat-label">DEF</span>
+ <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.defense)}%; background: var(--type-defense)"></div></div>
+ <span class="stat-value">${bey.defense}</span>
+ </div>
+ <div class="stat-row">
+ <span class="stat-label">STA</span>
+ <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.stamina)}%; background: var(--type-stamina)"></div></div>
+ <span class="stat-value">${bey.stamina}</span>
+ </div>
+ </div>
+ `;
+ }
+
  const typeColor = TYPE_COLORS[bey.bey_type] || '#FF9800';
  return `
  <div class="bey-card" style="border-color: ${typeColor}">
