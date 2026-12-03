@@ -342,6 +342,69 @@
  .collection-item {
  border-left: 4px solid var(--accent);
  }
+
+ .collection-grid {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 12px;
+ align-items: stretch;
+ }
+ .collection-grid .collection-item {
+ min-width: 0;
+ min-height: 100%;
+ margin: 0;
+ padding: 10px;
+ display: flex;
+ flex-direction: column;
+ justify-content: flex-start;
+ gap: 8px;
+ border-left: 0;
+ border-top: 3px solid var(--accent);
+ border-radius: 14px;
+ }
+ .collection-item-media {
+ width: 100%;
+ aspect-ratio: 1 / 1;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ overflow: hidden;
+ border-radius: 10px;
+ background: var(--bg-card-alt);
+ border: 1px solid var(--border-color);
+ }
+ .collection-item-media img {
+ width: 100%;
+ height: 100%;
+ object-fit: contain;
+ }
+ .collection-item-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
+ .collection-item-sub { font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+ .collection-item-stats { font-size: 9px; line-height: 1.4; }
+ .collection-item-actions {
+ display: flex;
+ align-items: center;
+ justify-content: flex-end;
+ gap: 6px;
+ margin-top: auto;
+ }
+ .collection-item-actions .remove-button {
+ min-width: 34px;
+ min-height: 32px;
+ border-radius: 8px;
+ background: var(--bg-card-alt);
+ }
+ @media (min-width: 620px) {
+ .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+ .collection-grid .collection-item { padding: 12px; }
+ }
+ @media (min-width: 900px) {
+ .collection-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+ }
+ @media (min-width: 1200px) {
+ .collection-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+ }
+
  .collection-item-title {
  font-size: 13px;
  font-weight: 800;
@@ -883,7 +946,7 @@ document.addEventListener('DOMContentLoaded', function () {
  </div>
  </div>
  <div id="col-count-label" class="section-label">MY COLLECTION (0)</div>
- <div id="col-list-container"></div>
+ <div id="col-list-container" class="collection-grid"></div>
  </div>
 
  <!-- SCREEN: BATTLE -->
@@ -2723,7 +2786,7 @@ function toggleSetting(key, val) {
    const base = parsed ? parsed.base : bladeName;
    const canonical = BLADE_IMAGE_ALIASES[base] || base;
    const file = BLADE_IMAGE_FILES[canonical] || BLADE_IMAGE_FILES[base];
-   return file ? 'assets/bey%20images/' + file : '';
+   return file ? 'assets/bey_images/' + file : '';
  }
 
  function renderBeyCardHTML(bey) {
@@ -3149,22 +3212,27 @@ function saveRandomToCollection() {
  const wr = getWinRateForBey(bName);
  const wrText = wr.total > 0 ? `WR: ${wr.pct}% (${wr.wins}/${wr.total})` : 'WR: —';
  const star = c.favorite ? '⭐' : '☆';
+
+ const bladeImage = getBladeImageUrl(bBlade);
+ const imageHTML = bladeImage
+ ? `<img src="${bladeImage}" alt="${bBlade}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('image-missing')">`
+ : `<div class="type-badge" style="background-color:${typeColor};width:52px;height:52px;display:grid;place-items:center;">◇</div>`;
  return `
- <div class="collection-item" style="border-left-color: ${typeColor}">
- <div style="flex:1;">
+ <article class="collection-item" style="border-top-color:${typeColor}">
+ <div class="collection-item-media">${imageHTML}</div>
  <div class="collection-item-title">${bName}</div>
  <div class="collection-item-sub">${bBlade} • ${bRatchet} • ${bBit}</div>
- <div class="collection-item-type" style="color: ${typeColor}">${beyType.toUpperCase()}</div>
- <div class="collection-item-stats">ATK: ${stats.attack} | DEF: ${stats.defense} | STA: ${stats.stamina} · ${wrText}</div>
- </div>
- <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
- <button class="remove-button" style="color:${c.favorite ? 'var(--accent-yellow)' : 'var(--text-secondary)'}; font-size:18px;" onclick="toggleFavorite(${idx})" title="Preferito">${star}</button>
- <button class="remove-button" onclick="removeCollectionItem(${idx})">
- <svg style="width:20px; height:20px; fill:currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+ <div class="collection-item-type" style="color:${typeColor}">${beyType.toUpperCase()}</div>
+ <div class="collection-item-stats">ATK ${stats.attack} · DEF ${stats.defense} · STA ${stats.stamina}<br>${wrText}</div>
+ <div class="collection-item-actions">
+ <button class="remove-button" style="color:${c.favorite ? 'var(--accent-yellow)' : 'var(--text-secondary)'};font-size:18px;" onclick="toggleFavorite(${idx})" title="Preferito" aria-label="Preferito">${star}</button>
+ <button class="remove-button" onclick="removeCollectionItem(${idx})" title="Rimuovi" aria-label="Rimuovi dalla collezione">
+ <svg style="width:20px;height:20px;fill:currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
  </button>
  </div>
- </div>
+ </article>
  `;
+
  }).join('');
  }
 
