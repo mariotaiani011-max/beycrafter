@@ -386,6 +386,9 @@
  object-fit: contain;
  }
  .collection-item-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
+ .collection-item-sub,.collection-item-type,.collection-item-stats { display:none; }
+ .collection-item.expanded .collection-item-sub,.collection-item.expanded .collection-item-type,.collection-item.expanded .collection-item-stats { display:block; }
+ .collection-item { cursor:pointer; }
  .collection-item-sub { font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
  .collection-item-stats { font-size: 9px; line-height: 1.4; }
  .collection-item-actions {
@@ -4083,7 +4086,7 @@ function saveRandomToCollection() {
  ? `<img src="${bladeImage}" alt="${bBlade}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('image-missing')">`
  : `<div class="type-badge" style="background-color:${typeColor};width:52px;height:52px;display:grid;place-items:center;">◇</div>`;
  return `
- <article class="collection-item" style="border-top-color:${typeColor}">
+ <article class="collection-item" style="border-top-color:${typeColor}" onclick="if(!event.target.closest('button'))this.classList.toggle('expanded')">
  <div class="collection-item-media">${imageHTML}</div>
  <div class="collection-item-title">${bName}</div>
  <div class="collection-item-sub">${bBlade} • ${bRatchet} • ${bBit}</div>
@@ -4270,7 +4273,7 @@ function saveRandomToCollection() {
  let beyType = c.bey_type || getBladeType(c.blade);
  let stats = match ? match : statsForBey(bName, beyType);
  
- let safeBeyObj = JSON.stringify({ name: bName, bey_type: beyType, attack: stats.attack, defense: stats.defense, stamina: stats.stamina, bit_name: c.bit }).replace(/"/g, '&quot;');
+ let safeBeyObj = JSON.stringify({ name: bName, blade_name: c.blade, bey_type: beyType, attack: stats.attack, defense: stats.defense, stamina: stats.stamina, bit_name: c.bit }).replace(/"/g, '&quot;');
  
  return `
  <div class="picker-row" onclick="selectPickedBey(${safeBeyObj})">
@@ -5111,6 +5114,13 @@ function startBattle() {
 
  let pBey1 = createPhysicsBey(b1, 0);
  let pBey2 = createPhysicsBey(b2, Math.PI);
+ function loadBattleBeyImage(beyData) {
+   const url = getBladeImageUrl(beyData.blade_name || beyData.blade || '');
+   if (!url) return null;
+   const img = new Image(); img.decoding = 'async'; img.src = url; return img;
+ }
+ pBey1.battleImage = loadBattleBeyImage(b1);
+ pBey2.battleImage = loadBattleBeyImage(b2);
 
  function onlineBeySnapshot(bey) {
   return {
@@ -5236,13 +5246,18 @@ function startBattle() {
 
  ctx.rotate(bey.spinAngle);
  const sc = (bey.radius * 1.12) / 50;
- ctx.scale(bey.isDragoon ? sc : -sc, sc);
- ctx.fillStyle = bey.color;
- ctx.fill(BEY_PATH2D, 'evenodd');
- ctx.strokeStyle = '#FFFFFF';
- ctx.lineWidth = 2 / sc;
- ctx.stroke(BEY_PATH2D);
-
+ const image = bey.battleImage;
+ if (image && image.complete && image.naturalWidth > 0) {
+   const size = bey.radius * 2.24;
+   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.clip();
+   const ratio = Math.min(size / image.naturalWidth, size / image.naturalHeight);
+   const iw = image.naturalWidth * ratio, ih = image.naturalHeight * ratio;
+   ctx.drawImage(image, -iw / 2, -ih / 2, iw, ih); ctx.restore();
+   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.stroke();
+ } else {
+   ctx.scale(bey.isDragoon ? sc : -sc, sc); ctx.fillStyle = bey.color;
+   ctx.fill(BEY_PATH2D, 'evenodd'); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / sc; ctx.stroke(BEY_PATH2D);
+ }
  ctx.restore();
  }
 
@@ -5434,7 +5449,7 @@ function startBattle() {
  const col = TYPE_COLORS[b.bey_type] || '#FF9800';
  return `<div class="bey-card" style="border-color:${col}; padding:12px;">
  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
- <div class="type-badge deck-badge" style="background-color:${col};"><svg style="width:26px; height:26px; fill:#000" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.00 0.60 L15.95 3.91 L17.66 4.49 L20.06 3.94 L20.51 9.07 L21.31 10.69 L23.40 12.00 L20.09 15.95 L19.51 17.66 L20.06 20.06 L14.93 20.51 L13.31 21.31 L12.00 23.40 L8.05 20.09 L6.34 19.51 L3.94 20.06 L3.49 14.93 L2.69 13.31 L0.60 12.00 L3.91 8.05 L4.49 6.34 L3.94 3.94 L9.07 3.49 L10.69 2.69ZM6.6 12a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0ZM8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z"/></svg></div>
+ <div class="type-badge deck-badge" style="width:64px;height:64px;min-width:64px;background:var(--bg-card-alt);border-radius:12px;overflow:hidden;padding:3px;"><img src="${getBladeImageUrl(b.blade_name)}" alt="${b.name}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:contain;"></div>>
  <div>
  <div style="font-size:10px; font-weight:800; color:${col};">SLOT ${i + 1} · ${b.bey_type.toUpperCase()}</div>
  <div class="bey-card-title" style="font-size:14px;">${b.name}</div>
