@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "basePath": "images/",
+  "basePath": "assets/bey%20images/",
   "note": "I nomi dei file sono case-sensitive. Le associazioni delle blade sono dedotte dai codici file e vanno verificate visivamente prima di correggere eventuali alias.",
   "blades": {
     "Aero Pegasus": "ArPg.webp",
