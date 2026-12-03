@@ -4287,9 +4287,10 @@ function saveRandomToCollection() {
  html += state.deck.map((c, i) => {
  const b = deckBeyObject(i);
  return `
- <div class="picker-row" onclick="selectPickedBey(deckBeyObject(${i}))">
- <div style="font-weight:800; font-size:13px;">${b.name}</div>
- <div style="font-size:10px; color:var(--text-secondary);">${b.bey_type} · ${c.rpm ? '⚡ ' + c.rpm + ' RPM' : 'nessun lancio collegato'}</div>
+ <div class="picker-row" onclick="selectPickedBey(deckBeyObject(${i}))" style="display:flex;align-items:center;gap:10px;">
+ <img src="${getBladeImageUrl(b.blade_name)}" alt="${b.name}" onerror="this.style.display='none'" style="width:54px;height:54px;object-fit:contain;flex-shrink:0;border-radius:10px;background:var(--bg-card);">
+ <div><div style="font-weight:800; font-size:13px;">${b.name}</div>
+ <div style="font-size:10px; color:var(--text-secondary);">${b.bey_type} · ${c.rpm ? '⚡ ' + c.rpm + ' RPM' : 'nessun lancio collegato'}</div></div>
  </div>`;
  }).join('');
  } else if (state.battle.pickerTab === 'catalog') {
