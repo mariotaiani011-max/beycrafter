@@ -3661,7 +3661,7 @@ function toggleSetting(key, val) {
    const base = parsed ? parsed.base : bladeName;
    const canonical = BLADE_IMAGE_ALIASES[base] || base;
    const file = BLADE_IMAGE_FILES[canonical] || BLADE_IMAGE_FILES[base];
-   return file ? 'assets/bey_images/' + file : '';
+   return file ? '/assets/bey_images/' + file : '';
  }
 
  function renderBeyCardHTML(bey) {
