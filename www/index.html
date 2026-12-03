@@ -4806,12 +4806,14 @@ function endDash(bey) {
 
  
 function updateBeyPhysics(bey, targetBey) {
- // A stamina finish freezes this Bey immediately; the renderer handles its fall animation.
- if (bey.pocketed || bey.stamina <= 0) return;
+ // La rotazione visibile resta costante anche quando la stamina è esaurita.
+ if (bey.pocketed) return;
+ let spinDir = bey.isDragoon ? 1 : -1;
+ bey.spinAngle += 0.22 * spinDir;
+ // A stamina zero si ferma il movimento nell'arena, ma non la rotazione del Bey.
+ if (bey.stamina <= 0) return;
 
  let staminaRatio = Math.max(0.1, bey.stamina / bey.maxStamina);
- let spinDir = bey.isDragoon ? 1 : -1;
- bey.spinAngle += 0.22 * staminaRatio * spinDir;
 
  if (bey.railCooldown > 0) bey.railCooldown--;
  if (bey.knockedTimer > 0) bey.knockedTimer--;
@@ -5305,10 +5307,9 @@ function startBattle() {
      ctx.drawImage(chipImage, -ciw / 2, -cih / 2, ciw, cih);
    }
    ctx.restore();
-   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.stroke();
  } else {
    ctx.scale(bey.isDragoon ? sc : -sc, sc); ctx.fillStyle = bey.color;
-   ctx.fill(BEY_PATH2D, 'evenodd'); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / sc; ctx.stroke(BEY_PATH2D);
+   ctx.fill(BEY_PATH2D, 'evenodd');
  }
  ctx.restore();
  }
