@@ -3699,39 +3699,7 @@ function toggleSetting(key, val) {
  `;
  }
 
- const typeColor = TYPE_COLORS[bey.bey_type] || '#FF9800';
- return `
- <div class="bey-card" style="border-color: ${typeColor}">
- <div class="bey-card-header">
- <div class="type-badge" style="background-color: ${typeColor}">
- <svg style="width:26px; height:26px; fill:#000" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.00 0.60 L15.95 3.91 L17.66 4.49 L20.06 3.94 L20.51 9.07 L21.31 10.69 L23.40 12.00 L20.09 15.95 L19.51 17.66 L20.06 20.06 L14.93 20.51 L13.31 21.31 L12.00 23.40 L8.05 20.09 L6.34 19.51 L3.94 20.06 L3.49 14.93 L2.69 13.31 L0.60 12.00 L3.91 8.05 L4.49 6.34 L3.94 3.94 L9.07 3.49 L10.69 2.69ZM6.6 12a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0ZM8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z"/></svg>
- </div>
- <div>
- <div class="bey-card-title">${bey.name}</div>
- <div class="bey-card-sub">${bey.blade_name} • ${bey.ratchet_name} • ${bey.bit_name}</div>
- </div>
- <div class="bey-card-type" style="color: ${typeColor}">${bey.bey_type.toUpperCase()}</div>
- </div>
- <div class="stat-row">
- <span class="stat-label">ATK</span>
- <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.attack)}%; background: var(--type-attack)"></div></div>
- <span class="stat-value">${bey.attack}</span>
- </div>
- <div class="stat-row">
- <span class="stat-label">DEF</span>
- <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.defense)}%; background: var(--type-defense)"></div></div>
- <span class="stat-value">${bey.defense}</span>
- </div>
- <div class="stat-row">
- <span class="stat-label">STA</span>
- <div class="stat-track"><div class="stat-fill" style="width: ${Math.min(100, bey.stamina)}%; background: var(--type-stamina)"></div></div>
- <span class="stat-value">${bey.stamina}</span>
- </div>
- </div>
- `;
- }
-
- function renderStatsCardContainer(elementId, combo) {
+  function renderStatsCardContainer(elementId, combo) {
  let match = findCatalogMatch(combo.blade, combo.ratchet, combo.bit);
  let beyType = getBladeType(combo.blade);
  let stats = match ? { attack: match.attack, defense: match.defense, stamina: match.stamina } : statsForBey(`${combo.blade} ${combo.ratchet} ${combo.bit}`, beyType);
