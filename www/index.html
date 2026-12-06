@@ -4829,7 +4829,11 @@ function createPhysicsBey(beyData, startAngle) {
  launchTimer: (type === 'Attacco' || type === 'Equilibrio') ? 110 : 0
  };
  }
-function endDash(bey) {
+ const ATTACK_TIP_KEYS = new Set(['flat','low flat','gear flat','rush','low rush','free flat','under flat','accel','gear rush','jolt','cyclone','vortex','quake','ignition','low cyclone','kick','trans kick']);
+ const CENTER_TIP_KEYS = new Set(['needle','high needle','under needle','metal needle','hexa','dot','spike','gear needle','wedge','disc spike','zap']);
+ const STAMINA_TIP_KEYS = new Set(['ball','orb','low orb','disc ball','free ball','gear ball','bearing','glide']);
+
+ function endDash(bey) {
  if (!bey.isDashing) return;
  bey.isDashing = false;
  let bitNameStr = (bey.data.bit_name || bey.data.bit || "").toLowerCase();
@@ -4891,9 +4895,6 @@ function updateBeyPhysics(bey, targetBey) {
  };
  const bp=bitProfile[bitKey]||{drive:1,orbit:1,center:1,wobble:1,drain:1,rail:1};
 
- const ATTACK_TIP_KEYS = new Set(['flat','low flat','gear flat','rush','low rush','free flat','under flat','accel','gear rush','jolt','cyclone','vortex','quake','ignition','low cyclone','kick','trans kick']);
- const CENTER_TIP_KEYS = new Set(['needle','high needle','under needle','metal needle','hexa','dot','spike','gear needle','wedge','disc spike','zap']);
- const STAMINA_TIP_KEYS = new Set(['ball','orb','low orb','disc ball','free ball','gear ball','bearing','glide']);
  const movementStyle = ATTACK_TIP_KEYS.has(bitKey) ? 'attack' : CENTER_TIP_KEYS.has(bitKey) ? 'center' : STAMINA_TIP_KEYS.has(bitKey) ? 'stamina' : 'balance';
 
 
