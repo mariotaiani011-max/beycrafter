@@ -8908,5 +8908,77 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launch,{once:true});else launch();
 })();
 </script>
+
+<script id="beycrafter-inventory-unequip">
+(function(){
+  function read(key,fallback){
+    try{return JSON.parse(localStorage.getItem(key)||'')}catch(e){return fallback}
+  }
+  function isEquipped(kind,name,color){
+    if(kind==='title')return (localStorage.getItem('beycrafter_pass_active_title')||'')===name;
+    if(kind==='trail')return (localStorage.getItem('beycrafter_pass_active_trail')||'')===name;
+    const equipped=localStorage.getItem('beycrafter_pass_extra_equipped')||'';
+    const frame=localStorage.getItem('beycrafter_pass_active_frame')||'';
+    return equipped===name || (!!color && !equipped && frame===color);
+  }
+  window.unequipPassInventoryItem=function(kind,name,color){
+    if(kind==='title'){
+      if((localStorage.getItem('beycrafter_pass_active_title')||'')===name)localStorage.removeItem('beycrafter_pass_active_title');
+    }else if(kind==='trail'){
+      if((localStorage.getItem('beycrafter_pass_active_trail')||'')===name){
+        localStorage.removeItem('beycrafter_pass_active_trail');
+        localStorage.removeItem('beycrafter_pass_active_trail_color');
+      }
+    }else{
+      if((localStorage.getItem('beycrafter_pass_extra_equipped')||'')===name)localStorage.removeItem('beycrafter_pass_extra_equipped');
+      if(color && (localStorage.getItem('beycrafter_pass_active_frame')||'')===color) localStorage.removeItem('beycrafter_pass_active_frame');
+    }
+    const avatar=document.querySelector('#profile-avatar, .profile-avatar, .hub-avatar, .avatar-frame');
+    if(avatar){
+      avatar.style.removeProperty('border-color');
+      avatar.style.removeProperty('box-shadow');
+      avatar.style.removeProperty('animation');
+      avatar.style.removeProperty('--pass-color');
+    }
+    if(typeof renderProfile==='function')renderProfile();
+    if(typeof renderPassInventory==='function')renderPassInventory();
+    if(typeof renderHub==='function')renderHub();
+    if(typeof scheduleSave==='function')scheduleSave(250);
+  };
+  function decorate(){
+    const root=document.getElementById('hub-inventory-list');
+    if(!root)return;
+    root.querySelectorAll('button[onclick*="equipPassInventoryItem"]').forEach(button=>{
+      const call=button.getAttribute('onclick')||'';
+      const match=call.match(/equipPassInventoryItem\('([^']+)','((?:\\\\.|[^'])*)','((?:\\\\.|[^'])*)'\)/);
+      if(!match)return;
+      const kind=match[1],name=match[2].replace(/\\\\'/g,"'"),color=match[3].replace(/\\\\'/g,"'");
+      const active=isEquipped(kind,name,color);
+      button.textContent=active?(kind==='trail'?'Disequipaggia':'Disequipaggia'):(kind==='trail'?'Equipaggia':'Equipaggia');
+      button.classList.toggle('cosmetic-equipped',active);
+      button.setAttribute('onclick',active
+        ? `unequipPassInventoryItem('${kind}','${name.replace(/\\\\/g,'\\\\\\\\').replace(/'/g,"\\\\'")}','${color.replace(/\\\\/g,'\\\\\\\\').replace(/'/g,"\\\\'")}')`
+        : call);
+      const sub=button.parentElement?.querySelector('.collection-item-sub');
+      if(sub){
+        const label=sub.textContent.split(' · ')[0];
+        sub.textContent=label+' · '+(active?'Equipaggiato':'Sbloccato e disponibile');
+      }
+    });
+  }
+  const previous=window.renderPassInventory;
+  if(typeof previous==='function'){
+    window.renderPassInventory=function(){
+      previous.apply(this,arguments);
+      decorate();
+    };
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#hub-inventory-dropdown, [onclick*="showScreen"]'))setTimeout(decorate,60);
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(decorate,0),{once:true});
+  else setTimeout(decorate,0);
+})();
+</script>
 </body>
 </html>
