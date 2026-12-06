@@ -8903,21 +8903,21 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 </script>
 
 <style id="bc-first-run-tutorial-style">
-#bc-first-run-tutorial{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:18px}
-#bc-first-run-tutorial.active{display:flex}
-#bc-first-run-tutorial .bc-tour-card{width:min(100%,420px);background:var(--bg-card,#141414);color:var(--text-primary,#fff);border:1px solid var(--border-color,#333);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0009;position:relative;overflow:hidden}
-#bc-first-run-tutorial .bc-tour-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent-gradient,linear-gradient(90deg,#ff9800,#ffeb3b))}
-#bc-first-run-tutorial .bc-tour-kicker{font-size:10px;letter-spacing:2px;color:var(--accent,#ff9800);font-weight:900;margin:2px 0 10px}
-#bc-first-run-tutorial h2{font-size:22px;line-height:1.15;margin:0 0 10px}
-#bc-first-run-tutorial p{font-size:13px;line-height:1.6;color:var(--text-secondary,#aaa);margin:0;min-height:62px}
-#bc-first-run-tutorial .bc-tour-progress{display:flex;gap:5px;margin:20px 0}
-#bc-first-run-tutorial .bc-tour-progress i{height:4px;flex:1;border-radius:8px;background:var(--border-color,#333)}
-#bc-first-run-tutorial .bc-tour-progress i.on{background:var(--accent,#ff9800);box-shadow:0 0 10px var(--accent,#ff9800)}
-#bc-first-run-tutorial .bc-tour-actions{display:flex;gap:8px;align-items:center}
-#bc-first-run-tutorial .bc-tour-actions button{min-height:42px}
-#bc-first-run-tutorial .bc-tour-actions .bc-tour-next{flex:1}
-#bc-first-run-tutorial .bc-tour-step{font-size:10px;color:var(--text-secondary,#aaa);margin-bottom:14px}
-@media(min-width:620px){#bc-first-run-tutorial .bc-tour-card{padding:26px}}
+#bc-first-run-tutorial-v1{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:18px}
+#bc-first-run-tutorial-v1.active{display:flex}
+#bc-first-run-tutorial-v1 .bc-tour-card{width:min(100%,420px);background:var(--bg-card,#141414);color:var(--text-primary,#fff);border:1px solid var(--border-color,#333);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0009;position:relative;overflow:hidden}
+#bc-first-run-tutorial-v1 .bc-tour-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent-gradient,linear-gradient(90deg,#ff9800,#ffeb3b))}
+#bc-first-run-tutorial-v1 .bc-tour-kicker{font-size:10px;letter-spacing:2px;color:var(--accent,#ff9800);font-weight:900;margin:2px 0 10px}
+#bc-first-run-tutorial-v1 h2{font-size:22px;line-height:1.15;margin:0 0 10px}
+#bc-first-run-tutorial-v1 p{font-size:13px;line-height:1.6;color:var(--text-secondary,#aaa);margin:0;min-height:62px}
+#bc-first-run-tutorial-v1 .bc-tour-progress{display:flex;gap:5px;margin:20px 0}
+#bc-first-run-tutorial-v1 .bc-tour-progress i{height:4px;flex:1;border-radius:8px;background:var(--border-color,#333)}
+#bc-first-run-tutorial-v1 .bc-tour-progress i.on{background:var(--accent,#ff9800);box-shadow:0 0 10px var(--accent,#ff9800)}
+#bc-first-run-tutorial-v1 .bc-tour-actions{display:flex;gap:8px;align-items:center}
+#bc-first-run-tutorial-v1 .bc-tour-actions button{min-height:42px}
+#bc-first-run-tutorial-v1 .bc-tour-actions .bc-tour-next{flex:1}
+#bc-first-run-tutorial-v1 .bc-tour-step{font-size:10px;color:var(--text-secondary,#aaa);margin-bottom:14px}
+@media(min-width:620px){#bc-first-run-tutorial-v1 .bc-tour-card{padding:26px}}
 </style>
 <div id="bc-first-run-tutorial-v1" aria-hidden="true">
  <div class="bc-tour-card" role="dialog" aria-modal="true" aria-labelledby="bc-tour-title">
@@ -8950,7 +8950,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  ];
  const overlay=document.getElementById('bc-first-run-tutorial-v1');
  if(!overlay)return;
- const title=document.getElementById('bc-tour-title'),desc=document.getElementById('bc-tour-description'),kicker=document.querySelector('#bc-first-run-tutorial-v1 .bc-tour-kicker'),stepLabel=document.getElementById('bc-tour-step'),progress=document.getElementById('bc-tour-progress'),next=document.getElementById('bc-tour-next'),back=document.getElementById('bc-tour-back');
+ const title=document.getElementById('bc-tour-title'),desc=document.getElementById('bc-tour-description'),kicker=document.querySelector('#bc-first-run-tutorial-v1-v1 .bc-tour-kicker'),stepLabel=document.getElementById('bc-tour-step'),progress=document.getElementById('bc-tour-progress'),next=document.getElementById('bc-tour-next'),back=document.getElementById('bc-tour-back');
  let index=0;
  function finish(){overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true');try{localStorage.setItem(KEY,'1')}catch(e){}}
  function render(){
