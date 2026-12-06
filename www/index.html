@@ -4779,14 +4779,14 @@ function createPhysicsBey(beyData, startAngle) {
  const rpmF = (state.battle.mode === 'deck' && beyData.launchRpm)
  ? Math.min(1.5, Math.max(0.6, beyData.launchRpm / 6000)) : 1;
 
- startAngle += (Math.random() - 0.5) * 0.22;
+ startAngle += (Math.random() - 0.5) * 0.9;
  const startR = 55 + Math.random() * 30;
  
  const dirSign = isDragoon ? 1 : -1;
- const launchTilt = (Math.random() - 0.5) * 0.28;
+ const launchTilt = (Math.random() - 0.5) * 1.2;
 
  const speedMultiplierMod = appSettings.speed === 'fast' ? 1.4 : 1.0;
- let speedMultiplier = ((beyData.attack / 75) + 1.4 + (Math.random() * 0.24 - 0.12)) * (0.85 + 0.15 * rpmF) * speedMultiplierMod;
+ let speedMultiplier = ((beyData.attack / 75) + 1.4 + (Math.random() * 0.8 - 0.4)) * (0.85 + 0.15 * rpmF) * speedMultiplierMod;
  let moveAngle = startAngle + (Math.PI / 2) * dirSign + launchTilt;
  let vx = Math.cos(moveAngle) * speedMultiplier;
  let vy = Math.sin(moveAngle) * speedMultiplier;
@@ -4830,8 +4830,8 @@ function createPhysicsBey(beyData, startAngle) {
  finishType: '',
  mass: beyMass,
 
- form: 0.98 + Math.random() * 0.04,
- wobble: 0.012 + Math.random() * 0.014,
+ form: 0.93 + Math.random() * 0.14,
+ wobble: 0.03 + Math.random() * 0.08,
  homeAngle: Math.random() * Math.PI * 2,
  homeR: 12 + Math.random() * 34,
  orbitR: 30 + Math.random() * 28,
@@ -4951,8 +4951,8 @@ function updateBeyPhysics(bey, targetBey) {
  bey.dashTimer = 25;
  bey.dashDist = 0;
 
- let launchAngle = Math.atan2(targetBey.y - bey.y, targetBey.x - bey.x) + (Math.random() - 0.5) * 0.08;
- let attackSpeed = (9.0 + (bey.data.attack / 12)) * (0.3 + 0.7 * staminaRatio) * (0.97 + Math.random() * 0.06) * (0.9 + 0.1 * bey.rpmF);
+ let launchAngle = Math.atan2(targetBey.y - bey.y, targetBey.x - bey.x) + (Math.random() - 0.5) * 0.3;
+ let attackSpeed = (9.0 + (bey.data.attack / 12)) * (0.3 + 0.7 * staminaRatio) * (0.92 + Math.random() * 0.16) * (0.9 + 0.1 * bey.rpmF);
  bey.vx = Math.cos(launchAngle) * attackSpeed;
  bey.vy = Math.sin(launchAngle) * attackSpeed;
 
@@ -5052,17 +5052,14 @@ function updateBeyPhysics(bey, targetBey) {
   bey.vx+=tbx*orbitPulse; bey.vy+=tby*orbitPulse;
  }
 
- // oscillazione periodica minima: conserva la personalità della punta senza introdurre scatti casuali a ogni frame.
- const wobblePhase = (bey.spinAngle || 0) * 1.7 + (bey.homeAngle || 0);
- const smoothWobble = bey.wobble * speedFactor * bp.wobble * 0.16;
- bey.vx += Math.cos(wobblePhase) * smoothWobble;
- bey.vy += Math.sin(wobblePhase) * smoothWobble;
+ bey.vx += (Math.random() - 0.5) * bey.wobble * speedFactor * bp.wobble;
+ bey.vy += (Math.random() - 0.5) * bey.wobble * speedFactor * bp.wobble;
 
  if (!bey.isDashing && bey.knockedTimer <= 0) {
  let spd = Math.hypot(bey.vx, bey.vy);
  let cap = (5.0 + bey.data.attack / 40) * (0.3 + 0.7 * staminaRatio) * bey.form * (0.88 + 0.12 * bp.drive);
  if (spd > cap) {
- let k = cap / spd;
+ let k = Math.max(cap / spd, 0.92);
  bey.vx *= k;
  bey.vy *= k;
  }
