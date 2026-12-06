@@ -3240,7 +3240,7 @@ function toggleSetting(key, val) {
  });
 
  const ASSIST_BLADES = ['Bump', 'Turn', 'Charge', 'Jaggy', 'Dual', 'Knuckle', 'Erase', 'Vertical', 'Wheel', 'Odd', 'Quell' ];
- const UPPER_BLADES = ['Break', 'Flow', 'Guard', 'Outer', 'Peak', 'Quell' ];
+ const UPPER_BLADES = ['Break', 'Flow', 'Guard', 'Outer', 'Peak', 'Tough', 'Wheel' ];
 
  const SINGLE_ASSIST_BEYS = {
  'Perseus Dark': 'Bump',
@@ -3284,9 +3284,15 @@ function toggleSetting(key, val) {
  let rest = bladeName.slice(base.length).trim();
  let upper = DUAL_ASSIST_BEYS[base].upper;
  let assist = DUAL_ASSIST_BEYS[base].assist;
- if (rest.length === 2 && UPPER_BLADES.includes(rest[0]) && ASSIST_BLADES.includes(rest[1])) {
- upper = rest[0];
- assist = rest[1];
+ for (const candidateUpper of UPPER_BLADES) {
+   if (rest.startsWith(candidateUpper)) {
+     const candidateAssist = rest.slice(candidateUpper.length);
+     if (ASSIST_BLADES.includes(candidateAssist)) {
+       upper = candidateUpper;
+       assist = candidateAssist;
+       break;
+     }
+   }
  }
  return { type: 'dual', base: base, upper: upper, assist: assist };
  }
@@ -3659,27 +3665,51 @@ function toggleSetting(key, val) {
   "Valor": "Valor Bison"
 };
  const CX_CHIP_IMAGE_CODES = {
-   Bahamut: 'Bh', Brachio: 'Br', Croco: 'Co', Croc: 'Co', Cerberus: 'Cr',
-   Dran: 'Dr', Emperor: 'Em', Fox: 'Fx', Hells: 'Hl', Incendio: 'Hl',
-   Knight: 'Kn', Pegasus: 'Pg', Phoenix: 'Ph', Perseus: 'Pr', Ragna: 'Rg',
-   Rhino: 'Rh', Sol: 'Sl', Unicorn: 'Un', Valkyrie: 'Vl', Whale: 'Wh',
-   Wolf: 'Wl', Wizard: 'Wz'
+   Bahamut:'Bh', Brachio:'Br', Croco:'Co', Croc:'Co', Cerberus:'Cr',
+   Dran:'Dr', Emperor:'Em', Fox:'Fx', Hells:'Hl', Incendio:'Hl',
+   Knight:'Kn', Pegasus:'Pg', Phoenix:'Ph', Perseus:'Pr', Ragna:'Rg',
+   Rhino:'Rh', Sol:'Sl', Unicorn:'Un', Valkyrie:'Vl', Whale:'Wh',
+   Wolf:'Wl', Wizard:'Wz'
  };
  const CX_MAIN_IMAGE_CODES = {
-   Arc: 'Ar', Blast: 'Bl', Brave: 'Br', Courage: 'Br', Brush: 'Bs',
-   Dark: 'Dr', Eclipse: 'Ec', Umbra: 'Ec', Flame: 'Fl', Flare: 'Fr',
-   Hunt: 'Hn', Might: 'Mg', Reaper: 'Rp', Volt: 'Vl'
+   Arc:'Ar', Blast:'Bl', Brave:'Br', Courage:'Br', Brush:'Bs',
+   Dark:'Dr', Eclipse:'Ec', Umbra:'Ec', Flame:'Fl', Flare:'Fr',
+   Hunt:'Hn', Might:'Mg', Reaper:'Rp', Volt:'Vl'
  };
+ const CX_INFINITY_METAL_CODES = {
+   'Bahamut Blitz':'Bl', 'Unicorn Delta':'Dl', 'Knight Fortress':'Fc',
+   'Ragna Rage':'Rg', 'Tread Croc':'Tr', 'Brachio Whip':'Wh'
+ };
+ const CX_OVER_IMAGE_CODES = {
+   Break:'B', Flow:'F', Guard:'G', Outer:'O', Peak:'P', Tough:'T', Wheel:'W'
+ };
+ const basePath = '/assets/bey_images/';
  function getCXCompositeParts(bladeName) {
    if (!bladeName) return null;
-   const words = String(bladeName).match(/[A-Za-z]+/g) || [];
+   const parsed = typeof parseBladeParts === 'function' ? parseBladeParts(bladeName) : null;
+   const base = parsed ? parsed.base : String(bladeName).trim();
+   const words = base.match(/[A-Za-z]+/g) || [];
    const chipName = words.find(word => CX_CHIP_IMAGE_CODES[word]);
+   if (!chipName) return null;
+   const metalCode = CX_INFINITY_METAL_CODES[base];
+   if (metalCode) {
+     const defaults = DUAL_ASSIST_BEYS[base] || {};
+     const upper = (parsed && parsed.type === 'dual' ? parsed.upper : defaults.upper) || '';
+     const overCode = CX_OVER_IMAGE_CODES[upper];
+     if (!overCode) return null;
+     return {
+       main: basePath + 'metal-' + metalCode + (metalCode === 'Fc' || metalCode === 'Tr' ? '-v2' : '') + '.webp',
+       over: basePath + 'over-' + overCode + (overCode === 'W' ? '-v2' : '') + '.webp',
+       chip: basePath + 'chip-' + CX_CHIP_IMAGE_CODES[chipName] + '.webp',
+       kind: 'cx-infinity'
+     };
+   }
    const mainName = words.find(word => CX_MAIN_IMAGE_CODES[word]);
-   if (!chipName || !mainName) return null;
-   const basePath = '/assets/bey_images/';
+   if (!mainName) return null;
    return {
      main: basePath + 'main-' + CX_MAIN_IMAGE_CODES[mainName] + '.webp',
-     chip: basePath + 'chip-' + CX_CHIP_IMAGE_CODES[chipName] + '.webp'
+     chip: basePath + 'chip-' + CX_CHIP_IMAGE_CODES[chipName] + '.webp',
+     kind: 'cx'
    };
  }
  function getBladeImageUrl(bladeName) {
@@ -3695,15 +3725,18 @@ function toggleSetting(key, val) {
  function getBladeImageHTML(bladeName, altText, size) {
    const px = Number(size) || 58;
    const parts = getCXCompositeParts(bladeName);
-   const style = 'width:' + px + 'px;height:' + px + 'px;object-fit:contain;position:absolute;inset:0;';
+   const img = (src, style, alt) => '<img src="' + src + '" alt="' + (alt || '') + '" loading="lazy" decoding="async" style="' + style + '" onerror="this.remove()">';
    if (parts) {
-     return '<div style="width:' + px + 'px;height:' + px + 'px;position:relative;flex-shrink:0;overflow:hidden;">' +
-       '<img src="' + parts.main + '" alt="' + (altText || '') + '" loading="lazy" style="' + style + '" onerror="this.style.display=none">' +
-       '<img src="' + parts.chip + '" alt="" loading="lazy" style="width:' + Math.round(px*0.34) + 'px;height:' + Math.round(px*0.34) + 'px;object-fit:contain;position:absolute;left:33%;top:33%;" onerror="this.style.display=none">' +
+     const full = 'width:' + px + 'px;height:' + px + 'px;object-fit:contain;position:absolute;inset:0;';
+     const chip = 'width:' + Math.round(px*0.34) + 'px;height:' + Math.round(px*0.34) + 'px;object-fit:contain;position:absolute;left:33%;top:33%;';
+     return '<div class="bc-bey-composite" style="width:' + px + 'px;height:' + px + 'px;position:relative;flex-shrink:0;overflow:hidden;">' +
+       img(parts.main, full, altText) +
+       (parts.over ? img(parts.over, full, '') : '') +
+       img(parts.chip, chip, '') +
        '</div>';
    }
    const url = getBladeImageUrl(bladeName);
-   return url ? '<img src="' + url + '" alt="' + (altText || '') + '" loading="lazy" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain;" onerror="this.style.display=none">' : '';
+   return url ? img(url, 'width:' + px + 'px;height:' + px + 'px;object-fit:contain;', altText) : '';
  }
 
  function renderBeyCardHTML(bey) {
@@ -4810,10 +4843,54 @@ function updateBeyPhysics(bey, targetBey) {
  if (bey.pocketed) return;
  let spinDir = bey.isDragoon ? 1 : -1;
  bey.spinAngle += 0.22 * spinDir;
- // A stamina zero si ferma il movimento nell'arena, ma non la rotazione del Bey.
- if (bey.stamina <= 0) return;
+ // A stamina zero il Bey continua per inerzia e può ancora essere sbalzato dagli impatti.
+ if (bey.stamina <= 0) {
+   bey.vx *= 0.985; bey.vy *= 0.985;
+   bey.x += bey.vx; bey.y += bey.vy;
+   const deadDx = bey.x - ARENA.cx, deadDy = bey.y - ARENA.cy;
+   const deadDist = Math.hypot(deadDx, deadDy);
+   if (deadDist > ARENA.R - 6) {
+     const nx = deadDx / Math.max(deadDist, 0.001), ny = deadDy / Math.max(deadDist, 0.001);
+     bey.x = ARENA.cx + nx * (ARENA.R - 6); bey.y = ARENA.cy + ny * (ARENA.R - 6);
+     const outward = bey.vx * nx + bey.vy * ny;
+     if (outward > 0) { bey.vx -= 1.65 * outward * nx; bey.vy -= 1.65 * outward * ny; }
+   }
+   return;
+ }
 
  let staminaRatio = Math.max(0.1, bey.stamina / bey.maxStamina);
+ // Profilo comportamentale della Bit: indipendente dal tipo nominale del Bey.
+ const bitKey=(bey.data.bit_name||bey.data.bit||'').toLowerCase().replace(/\s*\([^)]*\)/,'').trim();
+ const bitProfile={
+ 'gear flat':{drive:1.55,orbit:1.35,center:0.65,wobble:1.25,drain:1.18,rail:1.2},
+ 'flat':{drive:1.35,orbit:1.2,center:0.7,wobble:1.1,drain:1.16,rail:1.1},
+ 'rush':{drive:1.28,orbit:1.12,center:0.82,wobble:0.85,drain:0.98,rail:0.9},
+ 'gear rush':{drive:1.42,orbit:1.22,center:0.75,wobble:1.05,drain:1.08,rail:1.08},
+ 'jolt':{drive:0.82,orbit:0.85,center:1.08,wobble:0.65,drain:0.78,rail:0.75},
+ 'hexa':{drive:0.72,orbit:0.7,center:1.35,wobble:0.55,drain:0.86,rail:0.65},
+ 'ball':{drive:0.72,orbit:0.65,center:1.25,wobble:0.45,drain:0.88,rail:0.65},
+ 'orb':{drive:0.65,orbit:0.55,center:1.35,wobble:0.4,drain:0.82,rail:0.6},
+ 'needle':{drive:0.7,orbit:0.55,center:1.32,wobble:0.45,drain:0.9,rail:0.6},
+ 'high needle':{drive:0.68,orbit:0.55,center:1.3,wobble:0.45,drain:0.9,rail:0.6},
+ 'under needle':{drive:0.72,orbit:0.6,center:1.28,wobble:0.5,drain:0.92,rail:0.65},
+ 'gear needle':{drive:0.85,orbit:0.7,center:1.2,wobble:0.55,drain:0.95,rail:0.7},
+ 'taper':{drive:1.02,orbit:0.92,center:0.95,wobble:0.75,drain:0.96,rail:0.85},
+ 'point':{drive:0.92,orbit:0.85,center:1.05,wobble:0.7,drain:0.95,rail:0.8},
+ 'gear point':{drive:1.1,orbit:0.9,center:0.9,wobble:0.8,drain:1,rail:0.85},
+ 'glide':{drive:0.8,orbit:0.78,center:1.12,wobble:0.55,drain:0.84,rail:0.7},
+ 'elevate':{drive:0.9,orbit:0.9,center:1,wobble:0.7,drain:0.9,rail:0.8},
+ 'unite':{drive:1.02,orbit:1,center:0.95,wobble:0.8,drain:0.96,rail:0.85},
+ 'free ball':{drive:0.75,orbit:0.6,center:1.22,wobble:0.45,drain:0.75,rail:0.6},
+ 'free flat':{drive:1.25,orbit:1.15,center:0.78,wobble:0.95,drain:0.78,rail:1},
+ 'gear ball':{drive:0.85,orbit:0.7,center:1.18,wobble:0.6,drain:0.95,rail:0.7}
+ };
+ const bp=bitProfile[bitKey]||{drive:1,orbit:1,center:1,wobble:1,drain:1,rail:1};
+
+ const ATTACK_TIP_KEYS = new Set(['flat','low flat','gear flat','rush','low rush','free flat','under flat','accel','gear rush','jolt','cyclone','vortex','quake','ignition','low cyclone','kick','trans kick']);
+ const CENTER_TIP_KEYS = new Set(['needle','high needle','under needle','metal needle','hexa','dot','spike','gear needle','wedge','disc spike','zap']);
+ const STAMINA_TIP_KEYS = new Set(['ball','orb','low orb','disc ball','free ball','gear ball','bearing','glide']);
+ const movementStyle = ATTACK_TIP_KEYS.has(bitKey) ? 'attack' : CENTER_TIP_KEYS.has(bitKey) ? 'center' : STAMINA_TIP_KEYS.has(bitKey) ? 'stamina' : 'balance';
+
 
  if (bey.railCooldown > 0) bey.railCooldown--;
  if (bey.knockedTimer > 0) bey.knockedTimer--;
@@ -4898,67 +4975,44 @@ function updateBeyPhysics(bey, targetBey) {
 
  if (bey.launchTimer > 0) {
  bey.launchTimer--;
- let targetR = ARENA.R - 18;
- let rDiff = targetR - distCenter;
- bey.vx += (dx * invD) * (rDiff * 0.12);
- bey.vy += (dy * invD) * (rDiff * 0.12);
+ const targetR = ARENA.R - 18;
+ const rDiff = targetR - distCenter;
+ bey.vx += dx * invD * (rDiff * 0.12);
+ bey.vy += dy * invD * (rDiff * 0.12);
+ } else if (movementStyle === 'attack') {
+ // Le punte d'attacco cercano la zona esterna e si muovono in orbita.
+ const targetR = ARENA.R * 0.74;
+ const radialDiff = distCenter - targetR;
+ const tangentX = -dy * invD, tangentY = dx * invD;
+ bey.vx -= dx * invD * (radialDiff * 0.018);
+ bey.vy -= dy * invD * (radialDiff * 0.018);
+ bey.vx += tangentX * bey.swirl * (0.13 * speedFactor);
+ bey.vy += tangentY * bey.swirl * (0.13 * speedFactor);
  } else {
- let bowlPullForce = 0.15 + (distCenter / ARENA.R) * 0.18;
- bey.vx -= (dx * invD) * bowlPullForce * speedFactor;
- bey.vy -= (dy * invD) * bowlPullForce * speedFactor;
+ const bowlPullForce = movementStyle === 'center' ? 0.34 : 0.15 + (distCenter / ARENA.R) * 0.18;
+ bey.vx -= dx * invD * bowlPullForce * speedFactor * (movementStyle === 'center' ? bp.center : 1);
+ bey.vy -= dy * invD * bowlPullForce * speedFactor * (movementStyle === 'center' ? bp.center : 1);
+ if (movementStyle === 'center') {
+   bey.vx *= 0.99; bey.vy *= 0.99;
+ } else if (movementStyle === 'stamina') {
+   const targetR = Math.min(ARENA.R * 0.58, Math.max(38, bey.orbitR + 12));
+   const radialDiff = distCenter - targetR;
+   const tangentX = -dy * invD, tangentY = dx * invD;
+   bey.vx -= dx * invD * (radialDiff * 0.015);
+   bey.vy -= dy * invD * (radialDiff * 0.015);
+   bey.vx += tangentX * bey.swirl * (0.10 * speedFactor);
+   bey.vy += tangentY * bey.swirl * (0.10 * speedFactor);
+ } else {
+   const targetR = ARENA.R * 0.48;
+   const radialDiff = distCenter - targetR;
+   const tangentX = -dy * invD, tangentY = dx * invD;
+   bey.vx -= dx * invD * (radialDiff * 0.012);
+   bey.vy -= dy * invD * (radialDiff * 0.012);
+   bey.vx += tangentX * bey.swirl * (0.065 * speedFactor);
+   bey.vy += tangentY * bey.swirl * (0.065 * speedFactor);
+ }
  }
 
- if (bey.type === 'Attacco') {
- if (bey.stamina > bey.maxStamina * 0.35 && bey.launchTimer <= 0) {
- bey.vx += (dx * invD) * (0.06 * speedFactor);
- bey.vy += (dy * invD) * (0.06 * speedFactor);
- }
- } else if (bey.type === 'Difesa') {
- let defenseCenterPull = 0.35 * speedFactor;
- bey.vx -= (dx * invD) * defenseCenterPull;
- bey.vy -= (dy * invD) * defenseCenterPull;
- bey.vx *= 0.99;
- bey.vy *= 0.99;
- } else if (bey.type === 'Resistenza') {
- let diffR = distCenter - bey.orbitR;
- bey.vx -= (dx * invD) * (diffR * 0.015);
- bey.vy -= (dy * invD) * (diffR * 0.015);
- let tangX = -dy * invD, tangY = dx * invD;
- bey.vx += tangX * bey.swirl * (0.10 * speedFactor);
- bey.vy += tangY * bey.swirl * (0.10 * speedFactor);
- } else {
- if (bey.stamina > bey.maxStamina * 0.25 && bey.launchTimer <= 0) {
- bey.vx += (dx * invD) * (0.04 * speedFactor);
- bey.vy += (dy * invD) * (0.04 * speedFactor);
- }
- }
-
- // Profilo comportamentale della Bit: indipendente dal tipo nominale del Bey.
- const bitKey=(bey.data.bit_name||bey.data.bit||'').toLowerCase().replace(/\s*\([^)]*\)/,'').trim();
- const bitProfile={
- 'gear flat':{drive:1.55,orbit:1.35,center:0.65,wobble:1.25,drain:1.18,rail:1.2},
- 'flat':{drive:1.35,orbit:1.2,center:0.7,wobble:1.1,drain:1.16,rail:1.1},
- 'rush':{drive:1.28,orbit:1.12,center:0.82,wobble:0.85,drain:0.98,rail:0.9},
- 'gear rush':{drive:1.42,orbit:1.22,center:0.75,wobble:1.05,drain:1.08,rail:1.08},
- 'jolt':{drive:0.82,orbit:0.85,center:1.08,wobble:0.65,drain:0.78,rail:0.75},
- 'hexa':{drive:0.72,orbit:0.7,center:1.35,wobble:0.55,drain:0.86,rail:0.65},
- 'ball':{drive:0.72,orbit:0.65,center:1.25,wobble:0.45,drain:0.88,rail:0.65},
- 'orb':{drive:0.65,orbit:0.55,center:1.35,wobble:0.4,drain:0.82,rail:0.6},
- 'needle':{drive:0.7,orbit:0.55,center:1.32,wobble:0.45,drain:0.9,rail:0.6},
- 'high needle':{drive:0.68,orbit:0.55,center:1.3,wobble:0.45,drain:0.9,rail:0.6},
- 'under needle':{drive:0.72,orbit:0.6,center:1.28,wobble:0.5,drain:0.92,rail:0.65},
- 'gear needle':{drive:0.85,orbit:0.7,center:1.2,wobble:0.55,drain:0.95,rail:0.7},
- 'taper':{drive:1.02,orbit:0.92,center:0.95,wobble:0.75,drain:0.96,rail:0.85},
- 'point':{drive:0.92,orbit:0.85,center:1.05,wobble:0.7,drain:0.95,rail:0.8},
- 'gear point':{drive:1.1,orbit:0.9,center:0.9,wobble:0.8,drain:1,rail:0.85},
- 'glide':{drive:0.8,orbit:0.78,center:1.12,wobble:0.55,drain:0.84,rail:0.7},
- 'elevate':{drive:0.9,orbit:0.9,center:1,wobble:0.7,drain:0.9,rail:0.8},
- 'unite':{drive:1.02,orbit:1,center:0.95,wobble:0.8,drain:0.96,rail:0.85},
- 'free ball':{drive:0.75,orbit:0.6,center:1.22,wobble:0.45,drain:0.75,rail:0.6},
- 'free flat':{drive:1.25,orbit:1.15,center:0.78,wobble:0.95,drain:0.78,rail:1},
- 'gear ball':{drive:0.85,orbit:0.7,center:1.18,wobble:0.6,drain:0.95,rail:0.7}
- };
- const bp=bitProfile[bitKey]||{drive:1,orbit:1,center:1,wobble:1,drain:1,rail:1};
  // La Bit modifica la dinamica senza sostituire le regole base del tipo.
  if(bey.launchTimer<=0&&!bey.inPocket){
   let bpx=dx*invD,bpy=dy*invD,tbx=-bpy,tby=bpx;
@@ -5043,6 +5097,7 @@ function updateBeyPhysics(bey, targetBey) {
  if (bey.type === 'Resistenza') staminaLoss = 0.10 + (Math.random() * 0.12);
  if (bey.isDashing) staminaLoss *= 1.3;
  staminaLoss *= bp.drain;
+ if (ATTACK_TIP_KEYS.has(bitKey)) staminaLoss *= 2;
 
  bey.stamina = Math.max(0, bey.stamina - staminaLoss);
  }
@@ -5069,10 +5124,10 @@ function handleBeyCollision(b1, b2) {
  let dist = Math.hypot(dx, dy);
  let minDist = b1.radius + b2.radius;
 
- if (dist < minDist && dist > 0) {
+ if (dist < minDist) {
+ let nx = dist > 0.001 ? dx / dist : 1;
+ let ny = dist > 0.001 ? dy / dist : 0;
  let overlap = minDist - dist;
- let nx = dx / dist;
- let ny = dy / dist;
 
  b1.x -= nx * overlap * 0.5;
  b1.y -= ny * overlap * 0.5;
@@ -5081,7 +5136,9 @@ function handleBeyCollision(b1, b2) {
 
  let kx = b1.vx - b2.vx;
  let ky = b1.vy - b2.vy;
- let p = 2 * (nx * kx + ny * ky) / (b1.mass + b2.mass);
+ const closingSpeed = nx * kx + ny * ky;
+ // Un impulso negativo invertiva la collisione e dava l'effetto calamita.
+ let p = closingSpeed > 0 ? 2 * closingSpeed / (b1.mass + b2.mass) : 0;
 
  let v1x_old = b1.vx, v1y_old = b1.vy;
  let v2x_old = b2.vx, v2y_old = b2.vy;
@@ -5090,6 +5147,15 @@ function handleBeyCollision(b1, b2) {
  b1.vy -= p * b2.mass * ny;
  b2.vx += p * b1.mass * nx;
  b2.vy += p * b1.mass * ny;
+
+ // Un contatto leggero genera comunque un rimbalzo minimo.
+ const separatingSpeed = (b2.vx - b1.vx) * nx + (b2.vy - b1.vy) * ny;
+ const minSeparationSpeed = 1.35;
+ if (separatingSpeed < minSeparationSpeed) {
+   const bump = (minSeparationSpeed - separatingSpeed) * 0.5;
+   b1.vx -= nx * bump; b1.vy -= ny * bump;
+   b2.vx += nx * bump; b2.vy += ny * bump;
+ }
 
  let dv1 = Math.hypot(b1.vx - v1x_old, b1.vy - v1y_old);
  let dv2 = Math.hypot(b2.vx - v2x_old, b2.vy - v2y_old);
@@ -5159,13 +5225,15 @@ function startBattle() {
  function loadBattleBeyImage(beyData, part) {
    const bladeName = beyData.blade_name || beyData.blade || '';
    const cxParts = getCXCompositeParts(bladeName);
-   const url = cxParts ? cxParts[part || 'main'] : getBladeImageUrl(bladeName);
+   const url = cxParts ? cxParts[part || 'main'] : (part === 'main' ? getBladeImageUrl(bladeName) : '');
    if (!url) return null;
    const img = new Image(); img.decoding = 'async'; img.src = url; return img;
  }
  pBey1.battleImage = loadBattleBeyImage(b1, 'main');
+ pBey1.battleOverImage = loadBattleBeyImage(b1, 'over');
  pBey1.battleChipImage = loadBattleBeyImage(b1, 'chip');
  pBey2.battleImage = loadBattleBeyImage(b2, 'main');
+ pBey2.battleOverImage = loadBattleBeyImage(b2, 'over');
  pBey2.battleChipImage = loadBattleBeyImage(b2, 'chip');
 
  function onlineBeySnapshot(bey) {
@@ -5299,6 +5367,10 @@ function startBattle() {
    const ratio = Math.min(size / image.naturalWidth, size / image.naturalHeight);
    const iw = image.naturalWidth * ratio, ih = image.naturalHeight * ratio;
    ctx.drawImage(image, -iw / 2, -ih / 2, iw, ih);
+   const overImage = bey.battleOverImage;
+   if (overImage && overImage.complete && overImage.naturalWidth > 0) {
+     ctx.drawImage(overImage, -size / 2, -size / 2, size, size);
+   }
    const chipImage = bey.battleChipImage;
    if (chipImage && chipImage.complete && chipImage.naturalWidth > 0) {
      const chipSize = size * 0.34;
@@ -5502,7 +5574,7 @@ function startBattle() {
  const col = TYPE_COLORS[b.bey_type] || '#FF9800';
  return `<div class="bey-card" style="border-color:${col}; padding:12px;">
  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
- <div class="type-badge deck-badge" style="width:64px;height:64px;min-width:64px;background:var(--bg-card-alt);border-radius:12px;overflow:hidden;padding:3px;"><img src="${getBladeImageUrl(b.blade_name)}" alt="${b.name}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:contain;"></div>>
+ <div class="type-badge deck-badge" style="width:64px;height:64px;min-width:64px;background:var(--bg-card-alt);border-radius:12px;overflow:hidden;padding:3px;position:relative;">${getBladeImageHTML(b.blade_name,b.name,58)}</div>>
  <div>
  <div style="font-size:10px; font-weight:800; color:${col};">SLOT ${i + 1} · ${b.bey_type.toUpperCase()}</div>
  <div class="bey-card-title" style="font-size:14px;">${b.name}</div>
