@@ -5998,7 +5998,7 @@ function startBattle() {
   const unlocked=checkAchievements(), container=document.getElementById('achievements-list');
   if(!container)return;
   const total=ACHIEVEMENT_DEFS.length, progress=Math.round(unlocked.length/total*100);
-  container.innerHTML=`<div class="bey-card" style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;margin-bottom:8px;"><span>PROGRESSO TROFEI</span><span style="color:var(--accent);">${unlocked.length} / ${total} · ${progress}%</span></div><div class="stat-track" style="height:9px;"><div class="stat-fill" style="width:${progress}%;background:var(--accent-gradient);"></div></div></div>`+ACHIEVEMENT_DEFS.map(def=>{const done=unlocked.includes(def.id);return `<div class="collection-item" style="opacity:${done?'1':'0.45'};border-left-color:${done?'var(--accent)':'var(--border-color)'}"><div><div class="collection-item-title">${done?'🏆 ':'🔒 '}${def.title}</div><div class="collection-item-sub">${def.desc}</div><div class="collection-item-stats" style="color:${done?'var(--type-defense)':'var(--text-secondary)'}">${done?'Sbloccato':'Bloccato'}</div></div></div>`;}).join('');
+  container.innerHTML=`<div class="bey-card" style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;margin-bottom:8px;"><span>PROGRESSO TROFEI</span><span style="color:var(--accent);">${unlocked.length} / ${total} · ${progress}%</span></div><div class="stat-track" style="height:9px;"><div class="stat-fill" style="width:${progress}%;background:var(--accent-gradient);"></div></div></div>`+ACHIEVEMENT_DEFS.map(def=>{const done=unlocked.includes(def.id);return `<div class="collection-item bc-achievement-preview-trigger" data-achievement-id="${def.id}" role="button" tabindex="0" style="cursor:pointer;opacity:${done?'1':'0.65'};border-left-color:${done?'var(--accent)':'var(--border-color)'}"><div><div class="collection-item-title">${done?'🏆 ':'🔒 '}${def.title}</div><div class="collection-item-sub">${def.desc}</div><div class="collection-item-stats" style="color:${done?'var(--type-defense)':'var(--text-secondary)'}">${done?'Sbloccato':'Bloccato'} · Tocca per i dettagli</div></div><span class="chip" aria-hidden="true">ⓘ</span></div>`;}).join('');
   }
 
 
@@ -8980,5 +8980,64 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   else setTimeout(decorate,0);
 })();
 </script>
+
+<script id="bc-universal-item-previews-v1">
+(function(){
+ const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function modal(kicker,title,icon,body,actions=''){
+  document.getElementById('bc-universal-preview')?.remove();
+  const o=document.createElement('div');o.id='bc-universal-preview';
+  o.style.cssText='position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.72);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div style="width:min(420px,100%);max-height:85dvh;overflow:auto;background:var(--bg-card,#171717);color:var(--text-primary,#fff);border:1px solid var(--border-color,#444);border-radius:22px;padding:20px;box-shadow:0 20px 60px #0009"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:10px;font-weight:900;letter-spacing:1.4px;color:var(--accent)">'+esc(kicker)+'</span><button class="close-modal" type="button" aria-label="Chiudi">✕</button></div><div style="font-size:42px;text-align:center;margin:15px 0 8px">'+esc(icon)+'</div><h2 style="font-size:20px;text-align:center;margin:0 0 12px">'+esc(title)+'</h2><div class="bc-preview-desc" style="font-size:13px;line-height:1.6;color:var(--text-secondary);text-align:center">'+body+'</div>'+actions+'</div>';
+  o.querySelector('.close-modal').onclick=()=>o.remove();o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);
+ }
+ window.bcShowAchievementPreview=function(id){
+  const def=typeof ACHIEVEMENT_DEFS!=='undefined'?ACHIEVEMENT_DEFS.find(x=>x.id===id):null;if(!def)return;
+  const done=(typeof loadUnlockedAchievements==='function'?loadUnlockedAchievements():[]).includes(id);
+  modal('ACHIEVEMENT',def.title,done?'🏆':'🔒','<b>'+(done?'OBIETTIVO COMPLETATO':'COME SBLOCCARLO')+'</b><br>'+esc(def.desc)+'<br><br><span style="color:'+(done?'var(--type-defense)':'var(--accent)')+';font-weight:900">'+(done?'✓ HAI GIÀ COMPLETATO QUESTO OBIETTIVO':'NON ANCORA SBLOCCATO')+'</span>');
+ };
+ window.bcShowOwnedPreview=function(name,icon,description,kind){
+  modal(kind||'INVENTARIO',name,icon||'✨',esc(description||'Oggetto sbloccato e disponibile nel tuo inventario.')+'<br><br><b>STATO: POSSEDUTO</b>');
+ };
+ window.bcOpenShopPreview=function(id){
+  const item=typeof HUB_SHOP_ITEMS!=='undefined'?HUB_SHOP_ITEMS.find(x=>x.id===id):null;if(!item)return;
+  const owned=typeof hubOwned==='function'&&hubOwned().includes(id);
+  const enough=typeof hubCoins==='function'&&hubCoins()>=item.price;
+  const actions=owned?'<div style="margin-top:16px;text-align:center;color:var(--type-defense);font-weight:900">✓ GIÀ NEL TUO INVENTARIO</div>':
+   '<div style="margin:16px 0;padding:12px;border-radius:14px;background:var(--bg-card-alt);text-align:center"><b style="color:var(--accent)">'+item.price+' 🪙</b><div style="font-size:10px;color:var(--text-secondary);margin-top:5px">Saldo disponibile: '+(typeof hubCoins==='function'?hubCoins():0)+' 🪙</div></div><button class="primary-button" style="width:100%;margin-top:12px" '+(enough?'':'disabled')+' onclick="bcConfirmShopPurchase(\''+esc(id)+'\')">'+(enough?'ACQUISTA':'MONETE INSUFFICIENTI')+'</button>';
+  modal('ANTEPRIMA SHOP',item.name,item.icon,esc(item.desc),actions);
+ };
+ document.addEventListener('click',e=>{
+  const achievement=e.target.closest('[data-achievement-id]');if(achievement){bcShowAchievementPreview(achievement.dataset.achievementId);return;}
+ });
+ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-achievement-id]')){e.preventDefault();bcShowAchievementPreview(e.target.dataset.achievementId)}});
+ function decorateInventory(){
+  const root=document.getElementById('hub-inventory-list');if(!root)return;
+  root.querySelectorAll('.collection-item').forEach(row=>{
+   if(row.dataset.bcPreviewAdded==='1')return;
+   const btn=row.querySelector('button[onclick]');if(!btn)return;
+   const call=btn.getAttribute('onclick')||'';
+   if(call.includes('hubToggleEquip(')){
+    const id=(call.match(/hubToggleEquip\('([^']+)'\)/)||[])[1];if(!id)return;
+    const item=typeof hubFindItem==='function'?hubFindItem(id):null;if(!item)return;
+    const preview=document.createElement('button');preview.type='button';preview.className='chip';preview.textContent='Preview';
+    preview.onclick=()=>bcShowOwnedPreview(item.name,item.icon,item.desc,'SHOP · INVENTARIO');
+    btn.parentElement.insertBefore(preview,btn);row.dataset.bcPreviewAdded='1';
+   }else if(call.includes('equipPassInventoryItem(')||call.includes('unequipPassInventoryItem(')){
+    const title=row.querySelector('.collection-item-title')?.textContent?.replace(/^\S+\s*/,'').trim()||'Oggetto BeyPass';
+    const icon=(row.querySelector('.collection-item-title')?.textContent||'').trim().split(' ')[0]||'✨';
+    const preview=document.createElement('button');preview.type='button';preview.className='chip';preview.textContent='Preview';
+    preview.onclick=()=>bcShowOwnedPreview(title,icon,'Ricompensa sbloccata tramite il BeyPass. Puoi equipaggiarla o disequipaggiarla dal pulsante accanto.','BEYPASS · INVENTARIO');
+    btn.parentElement.insertBefore(preview,btn);row.dataset.bcPreviewAdded='1';
+   }
+  });
+ }
+ const root=document.getElementById('hub-inventory-list');
+ if(root)new MutationObserver(()=>decorateInventory()).observe(root,{childList:true,subtree:true});
+ document.addEventListener('click',e=>{if(e.target.closest('[onclick*="showScreen(\'hub\'"]'))setTimeout(decorateInventory,80)});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(decorateInventory,100),{once:true});else setTimeout(decorateInventory,100);
+})();
+</script>
+
 </body>
 </html>
