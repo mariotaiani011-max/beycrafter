@@ -6532,24 +6532,55 @@ function startBattle() {
 <script id="beycrafter-full-beypass-secret">
 (function(){
   const SECRET=':execute.//ataler.fullbp';
-  const KEY='beycrafter_secret_fullbp_claimed';
+  const PASSWORD='ataler';
   const previous=window.onProfileNameInput;
-  window.onProfileNameInput=function(value){
-    if(typeof previous==='function')previous(value);
-    if(String(value||'').trim()!==SECRET||localStorage.getItem(KEY)==='1')return;
-    // Attiva anche il ramo Plus, così il riscatto include tutte le ricompense premium.
+  function closePasswordPopup(){
+    const popup=document.getElementById('bc-fullbp-password-popup');
+    if(popup)popup.remove();
+  }
+  function showPasswordPopup(){
+    closePasswordPopup();
+    const overlay=document.createElement('div');
+    overlay.id='bc-fullbp-password-popup';
+    overlay.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+    overlay.innerHTML=`<form id="bc-fullbp-password-form" style="width:min(100%,360px);padding:24px;border-radius:22px;background:var(--bg-card,#171717);border:1px solid var(--accent,#ff9800);box-shadow:0 20px 60px #0009;text-align:center;color:var(--text-primary,#fff);font-family:'Exo 2',sans-serif;">
+      <div style="font-size:30px;margin-bottom:8px;">🔐</div>
+      <div style="font-size:17px;font-weight:900;margin-bottom:7px;">FULL BEYPASS</div>
+      <div style="font-size:12px;color:var(--text-secondary,#aaa);margin-bottom:16px;">Inserisci la password per attivare nuovamente tutte le ricompense.</div>
+      <input id="bc-fullbp-password-input" type="password" autocomplete="off" placeholder="Password" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--border-color,#444);background:var(--bg-card-alt,#222);color:var(--text-primary,#fff);font:inherit;outline:none;margin-bottom:10px;">
+      <div id="bc-fullbp-password-error" style="min-height:17px;font-size:11px;color:#ff6b6b;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:9px;"><button type="button" id="bc-fullbp-cancel" class="chip" style="flex:1;">ANNULLA</button><button type="submit" class="primary-button" style="flex:1;">ATTIVA</button></div>
+    </form>`;
+    document.body.appendChild(overlay);
+    const input=overlay.querySelector('#bc-fullbp-password-input');
+    overlay.querySelector('#bc-fullbp-cancel').addEventListener('click',closePasswordPopup);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)closePasswordPopup();});
+    overlay.querySelector('#bc-fullbp-password-form').addEventListener('submit',e=>{
+      e.preventDefault();
+      if(input.value!==PASSWORD){overlay.querySelector('#bc-fullbp-password-error').textContent='Password non corretta.';input.value='';input.focus();return;}
+      closePasswordPopup();
+      activateFullBeyPass();
+    });
+    setTimeout(()=>input.focus(),50);
+  }
+  function activateFullBeyPass(){
+    // Resetta soltanto lo stato di riscatto del pass: inventario e cosmetici già posseduti restano intatti.
+    localStorage.setItem('beycrafter_pass_claimed','[]');
     localStorage.setItem('beycrafter_pass_plus','true');
-    // XP sufficienti per raggiungere tutte le 100 soglie.
-    if(typeof addPassXP==='function')addPassXP(130000);
-    // Riscatta in modo idempotente tutte le soglie base e Plus.
+    localStorage.setItem('beycrafter_pass_xp','130000');
     if(typeof claimBeyPassReward==='function'){
       for(let level=1;level<=50;level++)claimBeyPassReward(level);
     }
-    localStorage.setItem(KEY,'1');
     if(typeof renderHub==='function')renderHub();
     if(typeof renderBeyPass==='function')renderBeyPass();
     if(typeof renderProfile==='function')renderProfile();
-    alert('⚡ FULL BEYPASS ATTIVATO! Tutte le 100 soglie sono state completate e riscattate, con tutte le ricompense BeyPass Plus.');
+    if(typeof renderPassInventory==='function')renderPassInventory();
+    if(typeof scheduleSave==='function')scheduleSave(250);
+    alert('⚡ FULL BEYPASS ATTIVATO! Tutte le 100 soglie sono state completate e riscattate.');
+  }
+  window.onProfileNameInput=function(value){
+    if(String(value||'').trim()===SECRET){showPasswordPopup();return;}
+    if(typeof previous==='function')previous(value);
   };
 })();
 </script>
@@ -6758,12 +6789,13 @@ function startBattle() {
   function parseStored(value,fallback){try{return JSON.parse(value??'')}catch(e){return fallback;}}
  function mergeCloudData(cloud,local){
   const merged={...(local||{}),...(cloud||{})};
-  const seasonKey='mini_beypass_natalizio_2026';
-  if(local?.beycrafter_pass_season===seasonKey && cloud?.beycrafter_pass_season!==seasonKey){
+  const seasonKey=String(window.__beycrafterPassSeason||local?.beycrafter_pass_season||'');
+  const localIsCurrentSeason=!!seasonKey&&local?.beycrafter_pass_season===seasonKey;
+  if(localIsCurrentSeason && cloud?.beycrafter_pass_season!==seasonKey){
    ['beycrafter_pass_season','beycrafter_pass_xp','beycrafter_pass_claimed','beycrafter_pass_plus','beycrafter_pass_extra_cosmetics','beycrafter_pass_extra_equipped','beycrafter_pass_active_title','beycrafter_pass_active_frame','beycrafter_pass_active_frame_rewards','beycrafter_pass_unlocked_titles'].forEach(k=>{if(local[k]!==undefined)merged[k]=local[k];});
   }
   ['beycrafter_achievements','beycrafter_pass_claimed'].forEach(k=>{
-   if(k==='beycrafter_pass_claimed'&&local?.beycrafter_pass_season==='mini_beypass_natalizio_2026'&&cloud?.beycrafter_pass_season!=='mini_beypass_natalizio_2026')return;
+   if(k==='beycrafter_pass_claimed'&&localIsCurrentSeason&&cloud?.beycrafter_pass_season!==seasonKey)return;
    const a=parseStored(local?.[k],[]),b=parseStored(cloud?.[k],[]);
    if(Array.isArray(a)||Array.isArray(b))merged[k]=JSON.stringify([...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]);
   });
@@ -8343,7 +8375,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script id="beycrafter-christmas-mini-pass-season">
 (function(){
- const SEASON='mini_beypass_natalizio_2026_v2';
+ const SEASON='mini_beypass_natalizio_2026_v3';
  if(localStorage.getItem('beycrafter_pass_season')===SEASON)return;
  localStorage.setItem('beycrafter_pass_season',SEASON);
  localStorage.setItem('beycrafter_pass_xp','0');
