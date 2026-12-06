@@ -3680,6 +3680,10 @@ function toggleSetting(key, val) {
    'Bahamut Blitz':'Bl', 'Unicorn Delta':'Dl', 'Knight Fortress':'Fc',
    'Ragna Rage':'Rg', 'Tread Croc':'Tr', 'Brachio Whip':'Wh'
  };
+ const CX_INFINITY_BLADE_ALIASES = {
+   'Blitz Bahamut':'Bahamut Blitz',
+   'Rage Ragna':'Ragna Rage'
+ };
  const CX_OVER_IMAGE_CODES = {
    Break:'B', Flow:'F', Guard:'G', Outer:'O', Peak:'P', Tough:'T', Wheel:'W'
  };
@@ -3687,7 +3691,8 @@ function toggleSetting(key, val) {
  function getCXCompositeParts(bladeName) {
    if (!bladeName) return null;
    const parsed = typeof parseBladeParts === 'function' ? parseBladeParts(bladeName) : null;
-   const base = parsed ? parsed.base : String(bladeName).trim();
+   let base = parsed ? parsed.base : String(bladeName).trim();
+   base = CX_INFINITY_BLADE_ALIASES[base] || base;
    const words = base.match(/[A-Za-z]+/g) || [];
    const chipName = words.find(word => CX_CHIP_IMAGE_CODES[word]);
    if (!chipName) return null;
@@ -5574,7 +5579,7 @@ function startBattle() {
  const col = TYPE_COLORS[b.bey_type] || '#FF9800';
  return `<div class="bey-card" style="border-color:${col}; padding:12px;">
  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
- <div class="type-badge deck-badge" style="width:64px;height:64px;min-width:64px;background:var(--bg-card-alt);border-radius:12px;overflow:hidden;padding:3px;position:relative;">${getBladeImageHTML(b.blade_name,b.name,58)}</div>>
+ <div class="type-badge deck-badge" style="width:64px;height:64px;min-width:64px;background:var(--bg-card-alt);border-radius:12px;overflow:hidden;padding:3px;position:relative;">${getBladeImageHTML(b.blade_name,b.name,58)}</div>
  <div>
  <div style="font-size:10px; font-weight:800; color:${col};">SLOT ${i + 1} · ${b.bey_type.toUpperCase()}</div>
  <div class="bey-card-title" style="font-size:14px;">${b.name}</div>
