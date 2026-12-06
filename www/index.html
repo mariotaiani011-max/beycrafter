@@ -3692,6 +3692,16 @@ function toggleSetting(key, val) {
    if (!bladeName) return null;
    const parsed = typeof parseBladeParts === 'function' ? parseBladeParts(bladeName) : null;
    let base = parsed ? parsed.base : String(bladeName).trim();
+   // tollera nomi completi/varianti con assist o upper concatenati: ricava sempre la base CX.
+   if (!parsed) {
+     const knownCxBases = [...Object.keys(DUAL_ASSIST_BEYS), ...Object.keys(SINGLE_ASSIST_BEYS)]
+       .sort((a, b) => b.length - a.length);
+     const normalizedInput = base.toLowerCase();
+     const matchedBase = knownCxBases.find(name => normalizedInput === name.toLowerCase() ||
+       normalizedInput.startsWith(name.toLowerCase() + ' ') ||
+       normalizedInput.startsWith(name.toLowerCase() + '-'));
+     if (matchedBase) base = matchedBase;
+   }
    base = CX_INFINITY_BLADE_ALIASES[base] || base;
    const words = base.match(/[A-Za-z]+/g) || [];
    const chipName = words.find(word => CX_CHIP_IMAGE_CODES[word]);
@@ -4895,7 +4905,7 @@ function updateBeyPhysics(bey, targetBey) {
  };
  const bp=bitProfile[bitKey]||{drive:1,orbit:1,center:1,wobble:1,drain:1,rail:1};
 
- const movementStyle = ATTACK_TIP_KEYS.has(bitKey) ? 'attack' : CENTER_TIP_KEYS.has(bitKey) ? 'center' : STAMINA_TIP_KEYS.has(bitKey) ? 'stamina' : 'balance';
+ const movementStyle = ATTACK_TIP_KEYS.has(bitKey) ? 'attack' : CENTER_TIP_KEYS.has(bitKey) ? 'defense' : STAMINA_TIP_KEYS.has(bitKey) ? 'stamina' : 'balance';
 
 
  if (bey.railCooldown > 0) bey.railCooldown--;
@@ -4981,42 +4991,54 @@ function updateBeyPhysics(bey, targetBey) {
 
  if (bey.launchTimer > 0) {
  bey.launchTimer--;
- const targetR = ARENA.R - 18;
+ // attacco ed equilibrio partono verso la rail prima di stabilizzarsi nella propria orbita.
+ const targetR = ARENA.R - 14;
  const rDiff = targetR - distCenter;
- bey.vx += dx * invD * (rDiff * 0.12);
- bey.vy += dy * invD * (rDiff * 0.12);
+ const launchForce = movementStyle === 'attack' ? 0.19 : 0.15;
+ bey.vx += dx * invD * (rDiff * launchForce);
+ bey.vy += dy * invD * (rDiff * launchForce);
+ if (movementStyle === 'attack') {
+   const tangentX = -dy * invD, tangentY = dx * invD;
+   bey.vx += tangentX * bey.swirl * 0.10;
+   bey.vy += tangentY * bey.swirl * 0.10;
+ }
  } else if (movementStyle === 'attack') {
- // Le punte d'attacco cercano la zona esterna e si muovono in orbita.
- const targetR = ARENA.R * 0.74;
+ // attacco: orbita esterna veloce; sotto il 30% rientra verso il centro.
+ const targetR = ARENA.R * (staminaRatio <= 0.30 ? 0.46 : 0.82);
+ const radialDiff = distCenter - targetR;
+ const tangentX = -dy * invD, tangentY = dx * invD;
+ const radialForce = staminaRatio <= 0.30 ? 0.026 : 0.022;
+ bey.vx -= dx * invD * (radialDiff * radialForce);
+ bey.vy -= dy * invD * (radialDiff * radialForce);
+ bey.vx += tangentX * bey.swirl * (0.19 * speedFactor);
+ bey.vy += tangentY * bey.swirl * (0.19 * speedFactor);
+ } else if (movementStyle === 'defense') {
+ // difesa: movimento continuo e circolare attorno al primo anello interno, mai bloccato al centro.
+ const targetR = ARENA.R * 0.39;
+ const radialDiff = distCenter - targetR;
+ const tangentX = -dy * invD, tangentY = dx * invD;
+ bey.vx -= dx * invD * (radialDiff * 0.020);
+ bey.vy -= dy * invD * (radialDiff * 0.020);
+ bey.vx += tangentX * bey.swirl * (0.145 * speedFactor);
+ bey.vy += tangentY * bey.swirl * (0.145 * speedFactor);
+ } else if (movementStyle === 'stamina') {
+ // stamina: orbita più bassa, vicina alla zona centrale ma sempre in movimento.
+ const targetR = Math.min(ARENA.R * 0.42, Math.max(32, bey.orbitR * 0.72));
  const radialDiff = distCenter - targetR;
  const tangentX = -dy * invD, tangentY = dx * invD;
  bey.vx -= dx * invD * (radialDiff * 0.018);
  bey.vy -= dy * invD * (radialDiff * 0.018);
- bey.vx += tangentX * bey.swirl * (0.13 * speedFactor);
- bey.vy += tangentY * bey.swirl * (0.13 * speedFactor);
+ bey.vx += tangentX * bey.swirl * (0.105 * speedFactor);
+ bey.vy += tangentY * bey.swirl * (0.105 * speedFactor);
  } else {
- const bowlPullForce = movementStyle === 'center' ? 0.34 : 0.15 + (distCenter / ARENA.R) * 0.18;
- bey.vx -= dx * invD * bowlPullForce * speedFactor * (movementStyle === 'center' ? bp.center : 1);
- bey.vy -= dy * invD * bowlPullForce * speedFactor * (movementStyle === 'center' ? bp.center : 1);
- if (movementStyle === 'center') {
-   bey.vx *= 0.99; bey.vy *= 0.99;
- } else if (movementStyle === 'stamina') {
-   const targetR = Math.min(ARENA.R * 0.58, Math.max(38, bey.orbitR + 12));
-   const radialDiff = distCenter - targetR;
-   const tangentX = -dy * invD, tangentY = dx * invD;
-   bey.vx -= dx * invD * (radialDiff * 0.015);
-   bey.vy -= dy * invD * (radialDiff * 0.015);
-   bey.vx += tangentX * bey.swirl * (0.10 * speedFactor);
-   bey.vy += tangentY * bey.swirl * (0.10 * speedFactor);
- } else {
-   const targetR = ARENA.R * 0.48;
-   const radialDiff = distCenter - targetR;
-   const tangentX = -dy * invD, tangentY = dx * invD;
-   bey.vx -= dx * invD * (radialDiff * 0.012);
-   bey.vy -= dy * invD * (radialDiff * 0.012);
-   bey.vx += tangentX * bey.swirl * (0.065 * speedFactor);
-   bey.vy += tangentY * bey.swirl * (0.065 * speedFactor);
- }
+ // equilibrio: parte verso la rail, poi gira attorno al centro senza fermarsi esattamente al centro.
+ const targetR = ARENA.R * 0.34;
+ const radialDiff = distCenter - targetR;
+ const tangentX = -dy * invD, tangentY = dx * invD;
+ bey.vx -= dx * invD * (radialDiff * 0.016);
+ bey.vy -= dy * invD * (radialDiff * 0.016);
+ bey.vx += tangentX * bey.swirl * (0.09 * speedFactor);
+ bey.vy += tangentY * bey.swirl * (0.09 * speedFactor);
  }
 
  // La Bit modifica la dinamica senza sostituire le regole base del tipo.
@@ -5156,7 +5178,7 @@ function handleBeyCollision(b1, b2) {
 
  // Un contatto leggero genera comunque un rimbalzo minimo.
  const separatingSpeed = (b2.vx - b1.vx) * nx + (b2.vy - b1.vy) * ny;
- const minSeparationSpeed = 1.35;
+ const minSeparationSpeed = 2.0;
  if (separatingSpeed < minSeparationSpeed) {
    const bump = (minSeparationSpeed - separatingSpeed) * 0.5;
    b1.vx -= nx * bump; b1.vy -= ny * bump;
