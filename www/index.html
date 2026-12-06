@@ -8901,5 +8901,80 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  });}
 })();
 </script>
+
+<style id="bc-first-run-tutorial-style">
+#bc-first-run-tutorial{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:18px}
+#bc-first-run-tutorial.active{display:flex}
+#bc-first-run-tutorial .bc-tour-card{width:min(100%,420px);background:var(--bg-card,#141414);color:var(--text-primary,#fff);border:1px solid var(--border-color,#333);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0009;position:relative;overflow:hidden}
+#bc-first-run-tutorial .bc-tour-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent-gradient,linear-gradient(90deg,#ff9800,#ffeb3b))}
+#bc-first-run-tutorial .bc-tour-kicker{font-size:10px;letter-spacing:2px;color:var(--accent,#ff9800);font-weight:900;margin:2px 0 10px}
+#bc-first-run-tutorial h2{font-size:22px;line-height:1.15;margin:0 0 10px}
+#bc-first-run-tutorial p{font-size:13px;line-height:1.6;color:var(--text-secondary,#aaa);margin:0;min-height:62px}
+#bc-first-run-tutorial .bc-tour-progress{display:flex;gap:5px;margin:20px 0}
+#bc-first-run-tutorial .bc-tour-progress i{height:4px;flex:1;border-radius:8px;background:var(--border-color,#333)}
+#bc-first-run-tutorial .bc-tour-progress i.on{background:var(--accent,#ff9800);box-shadow:0 0 10px var(--accent,#ff9800)}
+#bc-first-run-tutorial .bc-tour-actions{display:flex;gap:8px;align-items:center}
+#bc-first-run-tutorial .bc-tour-actions button{min-height:42px}
+#bc-first-run-tutorial .bc-tour-actions .bc-tour-next{flex:1}
+#bc-first-run-tutorial .bc-tour-step{font-size:10px;color:var(--text-secondary,#aaa);margin-bottom:14px}
+@media(min-width:620px){#bc-first-run-tutorial .bc-tour-card{padding:26px}}
+</style>
+<div id="bc-first-run-tutorial-v1" aria-hidden="true">
+ <div class="bc-tour-card" role="dialog" aria-modal="true" aria-labelledby="bc-tour-title">
+  <div class="bc-tour-kicker">BEYCRAFTER · GUIDA RAPIDA</div>
+  <div class="bc-tour-step" id="bc-tour-step">INTRODUZIONE</div>
+  <h2 id="bc-tour-title">benvenuto in beycrafter!</h2>
+  <p id="bc-tour-description">questa mini guida ti mostra le funzioni principali dell'app. puoi saltarla in qualsiasi momento e riaprirla dalle impostazioni.</p>
+  <div class="bc-tour-progress" id="bc-tour-progress"></div>
+  <div class="bc-tour-actions">
+   <button type="button" class="chip" id="bc-tour-skip">salta</button>
+   <button type="button" class="chip" id="bc-tour-back" style="display:none">indietro</button>
+   <button type="button" class="primary-button bc-tour-next" id="bc-tour-next">iniziamo</button>
+  </div>
+ </div>
+</div>
+<script id="bc-first-run-tutorial-script">
+(function(){
+ const KEY='bc_first_tutorial_done_v1';
+ const steps=[
+  {tab:null,kicker:'INTRODUZIONE',title:'benvenuto in beycrafter!',desc:'questa mini guida ti mostra le funzioni principali dell’app. puoi saltarla in qualsiasi momento e riaprirla dalle impostazioni.'},
+  {tab:'home',kicker:'HOME',title:'la tua dashboard',desc:'qui trovi la tua main combo, le statistiche principali e lo storico recente. puoi modificare la combo direttamente da questa schermata.'},
+  {tab:'collection',kicker:'COLLEZIONE',title:'costruisci la tua raccolta',desc:'aggiungi blade, ratchet e bit al catalogo personale. puoi cercare i componenti, comporre i bey e consultare quelli che possiedi.'},
+  {tab:'randomizer',kicker:'RANDOM',title:'lascia decidere alla ruota',desc:'genera combo casuali oppure usa soltanto i componenti presenti nella tua collezione.'},
+  {tab:'battle',kicker:'BATTAGLIE',title:'scendi in arena',desc:'seleziona i bey e avvia una battaglia 2d o la modalità 3d beta. trovi anche le modalità classica, deck e ricompense.'},
+  {tab:'pass',kicker:'BEYPASS',title:'ricompense e progressi',desc:'controlla i livelli del pass, gli obiettivi e le ricompense disponibili.'},
+  {tab:'hub',kicker:'HUB',title:'la parte social',desc:'qui trovi le funzioni community: amici, clan e beycrafter live. alcune funzioni richiedono l’accesso con google.'},
+  {tab:'scoreboard',kicker:'SEGNAPUNTI',title:'tieni traccia delle sfide',desc:'usa il segnapunti per registrare i risultati delle tue partite e seguire l’andamento degli incontri.'},
+  {tab:'profile',kicker:'PROFILO',title:'il tuo spazio personale',desc:'gestisci il profilo e consulta le informazioni personali. troverai anche le impostazioni e le altre opzioni di personalizzazione nell’app.'},
+  {tab:'achievements',kicker:'OBIETTIVI',title:'sblocca i traguardi',desc:'consulta gli achievement e controlla i progressi che hai completato durante l’utilizzo di beycrafter.'}
+ ];
+ const overlay=document.getElementById('bc-first-run-tutorial-v1');
+ if(!overlay)return;
+ const title=document.getElementById('bc-tour-title'),desc=document.getElementById('bc-tour-description'),kicker=document.querySelector('#bc-first-run-tutorial-v1 .bc-tour-kicker'),stepLabel=document.getElementById('bc-tour-step'),progress=document.getElementById('bc-tour-progress'),next=document.getElementById('bc-tour-next'),back=document.getElementById('bc-tour-back');
+ let index=0;
+ function finish(){overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true');try{localStorage.setItem(KEY,'1')}catch(e){}}
+ function render(){
+  const s=steps[index];kicker.textContent='BEYCRAFTER · '+s.kicker;title.textContent=s.title;desc.textContent=s.desc;
+  stepLabel.textContent=index===0?'PRIMA CONFIGURAZIONE':('PASSAGGIO '+index+' DI '+(steps.length-1));
+  progress.innerHTML=steps.slice(1).map((_,i)=>'<i class="'+(i<index?'on':'')+'"></i>').join('');
+  back.style.display=index>0?'block':'none';next.textContent=index===steps.length-1?'completa':'continua';
+  if(s.tab&&typeof window.switchTab==='function'){try{window.switchTab(s.tab)}catch(e){}}
+ }
+ function open(){index=0;render();overlay.classList.add('active');overlay.setAttribute('aria-hidden','false')}
+ next.addEventListener('click',()=>{if(index<steps.length-1){index++;render()}else finish()});
+ back.addEventListener('click',()=>{if(index>0){index--;render()}});
+ document.getElementById('bc-tour-skip').addEventListener('click',finish);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)finish()});
+ const settings=document.getElementById('modal-settings');
+ const settingsContent=settings?.querySelector('.modal-content');
+ if(settingsContent&&!settingsContent.querySelector('#bc-reopen-tutorial')){
+  const btn=document.createElement('button');btn.id='bc-reopen-tutorial';btn.type='button';btn.className='chip';btn.style.cssText='width:100%;margin-top:12px;padding:12px;text-align:center';btn.textContent='📘 rivedi il tutorial';
+  btn.addEventListener('click',()=>{settings.classList.remove('active');open()});settingsContent.appendChild(btn);
+ }
+ const launch=()=>{try{if(localStorage.getItem(KEY)==='1')return}catch(e){}setTimeout(open,1100)};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launch,{once:true});else launch();
+})();
+</script>
+
 </body>
 </html>
