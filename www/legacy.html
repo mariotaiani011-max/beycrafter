@@ -587,7 +587,6 @@ function lup(b,t){
  else if(b.stamina>b.maxStamina*.25&&b.launchTimer<=0){b.vx+=dx*iv*.04*sf;b.vy+=dy*iv*.04*sf;}
  var bit=(b.data.bit_name||"").toLowerCase().replace(/\s*\([^)]*\)/,"").replace(/^\s+|\s+$/g,"");
  var bp=LBP[bit]||[1,1,1,1,1,1],drive=bp[0],orbit=bp[1],center=bp[2],wob=bp[3],drain=bp[4],rail=bp[5];
- var bp=BP[bit]||[1,1,1,1,1,1],drive=bp[0],orbit=bp[1],center=bp[2],wob=bp[3],drain=bp[4],rail=bp[5];
  if(b.launchTimer<=0&&!b.inPocket){var bx=dx*iv,by=dy*iv,pulse=Math.sin((new Date()).getTime()/850+b.spinAngle)*.018*(orbit-1);b.vx+=bx*.035*(drive-1)-bx*.035*(center-1)-by*pulse;b.vy+=by*.035*(drive-1)-by*.035*(center-1)+bx*pulse;}
  b.vx+=(Math.random()-.5)*b.wobble*sf*wob;b.vy+=(Math.random()-.5)*b.wobble*sf*wob;
  if(!b.isDashing&&b.knockedTimer<=0){var speed=ld(b.vx,b.vy),cap=(5+b.data.attack/40)*(.3+.7*sr)*b.form*(.88+.12*drive);if(speed>cap){var k=Math.max(cap/speed,.92);b.vx*=k;b.vy*=k;}}
