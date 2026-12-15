@@ -584,12 +584,9 @@ function lup(b,t){
  else if(b.type==="Difesa"){b.vx-=dx*iv*.35*sf;b.vy-=dy*iv*.35*sf;b.vx*=.99;b.vy*=.99;}
  else if(b.type==="Resistenza"){var dr=dist-b.orbitR,tx=-dy*iv,ty=dx*iv;b.vx-=dx*iv*dr*.015;b.vy-=dy*iv*dr*.015;b.vx+=tx*b.swirl*.1*sf;b.vy+=ty*b.swirl*.1*sf;}
  else if(b.stamina>b.maxStamina*.25&&b.launchTimer<=0){b.vx+=dx*iv*.04*sf;b.vy+=dy*iv*.04*sf;}
- var bit=(b.data.bit_name||"").toLowerCase(),drive=1,center=1,drain=1,wob=1,orbit=1,rail=1;
- if(bit.indexOf("gear flat")>=0){drive=1.55;center=.65;drain=1.18;wob=1.25;orbit=1.35;rail=1.2;}
- else if(bit.indexOf("flat")>=0){drive=1.35;center=.7;drain=1.16;wob=1.1;orbit=1.2;rail=1.1;}
- else if(bit.indexOf("rush")>=0){drive=1.28;center=.82;drain=.98;wob=.85;orbit=1.12;rail=.9;}
- else if(bit.indexOf("hexa")>=0||bit.indexOf("ball")>=0||bit.indexOf("needle")>=0||bit.indexOf("orb")>=0){drive=.72;center=1.3;drain=.88;wob=.5;orbit=.65;rail=.65;}
- else if(bit.indexOf("free")>=0){drive=.75;center=1.22;drain=.75;wob=.45;orbit=.6;rail=.6;}
+ var bit=(b.data.bit_name||"").toLowerCase().replace(/\s*\([^)]*\)/,"").replace(/^\s+|\s+$/g,"");
+ var BP={"gear flat":[1.55,1.35,.65,1.25,1.18,1.2],"flat":[1.35,1.2,.7,1.1,1.16,1.1],"rush":[1.28,1.12,.82,.85,.98,.9],"gear rush":[1.42,1.22,.75,1.05,1.08,1.08],"jolt":[.82,.85,1.08,.65,.78,.75],"hexa":[.72,.7,1.35,.55,.86,.65],"ball":[.72,.65,1.25,.45,.88,.65],"orb":[.65,.55,1.35,.4,.82,.6],"needle":[.7,.55,1.32,.45,.9,.6],"high needle":[.68,.55,1.3,.45,.9,.6],"under needle":[.72,.6,1.28,.5,.92,.65],"gear needle":[.85,.7,1.2,.55,.95,.7],"taper":[1.02,.92,.95,.75,.96,.85],"point":[.92,.85,1.05,.7,.95,.8],"gear point":[1.1,.9,.9,.8,1,.85],"glide":[.8,.78,1.12,.55,.84,.7],"elevate":[.9,.9,1,.7,.9,.8],"unite":[1.02,1,.95,.8,.96,.85],"free ball":[.75,.6,1.22,.45,.75,.6],"free flat":[1.25,1.15,.78,.95,.78,1],"gear ball":[.85,.7,1.18,.6,.95,.7]};
+ var bp=BP[bit]||[1,1,1,1,1,1],drive=bp[0],orbit=bp[1],center=bp[2],wob=bp[3],drain=bp[4],rail=bp[5];
  if(b.launchTimer<=0&&!b.inPocket){var bx=dx*iv,by=dy*iv,pulse=Math.sin((new Date()).getTime()/850+b.spinAngle)*.018*(orbit-1);b.vx+=bx*.035*(drive-1)-bx*.035*(center-1)-by*pulse;b.vy+=by*.035*(drive-1)-by*.035*(center-1)+bx*pulse;}
  b.vx+=(Math.random()-.5)*b.wobble*sf*wob;b.vy+=(Math.random()-.5)*b.wobble*sf*wob;
  if(!b.isDashing&&b.knockedTimer<=0){var speed=ld(b.vx,b.vy),cap=(5+b.data.attack/40)*(.3+.7*sr)*b.form*(.88+.12*drive);if(speed>cap){var k=Math.max(cap/speed,.92);b.vx*=k;b.vy*=k;}}
