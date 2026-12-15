@@ -9280,5 +9280,51 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 })();
 </script>
 
+
+<script id="bc-options-inline-mount-v3">
+(function(){
+ const $=id=>document.getElementById(id),body=()=>$('bc-options-body');
+ const originals={palette:window.openPaletteModal,settings:window.openSettingsModal,closePalette:window.closePaletteModal,closeSettings:window.closeSettingsModal};
+ let mounted=null;
+ function restoreMounted(){
+  if(!mounted)return;
+  const host=$(mounted==='palette'?'modal-palette':'modal-settings');
+  const content=body()?.querySelector('.modal-content');
+  if(content&&host)host.appendChild(content);
+  host?.classList.remove('active');
+  mounted=null;
+ }
+ function mount(id){
+  const host=$(id),content=host?.querySelector('.modal-content');
+  if(!content)return false;
+  const close=content.querySelector('.modal-header .close-modal');if(close)close.remove();
+  body().appendChild(content);host.classList.remove('active');
+  mounted=id==='modal-palette'?'palette':'settings';
+  return true;
+ }
+ const previousTab=window.bcOptionsTab;
+ window.bcOptionsTab=function(tab){
+  restoreMounted();
+  if(tab==='palette'||tab==='settings'){
+   document.querySelectorAll('.bc-options-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+   const b=body();if(!b)return;
+   b.replaceChildren();
+   if(tab==='settings'){
+    try{originals.settings?.();}catch(e){}
+    $('modal-settings')?.classList.remove('active');
+   }
+   if(!mount(tab==='palette'?'modal-palette':'modal-settings'))b.textContent='Contenuto non disponibile.';
+   return;
+  }
+  previousTab(tab);
+ };
+ const oldClose=window.bcCloseOptionsMenu;
+ window.bcCloseOptionsMenu=function(){restoreMounted();oldClose();};
+ window.openPaletteModal=function(){window.bcOpenOptionsMenu('palette');};
+ window.openSettingsModal=function(){window.bcOpenOptionsMenu('settings');};
+ window.closePaletteModal=function(){if(mounted==='palette')window.bcCloseOptionsMenu();else originals.closePalette?.();};
+ window.closeSettingsModal=function(){if(mounted==='settings')window.bcCloseOptionsMenu();else originals.closeSettings?.();};
+})();
+</script>
 </body>
 </html>
