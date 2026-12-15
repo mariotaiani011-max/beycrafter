@@ -4,85 +4,564 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<title>Beycrafter Lite</title>
+<title>Beycrafter Lite - Offline</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:#101217;color:#f2f4f8}
-body{padding:14px}.wrap{max-width:760px;margin:0 auto}.top{padding:18px 16px;border:1px solid #303744;border-radius:12px;background:#191e27;margin-bottom:12px}
-h1{font-size:23px;margin:0 0 6px;letter-spacing:.5px}.sub{color:#aab3c2;font-size:13px;line-height:1.5}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button,.btn{border:0;border-radius:8px;padding:11px 14px;background:#ff9800;color:#171717;font-weight:bold;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
-button.secondary,.btn.secondary{background:#252c37;color:#f2f4f8;border:1px solid #414b5b}
-.card{background:#191e27;border:1px solid #303744;border-radius:12px;padding:14px;margin:12px 0}
-h2{font-size:15px;margin:0 0 12px;color:#ffad33}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{flex:1;min-width:105px;background:#222936;padding:12px;border-radius:8px}.num{font-size:22px;font-weight:bold}.small{font-size:11px;color:#aab3c2;margin-top:4px}
-.combo{line-height:1.8;font-size:13px}.list{display:block}.item{padding:11px 10px;border-bottom:1px solid #303744;font-size:13px;line-height:1.5}.item:last-child{border:0}.empty{color:#aab3c2;font-size:13px;padding:12px 0}
-input{width:100%;padding:11px;border:1px solid #414b5b;border-radius:8px;background:#11161e;color:#fff;font-size:14px;margin-bottom:10px}
-.note{font-size:12px;line-height:1.5;color:#aab3c2}.warning{border-left:3px solid #ffad33;padding-left:10px}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#101217;color:#f1f3f6;font-family:Arial,Helvetica,sans-serif;font-size:14px}
+body{padding:10px 10px 72px}.wrap{max-width:760px;margin:0 auto}
+header{background:#1b2029;border:1px solid #303846;border-radius:10px;padding:14px;margin-bottom:10px}
+h1{font-size:21px;margin:0 0 5px;color:#ffad33}h2{font-size:15px;margin:0 0 12px;color:#ffad33}
+.sub,.muted,.small{color:#aab3c2;font-size:12px;line-height:1.45}
+nav{position:fixed;bottom:0;left:0;right:0;background:#1b2029;border-top:1px solid #394251;padding:7px 3px;z-index:5;text-align:center}
+nav button{width:19%;padding:9px 2px;font-size:11px;margin:0 1px}
+button{border:0;border-radius:7px;background:#ff9800;color:#171717;font-weight:bold;padding:11px 13px;font-size:13px;cursor:pointer}
+button.secondary{background:#2a3340;color:#f1f3f6;border:1px solid #465264}
+button.danger{background:#913b42;color:#fff}
+input,select{width:100%;padding:10px;border:1px solid #465264;border-radius:7px;background:#111720;color:#fff;font-size:14px;margin:5px 0 10px}
+.card{background:#1b2029;border:1px solid #303846;border-radius:10px;padding:13px;margin:10px 0}
+.page{display:none}.page.active{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.stat{background:#252d39;border-radius:8px;padding:10px;flex:1;min-width:90px}
+.num{font-size:22px;font-weight:bold}.small{font-size:11px}
+.item{border-bottom:1px solid #343d4a;padding:10px 2px;line-height:1.45}.item:last-child{border:0}
+.pill{display:inline-block;background:#293341;border-radius:20px;padding:4px 8px;font-size:10px;color:#d6deea;margin:2px}
+.primary{width:100%;margin:5px 0}
+canvas{display:block;width:100%;max-width:420px;height:auto;background:#090c11;border:1px solid #3a4655;border-radius:10px;margin:10px auto}
+.bar{height:8px;background:#303846;border-radius:8px;overflow:hidden;margin:5px 0 10px}.fill{height:100%;background:#ffad33;width:100%}
+.notice{background:#202a35;border-left:3px solid #35b8e8;padding:9px;font-size:12px;line-height:1.5}
+@media(max-width:420px){body{padding:7px 7px 70px}nav button{font-size:10px;padding:9px 1px}}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top">
-  <h1>BEYCRAFTER LITE</h1>
-  <div class="sub">modalità leggera per browser e dispositivi meno recenti.</div>
-  <div class="actions"><a class="btn secondary" href="index.html">TORNA ALLA VERSIONE COMPLETA</a></div>
- </div>
- <div class="card">
-  <h2>IL TUO PROFILO</h2>
-  <div id="blader" class="combo">Blader</div>
-  <div class="stats">
-   <div class="stat"><div class="num" id="collection-count">0</div><div class="small">bey in collezione</div></div>
-   <div class="stat"><div class="num" id="battle-count">0</div><div class="small">battaglie salvate</div></div>
-   <div class="stat"><div class="num" id="launch-count">0</div><div class="small">lanci registrati</div></div>
-  </div>
- </div>
- <div class="card">
-  <h2>COMBO PRINCIPALE</h2>
-  <div id="main-combo" class="combo">Nessuna combo salvata.</div>
- </div>
- <div class="card">
-  <h2>LA MIA COLLEZIONE</h2>
-  <input type="text" id="search" placeholder="Cerca nella collezione..." onkeyup="renderCollection()">
-  <div id="collection" class="list"></div>
- </div>
- <div class="card">
-  <h2>MODALITÀ LITE</h2>
-  <div class="note warning">questa è la prima versione compatibile alleggerita: mostra i dati locali già salvati senza modificarli. battaglie, funzioni online, login google e sincronizzazione cloud non sono ancora disponibili qui. la versione completa resta intatta e puoi tornarci in qualsiasi momento.</div>
- </div>
+<header><h1>BEYCRAFTER LITE</h1><div class="sub">offline edition · solo fun, nessun account e nessuna connessione richiesta</div><div style="margin-top:10px"><a href="index.html" style="color:#8edcff;font-size:12px">← torna alla versione completa</a></div></header>
+<section id="page-home" class="page active">
+ <div class="card"><h2>LA TUA LITE</h2><div class="row"><div class="stat"><div class="num" id="home-count">0</div><div class="small">bey in collezione</div></div><div class="stat"><div class="num" id="home-wins">0</div><div class="small">vittorie offline</div></div><div class="stat"><div class="num" id="home-battles">0</div><div class="small">battaglie</div></div></div></div>
+ <div class="card"><h2>COMBO PRINCIPALE</h2><div id="main-combo">nessuna combo</div><button class="primary" onclick="showPage('builder')">MODIFICA COMBO</button></div>
+ <div class="card"><h2>ACCESSO RAPIDO</h2><div class="row"><button onclick="showPage('random')">GENERA COMBO</button><button onclick="showPage('collection')">COLLEZIONE</button><button onclick="showPage('battle')">BATTAGLIE</button></div></div>
+ <div class="notice">i dati vengono salvati solo in questo browser. la versione lite non usa firebase e non sincronizza i progressi con la versione completa.</div>
+</section>
+<section id="page-builder" class="page">
+ <div class="card"><h2>GENERATORE / EDITOR COMBO</h2><label>Blade</label><select id="build-blade" onchange="updatePartOptions()"></select><label>Ratchet</label><select id="build-ratchet" onchange="updatePartOptions()"></select><label>Bit</label><select id="build-bit"></select><div id="build-stats" class="small"></div><button class="primary" onclick="saveMainCombo()">SALVA COME COMBO PRINCIPALE</button><button class="secondary primary" onclick="addBuilderToCollection()">AGGIUNGI ALLA COLLEZIONE</button></div>
+</section>
+<section id="page-random" class="page">
+ <div class="card"><h2>GENERATORE CASUALE</h2><div id="random-result" style="font-size:16px;line-height:1.8;padding:12px 0">premi genera per creare una combo.</div><button class="primary" onclick="generateRandom(false)">GENERA COMBO CASUALE</button><button class="secondary primary" onclick="generateRandom(true)">GENERA USANDO LA COLLEZIONE</button><button class="secondary primary" onclick="saveRandomCombo()">SALVA NELLA COLLEZIONE</button></div>
+</section>
+<section id="page-collection" class="page">
+ <div class="card"><h2>COLLEZIONE</h2><input id="collection-search" placeholder="cerca bey o componenti..." onkeyup="renderCollection()"><div id="collection-list"></div></div>
+ <div class="card"><h2>AGGIUNGI UN BEY</h2><div class="small">seleziona i componenti nell'editor combo e premi aggiungi alla collezione.</div><button class="primary" onclick="showPage('builder')">APRI EDITOR COMBO</button></div>
+</section>
+<section id="page-battle" class="page">
+ <div class="card"><h2>BATTAGLIA 2D OFFLINE</h2><div class="row"><div><label>il tuo bey</label><select id="battle-player"></select></div><div><label>avversario</label><select id="battle-opponent"></select></div></div><canvas id="battle-canvas" width="360" height="360"></canvas><div class="row"><div><span class="small" id="p-label">tuo bey</span><div class="bar"><div class="fill" id="p-bar"></div></div></div><div><span class="small" id="o-label">cpu</span><div class="bar"><div class="fill" id="o-bar"></div></div></div></div><div id="battle-status" class="small">scegli due bey e avvia la battaglia.</div><button class="primary" id="battle-button" onclick="startOfflineBattle()">AVVIA BATTAGLIA</button><div id="battle-history" class="small"></div></div>
+</section>
+<section id="page-records" class="page">
+ <div class="card"><h2>RECORD OFFLINE</h2><div id="records-list"></div><button class="secondary primary" onclick="clearOfflineHistory()">CANCELLA SOLO LO STORICO LITE</button></div>
+</section>
 </div>
+<nav>
+<button onclick="showPage('home')">HOME</button><button onclick="showPage('builder')">COMBO</button><button onclick="showPage('random')">RANDOM</button><button onclick="showPage('collection')">COLLEZIONE</button><button onclick="showPage('battle')">BATTLE</button>
+</nav>
 <script>
-(function(){
- function read(key,fallback){
-  try{var value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(e){return fallback;}
- }
- function text(value){return value===null||typeof value==="undefined"||value===""?"—":String(value);}
- var name=localStorage.getItem("beycrafter_blader_name")||"Blader";
- var collection=read("collection_beyblades",[]);
- var history=read("battle_history",[]);
- var launches=read("beycrafter_launch_log",[]);
- var combo=read("beycrafter_main_combo",null);
- document.getElementById("blader").innerHTML="<strong>"+escapeHtml(name)+"</strong>";
- document.getElementById("collection-count").innerHTML=collection.length||0;
- document.getElementById("battle-count").innerHTML=history.length||0;
- document.getElementById("launch-count").innerHTML=launches.length||0;
- if(combo){
-  document.getElementById("main-combo").innerHTML="<strong>blade:</strong> "+escapeHtml(text(combo.blade))+"<br><strong>ratchet:</strong> "+escapeHtml(text(combo.ratchet))+"<br><strong>bit:</strong> "+escapeHtml(text(combo.bit));
- }
- function escapeHtml(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
- window.renderCollection=function(){
-  var query=(document.getElementById("search").value||"").toLowerCase();
-  var target=document.getElementById("collection");
-  var html="",count=0,i,item,label;
-  if(!collection||!collection.length){target.innerHTML='<div class="empty">la tua collezione è ancora vuota.</div>';return;}
-  for(i=0;i<collection.length;i++){
-   item=collection[i]||{};
-   label=(item.name||item.blade||"bey")+" "+(item.ratchet||"")+" "+(item.bit||"");
-   if(query&&label.toLowerCase().indexOf(query)===-1)continue;
-   html+='<div class="item"><strong>'+escapeHtml(text(item.name||item.blade||"bey senza nome"))+'</strong><br><span class="small">blade: '+escapeHtml(text(item.blade))+' · ratchet: '+escapeHtml(text(item.ratchet))+' · bit: '+escapeHtml(text(item.bit))+'</span></div>';
-   count++;
-  }
-  target.innerHTML=count?html:'<div class="empty">nessun risultato trovato.</div>';
- };
- window.renderCollection();
-})();
+var RAW_BEYS = [
+ { name: 'Cobalt Dragoon 2-60C', blade: 'Cobalt Dragoon', ratchet: '2-60', bit: 'Cyclone (C)', type: 'Attacco' },
+ { name: 'Cobalt Drake 4-60F', blade: 'Cobalt Drake', ratchet: '4-60', bit: 'Flat (F)', type: 'Attacco' },
+ { name: 'Dran Brave 6-60V', blade: 'Dran Brave', ratchet: '6-60', bit: 'Vortex (V)', type: 'Attacco' },
+ { name: 'Dran Buster 1-60A', blade: 'Dran Buster', ratchet: '1-60', bit: 'Accel (A)', type: 'Attacco' },
+ { name: 'Dran Dagger 4-60R', blade: 'Dran Dagger', ratchet: '4-60', bit: 'Rush (R)', type: 'Attacco' },
+ { name: 'Dran Sword 3-60F', blade: 'Dran Sword', ratchet: '3-60', bit: 'Flat (F)', type: 'Attacco' },
+ { name: 'Impact Drake 9-60LR', blade: 'Impact Drake', ratchet: '9-60', bit: 'Low Rush (LR)', type: 'Attacco' },
+ { name: 'Shark Edge 3-60LF', blade: 'Shark Edge', ratchet: '3-60', bit: 'Low Flat (LF)', type: 'Attacco' },
+ { name: 'Tusk Mammoth 3-60T', blade: 'Tusk Mammoth', ratchet: '3-60', bit: 'Taper (T)', type: 'Equilibrio' },
+ { name: 'Tyranno Beat 4-70Q', blade: 'Tyranno Beat', ratchet: '4-70', bit: 'Quake (Q)', type: 'Attacco' },
+ { name: 'Tyranno Roar 9-60GF', blade: 'Tyranno Roar', ratchet: '9-60', bit: 'Gear Flat (GF)', type: 'Attacco' },
+ { name: 'Whale Wave 5-80E', blade: 'Whale Wave', ratchet: '5-80', bit: 'Elevate (E)', type: 'Equilibrio' },
+ { name: 'Gale Wyvern 3-60B', blade: 'Gale Wyvern', ratchet: '3-60', bit: 'Ball (B)', type: 'Resistenza' },
+ { name: 'Golem Rock 1-60UN', blade: 'Golem Rock', ratchet: '1-60', bit: 'Under Needle (UN)', type: 'Difesa' },
+ { name: 'Knight Lance 4-80HN', blade: 'Knight Lance', ratchet: '4-80', bit: 'High Needle (HN)', type: 'Difesa' },
+ { name: 'Knight Mail 3-85BS', blade: 'Knight Mail', ratchet: '3-85', bit: 'Bound Spike (BS)', type: 'Difesa' },
+ { name: 'Knight Shield 3-80N', blade: 'Knight Shield', ratchet: '3-80', bit: 'Needle (N)', type: 'Difesa' },
+ { name: 'Shelter Drake 7-80GP', blade: 'Shelter Drake', ratchet: '7-80', bit: 'Gear Point (GP)', type: 'Equilibrio' },
+ { name: 'Sphinx Cowl 9-80GN', blade: 'Sphinx Cowl', ratchet: '9-80', bit: 'Gear Needle (GN)', type: 'Difesa' },
+ { name: 'Wyvern Gale 5-80GB', blade: 'Wyvern Gale', ratchet: '5-80', bit: 'Gear Ball (GB)', type: 'Resistenza' },
+ { name: 'Aero Pegasus 3-70A', blade: 'Aero Pegasus', ratchet: '3-70', bit: 'Accel (A)', type: 'Attacco' },
+ { name: 'Rhino Horn 3-80S', blade: 'Rhino Horn', ratchet: '3-80', bit: 'Spike (S)', type: 'Difesa' },
+ { name: 'Scythe Incendio 4-60T', blade: 'Scythe Incendio', ratchet: '4-60', bit: 'Taper (T)', type: 'Equilibrio' },
+ { name: 'Silver Wolf 3-80FB', blade: 'Silver Wolf', ratchet: '3-80', bit: 'Free Ball (FB)', type: 'Resistenza' },
+ { name: 'Viper Tail 5-80O', blade: 'Viper Tail', ratchet: '5-80', bit: 'Orb (O)', type: 'Resistenza' },
+ { name: 'Wizard Arc 4-55LO', blade: 'Wizard Arc', ratchet: '4-55', bit: 'Low Orb (LO)', type: 'Resistenza' },
+ { name: 'Wizard Arrow 4-80B', blade: 'Wizard Arrow', ratchet: '4-80', bit: 'Ball (B)', type: 'Resistenza' },
+ { name: 'Wizard Rod 5-70DB', blade: 'Wizard Rod', ratchet: '5-70', bit: 'Disc Ball (DB)', type: 'Resistenza' },
+ { name: 'Bite Croc 3-60LF', blade: 'Bite Croc', ratchet: '3-60', bit: 'Low Flat (LF)', type: 'Attacco' },
+ { name: 'Black Shell 4-60D', blade: 'Black Shell', ratchet: '4-60', bit: 'Dot (D)', type: 'Difesa' },
+ { name: 'Hells Chain 5-60HT', blade: 'Hells Chain', ratchet: '5-60', bit: 'High Taper (HT)', type: 'Equilibrio' },
+ { name: 'Hells Hammer 3-70H', blade: 'Hells Hammer', ratchet: '3-70', bit: 'Hexa (H)', type: 'Equilibrio' },
+ { name: 'Leon Claw 5-60P', blade: 'Leon Claw', ratchet: '5-60', bit: 'Point (P)', type: 'Equilibrio' },
+ { name: 'Leon Crest 7-60GN', blade: 'Leon Crest', ratchet: '7-60', bit: 'Gear Needle (GN)', type: 'Difesa' },
+ { name: 'Phoenix Feather 3-60F', blade: 'Phoenix Feather', ratchet: '3-60', bit: 'Flat (F)', type: 'Attacco' },
+ { name: 'Phoenix Rudder 9-70G', blade: 'Phoenix Rudder', ratchet: '9-70', bit: 'Glide (G)', type: 'Equilibrio' },
+ { name: 'Phoenix Wing 9-60GF', blade: 'Phoenix Wing', ratchet: '9-60', bit: 'Gear Flat (GF)', type: 'Attacco' },
+ { name: 'Samurai Steel 4-80P', blade: 'Samurai Steel', ratchet: '4-80', bit: 'Point (P)', type: 'Equilibrio' },
+ { name: 'Unicorn Sting 5-60GP', blade: 'Unicorn Sting', ratchet: '5-60', bit: 'Gear Point (GP)', type: 'Equilibrio' },
+ { name: 'Weiss Tiger 3-60U', blade: 'Weiss Tiger', ratchet: '3-60', bit: 'Unite (U)', type: 'Equilibrio' },
+ { name: 'Shark Scale 4-50UF', blade: 'Shark Scale', ratchet: '4-50', bit: 'Under Flat (UF)', type: 'Attacco' },
+ { name: 'Hover Wyvern 3-85 Needle', blade: 'Hover Wyvern', ratchet: '3-85', bit: 'Needle (N)', type: 'Difesa' },
+ { name: 'Shinobi Shadow 1-80MN', blade: 'Shinobi Shadow', ratchet: '1-80', bit: 'Metal Needle (MN)', type: 'Difesa' },
+ { name: 'Bear Scratch 5-60F', blade: 'Bear Scratch', ratchet: '5-60', bit: 'Flat (F)', type: 'Attacco' },
+ { name: 'Samurai Saber 2-70 L', blade: 'Samurai Saber', ratchet: '2-70', bit: 'Level (L)', type: 'Attacco' },
+ { name: 'Crimson Garuda 4-70TP', blade: 'Crimson Garuda', ratchet: '4-70', bit: 'Trans Point (TP)', type: 'Equilibrio' },
+ { name: 'Circle Ghost 0-80 GB', blade: 'Circle Ghost', ratchet: '0-80', bit: 'Gear Ball (GB)', type: 'Resistenza' },
+ { name: 'Shelter Drake 5-70O', blade: 'Shelter Drake (yellow)', ratchet: '5-70', bit: 'Orb (O)', type: 'Resistenza' },
+ { name: 'Shelter Dake 3-60D', blade: 'Shelter Drake (green)', ratchet: '3-60', bit: 'Dot (D)', type: 'Difesa' },
+ { name: 'Perseus Dark B 6-80W', blade: 'Perseus Dark B', ratchet: '6-80', bit: 'Wedge (W)', type: 'Difesa' },
+ { name: 'Scorpio Spear 0-70Z', blade: 'Scorpio Spear', ratchet: '0-70', bit: 'Zap (Z)', type: 'Equilibrio' },
+ { name: 'Hells Reaper T 4-70 K', blade: 'Hells Reaper T', ratchet: '4-70', bit: 'Kick (K)', type: 'Equilibrio' },
+ { name: 'Rhino Reaper C 4-55 D', blade: 'Rhino Reaper C', ratchet: '4-55', bit: 'Dot (D)', type: 'Difesa' },
+ { name: 'Fox Brush J 9-70 GR', blade: 'Fox Brush J', ratchet: '9-70', bit: 'Gear Rush (GR)', type: 'Attacco' },
+ { name: 'Sol Eclipse D 5-70 TK', blade: 'Sol Eclipse D', ratchet: '5-70', bit: 'Trans Kick (TK)', type: 'Equilibrio' },
+ { name: 'Clock Mirage 9-65 B', blade: 'Clock Mirage', ratchet: '9-65', bit: 'Ball (B)', type: 'Resistenza' },
+ { name: 'Meteor Dragoon 3-70J', blade: 'Meteor Dragoon', ratchet: '3-70', bit: 'Jolt (J)', type: 'Attacco' },
+ { name: 'Bullet Griffon H', blade: 'Bullet', ratchet: 'Griffon', bit: 'Hexa (H)', type: 'Equilibrio' },
+ { name: 'Glory Valkyrie LF', blade: 'Glory', ratchet: 'Valkyrie', bit: 'Low Flat (LF)', type: 'Attacco' },
+ { name: 'Hells Nether Z', blade: 'Hells', ratchet: 'Nether', bit: 'Zap (Z)', type: 'Equilibrio' },
+ { name: 'Samurai Calibur 6-70M', blade: 'Samurai Calibur', ratchet: '6-70', bit: 'Merge (M)', type: 'Equilibrio' },
+ { name: 'Dran Strike 4-50 FF', blade: 'Dran Strike', ratchet: '4-50', bit: 'Free Flat (FF)', type: 'Attacco' },
+ { name: 'Shinobi Cutter LF', blade: 'Shinobi', ratchet: 'Cutter', bit: 'Low Flat (LF)', type: 'Attacco' },
+ { name: 'Rampart Aegis GB', blade: 'Rampart', ratchet: 'Aegis', bit: 'Gear Ball (GB)', type: 'Resistenza' },
+ { name: 'Valor Bison FB', blade: 'Valor', ratchet: 'Bison', bit: 'Free Ball (FB)', type: 'Resistenza' },
+ { name: 'Bahamut Blitz BK 1-50 I', blade: 'Bahamut Blitz BK', ratchet: '1-50', bit: 'Ignition (I)', type: 'Attacco' },
+ { name: 'Ragna Rage FE 4-55 Y', blade: 'Ragna Rage FE', ratchet: '4-55', bit: 'Yielding (Y)', type: 'Resistenza' },
+ { name: 'Knight Fortress GV 8-70 UN', blade: 'Knight Fortress GV', ratchet: '8-70', bit: 'Under Needle (UN)', type: 'Difesa' },
+ { name: 'Brachio Whip OW 5-70 Nr', blade: 'Brachio Whip OW', ratchet: '5-70', bit: 'Narrow (Nr)', type: 'Resistenza' },
+ { name: 'Unicorn Delta PO 3-60 GU', blade: 'Unicorn Delta PO', ratchet: '3-60', bit: 'Gear Unite (GU)', type: 'Equilibrio' },
+ { name: 'Seize Jaguar HN', blade: 'Seize', ratchet: 'Jaguar', bit: 'High Needle (HN)', type: 'Difesa' },
+ { name: 'Aether Ring 0-80 DS', blade: 'Aether Ring', ratchet: '0-80', bit: 'Disk Spike (DS)', type: 'Difesa' },
+ { name: 'Luster Dragoon 6-60 LC', blade: 'Luster Dragoon', ratchet: '6-60', bit: 'Low Cyclone (LC)', type: 'Attacco' },
+ { name: 'Antler Stag B 2-60 HN', blade: 'Antler Stag B', ratchet: '2-60', bit: 'High Needle (HN)', type: 'Difesa' },
+ { name: 'Mummy Curse 7-55 W', blade: 'Mummy Curse', ratchet: '7-55', bit: 'Wedge (W)', type: 'Difesa' },
+ { name: 'Glare Cyclops 7-55 FB', blade: 'Glare Cyclops', ratchet: '7-55', bit: 'Free Ball (FB)', type: 'Resistenza' },
+ { name: 'Shatter Horus 9-65 GB', blade: 'Shatter Horus', ratchet: '9-65', bit: 'Gear Ball (GB)', type: 'Resistenza' },
+ { name: 'Tread Croc TQ 5-50 GN', blade: 'Tread Croc TQ', ratchet: '5-50', bit: 'Gear Needle (GN)', type: 'Difesa' },
+ { name: 'Flame Cerberus W 5-80 WB', blade: 'Flame Cerberus W', ratchet: '5-80', bit: 'Wall Ball (WB)', type: 'Difesa' }
+ ,{ name: 'Xeno Excalibur', blade: 'Xeno Excalibur', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Tricera Press', blade: 'Tricera Press', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Pegasus Blast', blade: 'Pegasus Blast', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Red'] }
+ ,{ name: 'Rock Leone', blade: 'Rock Leone', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Wolf Hunt', blade: 'Wolf Hunt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Dragoon Storm', blade: 'Dragoon Storm', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Phoenix Flare', blade: 'Phoenix Flare', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Storm Spriggan', blade: 'Storm Spriggan', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Backs Antlers', blade: 'Backs Antlers', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Orange'] }
+ ,{ name: 'Kraken Wriggle', blade: 'Kraken Wriggle', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Blue'] }
+ ,{ name: 'Hornet Fort', blade: 'Hornet Fort', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Yellow'] }
+ ,{ name: 'Drake Brave G', blade: 'Drake Brave G', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metal Coat: Blue'] }
+ ,{ name: 'Storm Pegasis', blade: 'Storm Pegasis', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Tiga Rage', blade: 'Tiga Rage', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true }
+ ,{ name: 'Kid Hunt K', blade: 'Kid Hunt K', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Metallic Coat: White'] }
+ ,{ name: 'Valkyrie Volt', blade: 'Valkyrie Volt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, editions: ['Gunmetal Ver.'] }
+
+
+
+ ,{ name: 'Bumblebee', blade: 'Bumblebee', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Optimus Prime', blade: 'Optimus Prime', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Gill Shark', blade: 'Gill Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Clamp Crab', blade: 'Clamp Crab', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true }
+ ,{ name: 'Hulk', blade: 'Hulk', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Spider-Man', blade: 'Spider-Man', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Gust Bat', blade: 'Gust Bat', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Orochi Cluster 6-60LF', blade: 'Orochi Cluster', ratchet: '6-60', bit: 'Low Flat (LF)', type: 'Attacco', series: 'UX' }
+ ,{ name: 'Hack Viking', blade: 'Hack Viking', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true }
+ ,{ name: 'Grogu', blade: 'Grogu', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Snowtrooper', blade: 'Snowtrooper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Ridge Triceratops', blade: 'Ridge Triceratops', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Stun Medusa', blade: 'Stun Medusa', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true }
+ ,{ name: 'Draciel Shield', blade: 'Draciel Shield', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Goat Tackle 7-70T', blade: 'Goat Tackle', ratchet: '7-70', bit: 'Taper (T)', type: 'Equilibrio', series: 'BX' }
+ ,{ name: 'Green Goblin', blade: 'Green Goblin', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Miles Morales', blade: 'Miles Morales', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Captain America', blade: 'Captain America', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Red Hulk', blade: 'Red Hulk', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Chewbacca', blade: 'Chewbacca', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Shockwave', blade: 'Shockwave', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Stormtrooper', blade: 'Stormtrooper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'General Grievous', blade: 'General Grievous', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Obi-Wan Kenobi', blade: 'Obi-Wan Kenobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Mosasaurus', blade: 'Mosasaurus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Quetzalcoatlus', blade: 'Quetzalcoatlus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Spinosaurus', blade: 'Spinosaurus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'T. Rex', blade: 'T. Rex', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Victory Valkyrie', blade: 'Victory Valkyrie', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Megatron', blade: 'Megatron', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Optimus Primal', blade: 'Optimus Primal', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Starscream', blade: 'Starscream', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Driger Slash', blade: 'Driger Slash', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Darth Vader', blade: 'Darth Vader', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Iron Man', blade: 'Iron Man', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Luke Skywalker', blade: 'Luke Skywalker', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Moff Gideon', blade: 'Moff Gideon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Thanos', blade: 'Thanos', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'The Mandalorian', blade: 'The Mandalorian', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Venom', blade: 'Venom', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Knife Shinobi', blade: 'Knife Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Talon Ptera', blade: 'Talon Ptera', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Lightning L-Drago', blade: 'Lightning L-Drago', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Yell Kong', blade: 'Yell Kong', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+ ,{ name: 'Dranzer Spiral', blade: 'Dranzer Spiral', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true }
+
+ ,{ name: 'Mirage Clock', blade: 'Mirage Clock', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-06' }
+ ,{ name: 'Brace Triceratops', blade: 'Brace Triceratops', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-05' }
+ ,{ name: 'Fox Blast R', blade: 'Fox Blast R', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-04' }
+ ,{ name: 'Fang Leon T', blade: 'Fang Leon T', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-03' }
+ ,{ name: 'Vanish Lucifer', blade: 'Vanish Lucifer', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-22' }
+ ,{ name: 'Blitz Bahamut BK', blade: 'Blitz Bahamut BK', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-64' }
+ ,{ name: 'Wand Wizard', blade: 'Wand Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-20-03' }
+ ,{ name: 'Scale Shark', blade: 'Scale Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-20-02' }
+ ,{ name: 'Phoenix Force', blade: 'Phoenix Force', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-20-01' }
+ ,{ name: 'Suppress Superion', blade: 'Suppress Superion', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-54' }
+ ,{ name: 'Valkyrie Volt S', blade: 'Valkyrie Volt S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-65' }
+ ,{ name: 'Valor Bison DB', blade: 'Valor Bison DB', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-71' }
+ ,{ name: 'Helm Knight', blade: 'Helm Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-53-03' }
+ ,{ name: 'Arrow Wizard', blade: 'Arrow Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-53-02' }
+ ,{ name: 'Aero Pegasus', blade: 'Aero Pegasus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-53-01' }
+ ,{ name: 'Luster Dragoon', blade: 'Luster Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-52' }
+ ,{ name: 'Tread Croc', blade: 'Tread Croc', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-19' }
+ ,{ name: 'Glory Valkerion', blade: 'Glory Valkerion', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-63' }
+ ,{ name: 'EVA Brush T', blade: 'EVA Brush T', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-57-03' }
+ ,{ name: 'EVA Brave A', blade: 'EVA Brave A', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-57-02' }
+ ,{ name: 'EVA Arc B', blade: 'EVA Arc B', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-57-01' }
+ ,{ name: 'Hover Wyvern', blade: 'Hover Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-21-03' }
+ ,{ name: 'Dagger Dran', blade: 'Dagger Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-05' }
+ ,{ name: 'Sol Brave C', blade: 'Sol Brave C', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-04' }
+ ,{ name: 'Pegasus Brush M', blade: 'Pegasus Brush M', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-03' }
+ ,{ name: 'Curse Mummy', blade: 'Curse Mummy', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18' }
+ ,{ name: 'Meteoroid Dragoon', blade: 'Meteoroid Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-17' }
+ ,{ name: 'Coil Orochi', blade: 'Coil Orochi', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-15' }
+ ,{ name: 'Emperor Might H', blade: 'Emperor Might H', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-11-01' }
+ ,{ name: 'Rock Golem', blade: 'Rock Golem', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-11-02' }
+ ,{ name: 'Wolf Hunt F', blade: 'Wolf Hunt F', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-10' }
+ ,{ name: 'Hover Wyvern', blade: 'Hover Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-39' }
+ ,{ name: 'Calibur Samurai', blade: 'Calibur Samurai', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-45' }
+ ,{ name: 'Blast Pegasus', blade: 'Blast Pegasus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-45' }
+ ,{ name: 'Mail Knight', blade: 'Mail Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-42' }
+ ,{ name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-16-03' }
+ ,{ name: 'Cobalt Dragoon', blade: 'Cobalt Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-06' }
+ ,{ name: 'Obsidian Shell', blade: 'Obsidian Shell', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-05' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-04' }
+ ,{ name: 'Cerberus Dark W', blade: 'Cerberus Dark W', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-03' }
+ ,{ name: 'Whale Flame M', blade: 'Whale Flame M', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-02' }
+ ,{ name: 'Flame Cerberus W', blade: 'Flame Cerberus W', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-08-01' }
+ ,{ name: 'Dran Arc S', blade: 'Dran Arc S', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-13' }
+ ,{ name: 'Brush Fox J', blade: 'Brush Fox J', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-06' }
+ ,{ name: 'Shatter Horus', blade: 'Shatter Horus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-02' }
+ ,{ name: 'Shatter Horus', blade: 'Shatter Horus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-55-01' }
+ ,{ name: 'Sterling Wolf', blade: 'Sterling Wolf', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-21-02' }
+ ,{ name: 'Nether Incendio', blade: 'Nether Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-21-01' }
+ ,{ name: 'Cerberus Reaper B', blade: 'Cerberus Reaper B', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-06' }
+ ,{ name: 'Wolf Flame D', blade: 'Wolf Flame D', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-05' }
+ ,{ name: 'Circle Ghost M', blade: 'Circle Ghost M', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-04' }
+ ,{ name: 'Ring Aether', blade: 'Ring Aether', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-02' }
+ ,{ name: 'Ring Aether', blade: 'Ring Aether', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-01' }
+ ,{ name: 'Tide Whale', blade: 'Tide Whale', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-56' }
+ ,{ name: 'Soar Phoenix', blade: 'Soar Phoenix', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-35' }
+ ,{ name: 'Arc Wizard R', blade: 'Arc Wizard R', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-43' }
+ ,{ name: 'Hells Brave J', blade: 'Hells Brave J', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-15-03' }
+ ,{ name: 'Roar Tyranno', blade: 'Roar Tyranno', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-15-02' }
+ ,{ name: 'Spear Scorpio', blade: 'Spear Scorpio', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-14' }
+ ,{ name: 'Rock Golem', blade: 'Rock Golem', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-13' }
+ ,{ name: 'Dark Perseus B', blade: 'Dark Perseus B', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-15' }
+ ,{ name: 'Xeno Xcalibur', blade: 'Xeno Xcalibur', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-13' }
+ ,{ name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-01' }
+ ,{ name: 'Arc Wizard R', blade: 'Arc Wizard R', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-02' }
+ ,{ name: 'Dark Perseus B', blade: 'Dark Perseus B', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-03' }
+ ,{ name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-04-01' }
+ ,{ name: 'Dark Perseus B', blade: 'Dark Perseus B', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-04-02' }
+ ,{ name: 'Reaper Incendio T', blade: 'Reaper Incendio T', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-01' }
+ ,{ name: 'Reaper Rhino C', blade: 'Reaper Rhino C', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-02' }
+ ,{ name: 'Hells Arc T', blade: 'Hells Arc T', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-03' }
+ ,{ name: 'Crest Leon', blade: 'Crest Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-04' }
+ ,{ name: 'Rudder Phoenix', blade: 'Rudder Phoenix', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-05' }
+ ,{ name: 'Tide Whale', blade: 'Tide Whale', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-05-06' }
+ ,{ name: 'Brush Fox J', blade: 'Brush Fox J', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-06-01' }
+ ,{ name: 'Brush Fox J', blade: 'Brush Fox J', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-06-02' }
+ ,{ name: 'Brush Fox J', blade: 'Brush Fox J', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-06-03' }
+ ,{ name: 'Samurai Saber', blade: 'Samurai Saber', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-03' }
+ ,{ name: 'Delta Unicorn PO', blade: 'Delta Unicorn PO', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-02' }
+ ,{ name: 'Delta Unicorn PO', blade: 'Delta Unicorn PO', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-01' }
+ ,{ name: 'Phoenix Flare Z', blade: 'Phoenix Flare Z', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-12' }
+ ,{ name: 'Bite Croc', blade: 'Bite Croc', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-07' }
+ ,{ name: 'Soar Phoenix', blade: 'Soar Phoenix', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-05' }
+ ,{ name: 'Cobalt Dragoon', blade: 'Cobalt Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-09' }
+ ,{ name: 'Lightning L-Drago', blade: 'Lightning L-Drago', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-07-01' }
+ ,{ name: 'Dranzer Spiral', blade: 'Dranzer Spiral', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-15' }
+ ,{ name: 'Wizard Rod', blade: 'Wizard Rod', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-08' }
+ ,{ name: 'Phoenix Wing', blade: 'Phoenix Wing', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-23' }
+ ,{ name: 'Shark Edge', blade: 'Shark Edge', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14' }
+ ,{ name: 'Dran Sword', blade: 'Dran Sword', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-01' }
+ ,{ name: 'Hells Scythe', blade: 'Hells Scythe', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-02' }
+ ,{ name: 'Knight Shield', blade: 'Knight Shield', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-03' }
+ ,{ name: 'Wizard Arrow', blade: 'Wizard Arrow', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-04' }
+ ,{ name: 'Viper Tail', blade: 'Viper Tail', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-05' }
+ ,{ name: 'Leon Claw', blade: 'Leon Claw', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-06' }
+ ,{ name: 'Dran Dagger', blade: 'Dran Dagger', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-07' }
+ ,{ name: 'Hells Chain', blade: 'Hells Chain', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-08' }
+ ,{ name: 'Rhino Horn', blade: 'Rhino Horn', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-09' }
+ ,{ name: 'Knight Lance', blade: 'Knight Lance', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-10' }
+ ,{ name: 'Viper Tail', blade: 'Viper Tail', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-11' }
+ ,{ name: 'Dran Sword', blade: 'Dran Sword', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-01-01' }
+ ,{ name: 'Hells Scythe', blade: 'Hells Scythe', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-02-01' }
+ ,{ name: 'Wizard Arrow', blade: 'Wizard Arrow', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-04-01' }
+ ,{ name: 'Knight Shield', blade: 'Knight Shield', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-03-01' }
+ ,{ name: 'Leon Claw', blade: 'Leon Claw', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-06-01' }
+ ,{ name: 'Viper Tail', blade: 'Viper Tail', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-05-01' }
+ ,{ name: 'Hells Chain', blade: 'Hells Chain', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-08-01' }
+ ,{ name: 'Rhino Horn', blade: 'Rhino Horn', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-09-01' }
+ ,{ name: 'Knight Lance', blade: 'Knight Lance', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-10-01' }
+ ,{ name: 'Cobalt Drake', blade: 'Cobalt Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-46-01' }
+ ,{ name: 'Cobalt Drake', blade: 'Cobalt Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-23' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-48-05' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-01' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-04-01' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-18' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-25-02' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-31-01' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-31-02' }
+ ,{ name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-31-03' }
+ ,{ name: 'Dran Strike', blade: 'Dran Strike', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-49' }
+ ,{ name: 'Dran Strike', blade: 'Dran Strike', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-25-01' }
+ ,{ name: 'Dran Strike', blade: 'Dran Strike', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-25-02' }
+ ,{ name: 'Dran Strike', blade: 'Dran Strike', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-25-03' }
+ ,{ name: 'Clock Mirage', blade: 'Clock Mirage', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-20' }
+ ,{ name: 'Samurai Saber', blade: 'Samurai Saber', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-54' }
+ ,{ name: 'Spear Scorpio', blade: 'Spear Scorpio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-61' }
+ ,{ name: 'Bahamut Blitz', blade: 'Bahamut Blitz', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-19' },
+  { name: 'Hammer Incendio', blade: 'Hammer Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-04' },
+  { name: 'Rocket Griffon', blade: 'Rocket Griffon', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-19' },
+  { name: 'Storm Spriggan', blade: 'Storm Spriggan', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-21' },
+  { name: 'Blitz Bahamut', blade: 'Blitz Bahamut', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-16' },
+  { name: 'Rage Ragna', blade: 'Rage Ragna', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-15' },
+  { name: 'Armor Knight', blade: 'Armor Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-14' },
+  { name: 'Blitz Bahamut', blade: 'Blitz Bahamut', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-13' },
+  { name: 'Green Goblin', blade: 'Green Goblin', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-04-02' },
+  { name: 'Miles Morales', blade: 'Miles Morales', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-04-01' },
+  { name: 'Red Hulk', blade: 'Red Hulk', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-03-02' },
+  { name: 'Captain America', blade: 'Captain America', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-03-01' },
+  { name: 'Stormtrooper', blade: 'Stormtrooper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-06-02' },
+  { name: 'Chewbacca', blade: 'Chewbacca', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-06-01' },
+  { name: 'General Grievous', blade: 'General Grievous', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-05-02' },
+  { name: 'Obi-Wan Kenobi', blade: 'Obi-Wan Kenobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-05-01' },
+  { name: 'Cobalt Dragoon', blade: 'Cobalt Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-53' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-52' },
+  { name: 'Aero Pegasus', blade: 'Aero Pegasus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-24' },
+  { name: 'Scythe Incendio', blade: 'Scythe Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-48-04' },
+  { name: 'Tusk Mammoth', blade: 'Tusk Mammoth', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-48-03' },
+  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-48-02' },
+  { name: 'Cobalt Dragoon', blade: 'Cobalt Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-48-01' },
+  { name: 'Sol Eclipse', blade: 'Sol Eclipse', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-09' },
+  { name: 'Blast Pegasus', blade: 'Blast Pegasus', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-07' },
+  { name: 'Brace Triceratops', blade: 'Brace Triceratops', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-44' },
+  { name: 'Valkyrie Volt S', blade: 'Valkyrie Volt S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-14' },
+  { name: 'Rock Leone', blade: 'Rock Leone', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-20' },
+  { name: 'Gale Wyvern', blade: 'Gale Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-06' },
+  { name: 'Feather Phoenix', blade: 'Feather Phoenix', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-05' },
+  { name: 'Claw Leon', blade: 'Claw Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-04' },
+  { name: 'Shadow Shinobi', blade: 'Shadow Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-03' },
+  { name: 'Circle Ghost', blade: 'Circle Ghost', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-02' },
+  { name: 'Circle Ghost', blade: 'Circle Ghost', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-12-01' },
+  { name: 'Draciel Shield', blade: 'Draciel Shield', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-11' },
+  { name: 'Impact Drake', blade: 'Impact Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-11' },
+  { name: 'Tusk Mammoth', blade: 'Tusk Mammoth', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-32' },
+  { name: 'Talon Ptera', blade: 'Talon Ptera', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-10-03' },
+  { name: 'Mail Knight', blade: 'Mail Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-10-01' },
+  { name: 'Samurai Saber', blade: 'Samurai Saber', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-09' },
+  { name: 'Scarlet Garuda', blade: 'Scarlet Garuda', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-38' },
+  { name: 'Savage Bear', blade: 'Savage Bear', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-37' },
+  { name: 'Sterling Wolf', blade: 'Sterling Wolf', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-08' },
+  { name: 'Tide Whale', blade: 'Tide Whale', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-36-03' },
+  { name: 'Tide Whale', blade: 'Tide Whale', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-36-02' },
+  { name: 'Tide Whale', blade: 'Tide Whale', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-36-01' },
+  { name: 'Lightning L-Drago', blade: 'Lightning L-Drago', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-07-00' },
+  { name: 'Cowl Sphinx', blade: 'Cowl Sphinx', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-07-03' },
+  { name: 'Gale Wyvern', blade: 'Gale Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-07-02' },
+  { name: 'Rudder Phoenix', blade: 'Rudder Phoenix', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-07-01' },
+  { name: 'Crest Leon', blade: 'Crest Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-06' },
+  { name: 'Dagger Dran', blade: 'Dagger Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-14' },
+  { name: 'Aero Pegasus', blade: 'Aero Pegasus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-10' },
+  { name: 'Viper Tail', blade: 'Viper Tail', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-06' },
+  { name: 'Phoenix Wing', blade: 'Phoenix Wing', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-05' },
+  { name: 'Wizard Rod', blade: 'Wizard Rod', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-04' },
+  { name: 'Unicorn Sting', blade: 'Unicorn Sting', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-03' },
+  { name: 'Black Shell', blade: 'Black Shell', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-02' },
+  { name: 'Black Shell', blade: 'Black Shell', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-35-01' },
+  { name: 'Cobalt Dragoon', blade: 'Cobalt Dragoon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-34' },
+  { name: 'Pearl Tiger', blade: 'Pearl Tiger', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-33' },
+  { name: 'Wand Wizard', blade: 'Wand Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-09' },
+  { name: 'Shadow Shinobi', blade: 'Shadow Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-05-03' },
+  { name: 'Shadow Shinobi', blade: 'Shadow Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-05-02' },
+  { name: 'Shadow Shinobi', blade: 'Shadow Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-05-01' },
+  { name: 'Horn Rhino', blade: 'Horn Rhino', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-06' },
+  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-05' },
+  { name: 'Dagger Dran', blade: 'Dagger Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-04' },
+  { name: 'Chain Incendio', blade: 'Chain Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-03' },
+  { name: 'Beat Tyranno', blade: 'Beat Tyranno', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-02' },
+  { name: 'Beat Tyranno', blade: 'Beat Tyranno', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-31-01' },
+  { name: 'Driger Slash', blade: 'Driger Slash', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-04' },
+  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-06' },
+  { name: 'Wand Wizard', blade: 'Wand Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-04-02' },
+  { name: 'Wand Wizard', blade: 'Wand Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-03' },
+  { name: 'Hammer Incendio', blade: 'Hammer Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-02' },
+  { name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-00-03' },
+  { name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-00-02' },
+  { name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-00-01' },
+  { name: 'Cowl Sphinx', blade: 'Cowl Sphinx', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-27-03' },
+  { name: 'Cowl Sphinx', blade: 'Cowl Sphinx', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-27-02' },
+  { name: 'Cowl Sphinx', blade: 'Cowl Sphinx', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-27-01' },
+  { name: 'Claw Leon', blade: 'Claw Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-05' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXA-01' },
+  { name: 'Sting Unicorn', blade: 'Sting Unicorn', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-26' },
+  { name: 'Scythe Incendio', blade: 'Scythe Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-02' },
+  { name: 'Arrow Wizard', blade: 'Arrow Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-06' },
+  { name: 'Claw Leon', blade: 'Claw Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-05' },
+  { name: 'Tail Viper', blade: 'Tail Viper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-04' },
+  { name: 'Lance Knight', blade: 'Lance Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-03' },
+  { name: 'Gale Wyvern', blade: 'Gale Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-02' },
+  { name: 'Gale Wyvern', blade: 'Gale Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-24-01' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXC-00-03' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXC-00-02' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXC-00-01' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-22' },
+  { name: 'Tread Croc', blade: 'Tread Croc', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-19-03' },
+  { name: 'Tread Croc', blade: 'Tread Croc', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-19-02' },
+  { name: 'Tread Croc', blade: 'Tread Croc', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-19-01' },
+  { name: 'Valor Bison', blade: 'Valor Bison', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-71-02' },
+  { name: 'Impact Drake', blade: 'Impact Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-50-03' },
+  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-55' },
+  { name: 'Pearl Tiger', blade: 'Pearl Tiger', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-06' },
+  { name: 'Curse Mummy', blade: 'Curse Mummy', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-02' },
+  { name: 'Hover Wyvern', blade: 'Hover Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-39-02' },
+  { name: 'Hover Wyvern', blade: 'Hover Wyvern', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-39-01' },
+  { name: 'Mirage Clock', blade: 'Mirage Clock', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-16-03' },
+  { name: 'Mirage Clock', blade: 'Mirage Clock', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-16-02' },
+  { name: 'Mirage Clock', blade: 'Mirage Clock', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-16-01' },
+  { name: 'Scale Shark', blade: 'Scale Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-15-01' },
+  { name: 'Victory Valkyrie', blade: 'Victory Valkyrie', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-12-04' },
+  { name: 'Storm Pegasis', blade: 'Storm Pegasis', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-12-03' },
+  { name: 'Dragoon Storm', blade: 'Dragoon Storm', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-12-02' },
+  { name: 'Dragoon Storm', blade: 'Dragoon Storm', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-12-01' },
+  { name: 'Shelter Drake', blade: 'Shelter Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-39-03' },
+  { name: 'Shelter Drake', blade: 'Shelter Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-39-02' },
+  { name: 'Shelter Drake', blade: 'Shelter Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-39-01' },
+  { name: 'Buster Dran', blade: 'Buster Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-03' },
+  { name: 'Dranzer Spiral', blade: 'Dranzer Spiral', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-01' },
+  { name: 'Fang Leon T', blade: 'Fang Leon T', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-38' },
+  { name: 'Rock Leone', blade: 'Rock Leone', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G4905' },
+  { name: 'NFC Arc R', blade: 'NFC Arc R', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3607-02' },
+  { name: 'AFC Courage S', blade: 'AFC Courage S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3607-01' },
+  { name: 'Doctor Doom', blade: 'Doctor Doom', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3063-02' },
+  { name: 'Mister Fantastic', blade: 'Mister Fantastic', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3063-01' },
+  { name: 'Bumblebee', blade: 'Bumblebee', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3797-02' },
+  { name: 'Optimus Prime', blade: 'Optimus Prime', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3797-01' },
+  { name: 'Rampart Aegis', blade: 'Rampart Aegis', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3745-02' },
+  { name: 'Cutter Shinobi', blade: 'Cutter Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G3745-01' },
+  { name: 'Seize Jaguar', blade: 'Seize Jaguar', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G4570' },
+  { name: 'Glare Cyclops', blade: 'Glare Cyclops', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G4569' },
+  { name: 'Delta Unicorn PO', blade: 'Delta Unicorn PO', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'G2752' },
+  { name: 'Kid Hunt', blade: 'Kid Hunt', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-21' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-49' },
+  { name: 'Tiga Rage', blade: 'Tiga Rage', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-70' },
+  { name: 'Curse Mummy', blade: 'Curse Mummy', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-18-01' },
+  { name: 'Dragoon Storm', blade: 'Dragoon Storm', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-22' },
+  { name: 'Gill Shark', blade: 'Gill Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-11-03' },
+  { name: 'Goat Tackle', blade: 'Goat Tackle', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-46-02' },
+  { name: 'Optimus Primal', blade: 'Optimus Primal', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-37-01' },
+  { name: 'Megatron', blade: 'Megatron', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-36-02' },
+  { name: 'Optimus Prime', blade: 'Optimus Prime', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-36-01' },
+  { name: 'Moff Gideon', blade: 'Moff Gideon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-34-02' },
+  { name: 'The Mandalorian', blade: 'The Mandalorian', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-34-01' },
+  { name: 'Darth Vader', blade: 'Darth Vader', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-33-02' },
+  { name: 'Luke Skywalker', blade: 'Luke Skywalker', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-33-01' },
+  { name: 'Venom', blade: 'Venom', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-30-02' },
+  { name: 'Spider-Man', blade: 'Spider-Man', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-30-01' },
+  { name: 'Thanos', blade: 'Thanos', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-29-02' },
+  { name: 'Iron Man', blade: 'Iron Man', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-29-01' },
+  { name: 'Rage Ragna', blade: 'Rage Ragna', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-22' },
+  { name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-51' },
+  { name: 'Scarlet Garuda', blade: 'Scarlet Garuda', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-06' },
+  { name: 'Beat Tyranno', blade: 'Beat Tyranno', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'CX-17-05' },
+  { name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-16-02' },
+  { name: 'Courage Dran S', blade: 'Courage Dran S', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-16-01' },
+  { name: 'Steel Samurai', blade: 'Steel Samurai', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-11' },
+  { name: 'Samurai Saber', blade: 'Samurai Saber', ratchet: '', bit: '', type: 'Equilibrio', series: 'CX', catalogOnly: true, productId: 'BXC-12' },
+  { name: 'Jurassic World Spinosaurus', blade: 'Jurassic World Spinosaurus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-41-01' },
+  { name: 'Jurassic World Quetzalcoatlus', blade: 'Jurassic World Quetzalcoatlus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-41-02' },
+  { name: 'Jurassic World Mosasaurus', blade: 'Jurassic World Mosasaurus', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-40-02' },
+  { name: 'Jurassic World T-Rex', blade: 'Jurassic World T-Rex', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-40-01' },
+  { name: 'Starscream', blade: 'Starscream', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-37-02' },
+  { name: 'Hammer Incendio', blade: 'Hammer Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-19' },
+  { name: 'Dagger Dran', blade: 'Dagger Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-25-03' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-25-01' },
+  { name: 'Knife Shinobi', blade: 'Knife Shinobi', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-16' },
+  { name: 'Beat Tyranno', blade: 'Beat Tyranno', ratchet: '', bit: '', type: 'Equilibrio', series: 'UX', catalogOnly: true, productId: 'UX-10-02' },
+  { name: 'Arrow Wizard', blade: 'Arrow Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-06' },
+  { name: 'Helm Knight', blade: 'Helm Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-05' },
+  { name: 'Scythe Incendio', blade: 'Scythe Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-04' },
+  { name: 'Sword Dran', blade: 'Sword Dran', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-03' },
+  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-02' },  { name: 'Keel Shark', blade: 'Keel Shark', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-14-01' },
+  { name: 'Lance Knight', blade: 'Lance Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-13' },
+  { name: 'Scythe Incendio', blade: 'Scythe Incendio', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-03' },
+  { name: 'Helm Knight', blade: 'Helm Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-02' },
+  { name: 'Cobalt Drake', blade: 'Cobalt Drake', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXH-01' },
+  { name: 'Arrow Wizard', blade: 'Arrow Wizard', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-08-03' },
+  { name: 'Helm Knight', blade: 'Helm Knight', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-08-02' },
+,
+  { name: 'Tail Viper', blade: 'Tail Viper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-16-02' },
+  { name: 'Tail Viper', blade: 'Tail Viper', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-16-01' },
+  { name: 'Claw Leon', blade: 'Claw Leon', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BX-15' },
+  { name: 'Valor Bison', blade: 'Valor Bison', ratchet: '', bit: '', type: 'Equilibrio', series: 'BX', catalogOnly: true, productId: 'BXG-71-01' }
+ ];
+var CATALOG = [];
+var i,b,h,v1,v2,v3;
+function hashString(s){var n=0,j;for(j=0;j<s.length;j++){n=(n*31+s.charCodeAt(j))|0;}return Math.abs(n);}
+function statsForBey(name,type){h=hashString(name);v1=h%16;v2=Math.floor(h/16)%16;v3=Math.floor(h/256)%16;if(type==="Attacco")return{attack:80+v1,defense:40+v2,stamina:55+v3};if(type==="Difesa")return{attack:40+v1,defense:80+v2,stamina:55+v3};if(type==="Resistenza")return{attack:40+v1,defense:55+v2,stamina:80+v3};return{attack:65+(v1%11),defense:65+(v2%11),stamina:65+(v3%11)};}
+for(i=0;i<RAW_BEYS.length;i++){b=RAW_BEYS[i];if(!b.catalogOnly&&b.blade&&b.ratchet&&b.bit){var st=statsForBey(b.name,b.type);CATALOG.push({name:b.name,blade:b.blade,ratchet:b.ratchet,bit:b.bit,type:b.type,attack:st.attack,defense:st.defense,stamina:st.stamina});}}
+var BLADES=[],RATCHETS=[],BITS=[];
+function uniquePush(a,x){if(x&&a.indexOf(x)<0)a.push(x);}
+for(i=0;i<CATALOG.length;i++){uniquePush(BLADES,CATALOG[i].blade);uniquePush(RATCHETS,CATALOG[i].ratchet);uniquePush(BITS,CATALOG[i].bit);}
+function readLocal(k,f){try{var x=localStorage.getItem(k);return x?JSON.parse(x):f;}catch(e){return f;}}
+function writeLocal(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){alert("memoria del browser piena o non disponibile.");}}
+var collection=readLocal("collection_beyblades",[]);
+var mainCombo=readLocal("beycrafter_main_combo",{blade:BLADES[0],ratchet:RATCHETS[0],bit:BITS[0]});
+var history=readLocal("battle_history",[]);
+var liteHistory=readLocal("beycrafter_lite_history",[]);
+var randomCombo=null,activeBattle=null,battleTimer=null,battleTick=0;
+function esc(s){return String(s===null||typeof s==="undefined"?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function saveCollection(){writeLocal("collection_beyblades",collection);}
+function comboName(c){return (c.blade||"") + " " + (c.ratchet||"") + " " + (c.bit||"");}
+function findCatalog(c){var j;for(j=0;j<CATALOG.length;j++){if(CATALOG[j].blade===c.blade&&CATALOG[j].ratchet===c.ratchet&&CATALOG[j].bit===c.bit)return CATALOG[j];}return null;}
+function statsForCombo(c){var found=findCatalog(c);if(found)return found;var t="Equilibrio";for(var j=0;j<CATALOG.length;j++){if(CATALOG[j].blade===c.blade){t=CATALOG[j].type;break;}}return statsForBey(comboName(c),t);}
+function showPage(name){var pages=document.getElementsByClassName("page"),j;for(j=0;j<pages.length;j++)pages[j].className="page";document.getElementById("page-"+name).className="page active";if(name==="home")renderHome();if(name==="builder")initBuilder();if(name==="collection")renderCollection();if(name==="battle")initBattleSelectors();if(name==="records")renderRecords();}
+function renderHome(){document.getElementById("home-count").innerHTML=collection.length;var wins=0;for(var j=0;j<liteHistory.length;j++)if(liteHistory[j].winner==="player")wins++;document.getElementById("home-wins").innerHTML=wins;document.getElementById("home-battles").innerHTML=liteHistory.length;document.getElementById("main-combo").innerHTML="<strong>"+esc(comboName(mainCombo))+"</strong><br><span class='small'>"+statsText(statsForCombo(mainCombo))+"</span>";}
+function statsText(s){return "ATK "+s.attack+" · DEF "+s.defense+" · STA "+s.stamina;}
+function fillSelect(id,items,selected){var el=document.getElementById(id),j,html="";for(j=0;j<items.length;j++)html+="<option value='"+esc(items[j])+"'"+(items[j]===selected?" selected":"")+">"+esc(items[j])+"</option>";el.innerHTML=html;}
+function initBuilder(){fillSelect("build-blade",BLADES,mainCombo.blade);updatePartOptions();}
+function updatePartOptions(){var blade=document.getElementById("build-blade").value,rs=[],bs=[],j;for(j=0;j<CATALOG.length;j++)if(CATALOG[j].blade===blade){uniquePush(rs,CATALOG[j].ratchet);uniquePush(bs,CATALOG[j].bit);}if(!rs.length)rs=RATCHETS.slice(0);if(!bs.length)bs=BITS.slice(0);fillSelect("build-ratchet",rs,document.getElementById("build-ratchet").value||mainCombo.ratchet);var rat=document.getElementById("build-ratchet").value,valid=[],k;for(k=0;k<CATALOG.length;k++)if(CATALOG[k].blade===blade&&CATALOG[k].ratchet===rat)uniquePush(valid,CATALOG[k].bit);if(valid.length)bs=valid;fillSelect("build-bit",bs,document.getElementById("build-bit").value||mainCombo.bit);var c=currentBuilderCombo();document.getElementById("build-stats").innerHTML=statsText(statsForCombo(c));}
+function currentBuilderCombo(){return{blade:document.getElementById("build-blade").value,ratchet:document.getElementById("build-ratchet").value,bit:document.getElementById("build-bit").value};}
+function saveMainCombo(){mainCombo=currentBuilderCombo();writeLocal("beycrafter_main_combo",mainCombo);renderHome();alert("combo principale salvata!");}
+function addBuilderToCollection(){addCombo(currentBuilderCombo());}
+function addCombo(c){var st=statsForCombo(c),item={id:"lite-"+new Date().getTime(),blade:c.blade,ratchet:c.ratchet,bit:c.bit,name:comboName(c),bey_type:st.type||"Equilibrio"};collection.push(item);saveCollection();renderCollection();renderHome();alert("bey aggiunto alla collezione!");}
+function generateRandom(fromCollection){var c;if(fromCollection){if(!collection.length){alert("la collezione è vuota.");return;}var owned=collection[Math.floor(Math.random()*collection.length)];c={blade:owned.blade,ratchet:owned.ratchet,bit:owned.bit};}else{var found=CATALOG[Math.floor(Math.random()*CATALOG.length)];c={blade:found.blade,ratchet:found.ratchet,bit:found.bit};}randomCombo=c;document.getElementById("random-result").innerHTML="<strong>"+esc(comboName(c))+"</strong><br><span class='small'>"+statsText(statsForCombo(c))+"</span>";}
+function saveRandomCombo(){if(!randomCombo){alert("genera prima una combo.");return;}addCombo(randomCombo);}
+function renderCollection(){var q=(document.getElementById("collection-search").value||"").toLowerCase(),el=document.getElementById("collection-list"),html="",j,c;if(!collection.length){el.innerHTML="<div class='small'>la collezione è vuota. aggiungi un bey dall'editor combo.</div>";return;}for(j=0;j<collection.length;j++){c=collection[j];var label=comboName(c);if(q&&label.toLowerCase().indexOf(q)<0)continue;html+="<div class='item'><strong>"+esc(c.name||label)+"</strong><br><span class='small'>"+esc(label)+"</span><br><button class='secondary' onclick='selectForBattle("+j+",0)'>USA COME BEY 1</button> <button class='secondary' onclick='selectForBattle("+j+",1)'>USA COME BEY 2</button> <button class='danger' onclick='removeCollection("+j+")'>RIMUOVI</button></div>";}el.innerHTML=html||"<div class='small'>nessun risultato.</div>";}
+function removeCollection(j){if(!confirm("rimuovere questo bey dalla collezione?"))return;collection.splice(j,1);saveCollection();renderCollection();renderHome();}
+function selectForBattle(j,slot){var id=slot===0?"battle-player":"battle-opponent";var el=document.getElementById(id);el.value=String(j);showPage("battle");}
+function initBattleSelectors(){var p=document.getElementById("battle-player"),o=document.getElementById("battle-opponent"),j,html="";if(!collection.length){html="<option value='-1'>combo principale</option>";}else{for(j=0;j<collection.length;j++)html+="<option value='"+j+"'>"+esc(collection[j].name||comboName(collection[j]))+"</option>";}p.innerHTML=html;o.innerHTML=html;if(collection.length>1)o.selectedIndex=1;renderBattleHistory();}
+function getBattleCombo(id){var v=parseInt(document.getElementById(id).value,10);if(v>=0&&collection[v])return collection[v];return mainCombo;}
+function startOfflineBattle(){if(battleTimer){clearInterval(battleTimer);battleTimer=null;document.getElementById("battle-button").innerHTML="AVVIA BATTAGLIA";return;}var p=getBattleCombo("battle-player"),o=getBattleCombo("battle-opponent");if(comboName(p)===comboName(o)){o=CATALOG[Math.floor(Math.random()*CATALOG.length)];}activeBattle={p:p,o:o,ps:100,os:100,pt:0,ot:0};battleTick=0;document.getElementById("battle-status").innerHTML="battaglia in corso...";document.getElementById("battle-button").innerHTML="INTERROMPI";battleTimer=setInterval(battleStep,70);}
+function battleStep(){if(!activeBattle)return;var a=activeBattle; battleTick++;var ps=statsForCombo(a.p),os=statsForCombo(a.o);a.ps-=Math.max(0.35,(os.attack/ps.defense)*0.85+Math.random()*1.1);a.os-=Math.max(0.35,(ps.attack/os.defense)*0.85+Math.random()*1.1);drawBattle();if(a.ps<=0||a.os<=0||battleTick>210){a.ps=Math.max(0,a.ps);a.os=Math.max(0,a.os);var winner=a.ps>a.os?"player":"cpu";if(Math.abs(a.ps-a.os)<1)winner=Math.random()>.5?"player":"cpu";finishBattle(winner);}}
+function drawBattle(){var c=document.getElementById("battle-canvas"),ctx=c.getContext("2d"),a=activeBattle;if(!ctx||!a)return;ctx.clearRect(0,0,360,360);ctx.fillStyle="#101722";ctx.fillRect(0,0,360,360);ctx.strokeStyle="#39485b";ctx.lineWidth=7;ctx.beginPath();ctx.arc(180,180,145,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#263446";ctx.lineWidth=2;ctx.beginPath();ctx.arc(180,180,105,0,Math.PI*2);ctx.stroke();var ang=battleTick*.19;drawTop(ctx,125+Math.cos(ang)*36,180+Math.sin(ang)*36,29,"#25b9ed",battleTick);drawTop(ctx,235+Math.cos(-ang*1.12)*36,180+Math.sin(-ang*1.12)*36,29,"#ff9b35",battleTick+4);document.getElementById("p-bar").style.width=Math.max(0,a.ps)+"%";document.getElementById("o-bar").style.width=Math.max(0,a.os)+"%";document.getElementById("p-label").innerHTML=esc(a.p.name||comboName(a.p));document.getElementById("o-label").innerHTML=esc(a.o.name||comboName(a.o));}
+function drawTop(ctx,x,y,r,color,t){ctx.save();ctx.translate(x,y);ctx.rotate(t*.13);ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.fillStyle="#dce5ef";ctx.beginPath();ctx.arc(0,0,r*.58,0,Math.PI*2);ctx.fill();ctx.fillStyle="#303b4b";ctx.beginPath();ctx.arc(0,0,r*.24,0,Math.PI*2);ctx.fill();ctx.restore();}
+function finishBattle(winner){clearInterval(battleTimer);battleTimer=null;var a=activeBattle;var record={date:new Date().toLocaleString(),winner:winner,player:a.p.name||comboName(a.p),opponent:a.o.name||comboName(a.o)};liteHistory.unshift(record);if(liteHistory.length>50)liteHistory.length=50;writeLocal("beycrafter_lite_history",liteHistory);document.getElementById("battle-status").innerHTML=winner==="player"?"HAI VINTO!":"VINCE LA CPU!";document.getElementById("battle-button").innerHTML="RIVINCITA";renderBattleHistory();renderHome();}
+function renderBattleHistory(){var el=document.getElementById("battle-history");if(!liteHistory.length){el.innerHTML="nessuna battaglia giocata.";return;}el.innerHTML="ultima: "+esc(liteHistory[0].winner==="player"?"vittoria":"sconfitta")+" · "+esc(liteHistory[0].date||"");}
+function renderRecords(){var el=document.getElementById("records-list"),html="",j;for(j=0;j<liteHistory.length;j++){html+="<div class='item'>"+esc(liteHistory[j].date)+" · "+(liteHistory[j].winner==="player"?"VITTORIA":"SCONFITTA")+"<br><span class='small'>"+esc(liteHistory[j].player)+" vs "+esc(liteHistory[j].opponent)+"</span></div>";}el.innerHTML=html||"nessun record offline.";}
+function clearOfflineHistory(){if(!confirm("cancellare lo storico battaglie della lite?"))return;liteHistory=[];writeLocal("beycrafter_lite_history",liteHistory);renderRecords();renderHome();}
+renderHome();initBuilder();renderCollection();
 </script>
 </body>
 </html>
