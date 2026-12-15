@@ -19,8 +19,8 @@ button.danger{background:#913b42;color:#fff}
 input,select{width:100%;padding:10px;border:1px solid #465264;border-radius:7px;background:#111720;color:#fff;font-size:14px;margin:5px 0 10px}
 .card{background:#1b2029;border:1px solid #303846;border-radius:10px;padding:13px;margin:10px 0}
 .page{display:none}.page.active{display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
-.stat{background:#252d39;border-radius:8px;padding:10px;flex:1;min-width:90px}
+.row{display:block}.row>*{display:inline-block;vertical-align:top;width:48%;min-width:120px;margin-right:1%}
+.stat{display:inline-block;vertical-align:top;width:31%;background:#252d39;border-radius:8px;padding:10px;min-width:90px;margin:2px 1% 2px 0}
 .num{font-size:22px;font-weight:bold}.small{font-size:11px}
 .item{border-bottom:1px solid #343d4a;padding:10px 2px;line-height:1.45}.item:last-child{border:0}
 .pill{display:inline-block;background:#293341;border-radius:20px;padding:4px 8px;font-size:10px;color:#d6deea;margin:2px}
@@ -37,8 +37,8 @@ canvas{display:block;width:100%;max-width:420px;height:auto;background:#090c11;b
 <section id="page-home" class="page active">
  <div class="card"><h2>LA TUA LITE</h2><div class="row"><div class="stat"><div class="num" id="home-count">0</div><div class="small">bey in collezione</div></div><div class="stat"><div class="num" id="home-wins">0</div><div class="small">vittorie offline</div></div><div class="stat"><div class="num" id="home-battles">0</div><div class="small">battaglie</div></div></div></div>
  <div class="card"><h2>COMBO PRINCIPALE</h2><div id="main-combo">nessuna combo</div><button class="primary" onclick="showPage('builder')">MODIFICA COMBO</button></div>
- <div class="card"><h2>ACCESSO RAPIDO</h2><div class="row"><button onclick="showPage('random')">GENERA COMBO</button><button onclick="showPage('collection')">COLLEZIONE</button><button onclick="showPage('battle')">BATTAGLIE</button></div></div>
- <div class="notice">i dati vengono salvati solo in questo browser. la versione lite non usa firebase e non sincronizza i progressi con la versione completa.</div>
+ <div class="card"><h2>ACCESSO RAPIDO</h2><div class="row"><button onclick="showPage('random')">GENERA COMBO</button><button onclick="showPage('collection')">COLLEZIONE</button><button onclick="showPage('battle')">BATTAGLIE</button><button class="secondary" onclick="showPage('records')">RECORD</button></div></div>
+ <div class="notice">i dati vengono salvati solo in questo browser. la versione lite non usa servizi online e non sincronizza i progressi con la versione completa. le battaglie hanno un motore semplificato, pensato per giocare offline.</div>
 </section>
 <section id="page-builder" class="page">
  <div class="card"><h2>GENERATORE / EDITOR COMBO</h2><label>Blade</label><select id="build-blade" onchange="updatePartOptions()"></select><label>Ratchet</label><select id="build-ratchet" onchange="updatePartOptions()"></select><label>Bit</label><select id="build-bit"></select><div id="build-stats" class="small"></div><button class="primary" onclick="saveMainCombo()">SALVA COME COMBO PRINCIPALE</button><button class="secondary primary" onclick="addBuilderToCollection()">AGGIUNGI ALLA COLLEZIONE</button></div>
