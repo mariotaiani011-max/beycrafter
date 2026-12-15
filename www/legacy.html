@@ -518,7 +518,7 @@ var CATALOG = [];
 var i,b,h,v1,v2,v3;
 function hashString(s){var n=0,j;for(j=0;j<s.length;j++){n=(n*31+s.charCodeAt(j))|0;}return Math.abs(n);}
 function statsForBey(name,type){h=hashString(name);v1=h%16;v2=Math.floor(h/16)%16;v3=Math.floor(h/256)%16;if(type==="Attacco")return{attack:80+v1,defense:40+v2,stamina:55+v3};if(type==="Difesa")return{attack:40+v1,defense:80+v2,stamina:55+v3};if(type==="Resistenza")return{attack:40+v1,defense:55+v2,stamina:80+v3};return{attack:65+(v1%11),defense:65+(v2%11),stamina:65+(v3%11)};}
-for(i=0;i<RAW_BEYS.length;i++){b=RAW_BEYS[i];if(!b.catalogOnly&&b.blade&&b.ratchet&&b.bit){var st=statsForBey(b.name,b.type);CATALOG.push({name:b.name,blade:b.blade,ratchet:b.ratchet,bit:b.bit,type:b.type,attack:st.attack,defense:st.defense,stamina:st.stamina});}}
+for(i=0;i<RAW_BEYS.length;i++){b=RAW_BEYS[i];if(b&&!b.catalogOnly&&b.blade&&b.ratchet&&b.bit){var st=statsForBey(b.name,b.type);CATALOG.push({name:b.name,blade:b.blade,ratchet:b.ratchet,bit:b.bit,type:b.type,attack:st.attack,defense:st.defense,stamina:st.stamina});}}
 var BLADES=[],RATCHETS=[],BITS=[];
 function uniquePush(a,x){if(x&&a.indexOf(x)<0)a.push(x);}
 for(i=0;i<CATALOG.length;i++){uniquePush(BLADES,CATALOG[i].blade);uniquePush(RATCHETS,CATALOG[i].ratchet);uniquePush(BITS,CATALOG[i].bit);}
