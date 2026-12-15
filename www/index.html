@@ -1067,9 +1067,7 @@ html, body, *, *::before, *::after {
  <div class="app-title">Beycrafter App</div>
  <div class="header-sub">Developed by ataler_off</div>
  </div> <div class="header-actions">
- <button class="theme-toggle-btn" onclick="bcOpenOptionsMenu()" title="OPTIONS" style="padding:6px 10px;">☰ OPTIONS</button>
- <button class="theme-toggle-btn" onclick="openPaletteModal()" title="Personalizza Palette" style="padding:6px 8px;">🎨</button>
- <button class="theme-toggle-btn" onclick="openSettingsModal()" title="Impostazioni" style="padding:6px 8px;">⚙️</button>
+ <button class="theme-toggle-btn bc-options-launch" onclick="bcOpenOptionsMenu()" title="OPTIONS" style="padding:7px 12px;">☰ OPTIONS</button>
  <button class="theme-toggle-btn" onclick="toggleTheme()" id="theme-toggle-btn">
  <span id="theme-icon">🌙</span> <span id="theme-text">Scuro</span>
  </button>
@@ -8778,7 +8776,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   function exitPocket(t){const th=t.pk.z.th,r=edgeAt(th)-.8;t.inPocket=false;t.x=r*Math.sin(th);t.z=r*Math.cos(th);t.vx=-Math.sin(th)*1.5*S;t.vz=-Math.cos(th)*1.5*S;t.pk=null;document.getElementById('bc3d-status').textContent=t.name+' è uscito dalla tasca!'}
   let sharedPhysics=null,physicsPair=[],physicsAccumulator=0;
   function syncTop(t){const q=t.phys,sc=D.R/113;t.x=(q.x-150)*sc;t.z=(q.y-150)*sc;t.stamina=q.maxStamina>0?100*q.stamina/q.maxStamina:0;t.active=!q.pocketed&&q.stamina>0;t.inPocket=!!q.inPocket;t.pocketed=!!q.pocketed;t.spin.rotation.y=q.spinAngle||0;}
-  function build(){battleEnded=false;clock=0;physicsAccumulator=0;tops.forEach(t=>{scene.remove(t.mesh);if(t.trailLine){scene.remove(t.trailLine);t.trailGeometry?.dispose();t.trailMaterial?.dispose();}});tops=[];physicsPair=[];const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}sharedPhysics=window.bcCreateSharedBattlePhysics();sharedPhysics.setEffects(()=>{});const bitDriven3D=bs.map(b=>{const c={...b},k=normalizeBit(b.bit_name||b.bit||'');if(k==='hexa'||k==='jolt')return c;const map={'flat':'Attacco','low flat':'Attacco','gear flat':'Attacco','rush':'Attacco','gear rush':'Attacco','accel':'Attacco','cyclone':'Attacco','vortex':'Attacco','quake':'Attacco','kick':'Attacco','trans kick':'Attacco','needle':'Difesa','high needle':'Difesa','under needle':'Difesa','gear needle':'Difesa','metal needle':'Difesa','spike':'Difesa','dot':'Difesa','bound spike':'Difesa','disk spike':'Difesa','wedge':'Difesa','narrow':'Difesa','ball':'Resistenza','orb':'Resistenza','low orb':'Resistenza','free ball':'Resistenza','gear ball':'Resistenza','yielding':'Resistenza','free flat':'Attacco','glide':'Equilibrio','elevate':'Equilibrio','unite':'Equilibrio','gear unite':'Equilibrio','point':'Equilibrio','gear point':'Equilibrio','zap':'Equilibrio','merge':'Equilibrio','level':'Equilibrio','trans point':'Equilibrio','taper':'Equilibrio'};if(map[k])c.type=map[k];return c;});physicsPair=[sharedPhysics.createBey(bitDriven3D[0],0),sharedPhysics.createBey(bitDriven3D[1],Math.PI)];bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),q=physicsPair[i],t={mesh:m.wrap,spin:m.spin,data:b,phys:q,x:0,z:0,stamina:100,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,inPocket:false,pocketed:false,pk:null,endTime:0,vio:0};tops.push(t);t.trailPoints=[];t.trailGeometry=new THREE.BufferGeometry();t.trailMaterial=new THREE.LineBasicMaterial({color:(localStorage.getItem('beycrafter_pass_active_trail_color')||'#22d3ee'),transparent:true,opacity:.72,linewidth:2});t.trailLine=new THREE.Line(t.trailGeometry,t.trailMaterial);t.trailLine.frustumCulled=false;scene.add(t.trailLine);syncTop(t);place(t)});[1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · motore fisico 2D condiviso. Premi Avvia battaglia 3D.';return true;}
+  function build(){battleEnded=false;clock=0;physicsAccumulator=0;tops.forEach(t=>{scene.remove(t.mesh);if(t.trailLine){scene.remove(t.trailLine);t.trailGeometry?.dispose();t.trailMaterial?.dispose();}if(t.trailCore){scene.remove(t.trailCore);t.trailCoreGeometry?.dispose();t.trailCoreMaterial?.dispose();}if(t.trailGlow){scene.remove(t.trailGlow);t.trailGlowGeometry?.dispose();t.trailGlowMaterial?.dispose();}});tops=[];physicsPair=[];const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}sharedPhysics=window.bcCreateSharedBattlePhysics();sharedPhysics.setEffects(()=>{});const bitDriven3D=bs.map(b=>{const c={...b},k=normalizeBit(b.bit_name||b.bit||'');if(k==='hexa'||k==='jolt')return c;const map={'flat':'Attacco','low flat':'Attacco','gear flat':'Attacco','rush':'Attacco','gear rush':'Attacco','accel':'Attacco','cyclone':'Attacco','vortex':'Attacco','quake':'Attacco','kick':'Attacco','trans kick':'Attacco','needle':'Difesa','high needle':'Difesa','under needle':'Difesa','gear needle':'Difesa','metal needle':'Difesa','spike':'Difesa','dot':'Difesa','bound spike':'Difesa','disk spike':'Difesa','wedge':'Difesa','narrow':'Difesa','ball':'Resistenza','orb':'Resistenza','low orb':'Resistenza','free ball':'Resistenza','gear ball':'Resistenza','yielding':'Resistenza','free flat':'Attacco','glide':'Equilibrio','elevate':'Equilibrio','unite':'Equilibrio','gear unite':'Equilibrio','point':'Equilibrio','gear point':'Equilibrio','zap':'Equilibrio','merge':'Equilibrio','level':'Equilibrio','trans point':'Equilibrio','taper':'Equilibrio'};if(map[k])c.type=map[k];return c;});physicsPair=[sharedPhysics.createBey(bitDriven3D[0],0),sharedPhysics.createBey(bitDriven3D[1],Math.PI)];bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),q=physicsPair[i],t={mesh:m.wrap,spin:m.spin,data:b,phys:q,x:0,z:0,stamina:100,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,inPocket:false,pocketed:false,pk:null,endTime:0,vio:0};tops.push(t);t.trailPoints=[];t.trailColor=(localStorage.getItem('beycrafter_pass_active_trail_color')||'#22d3ee');t.trailGeometry=new THREE.BufferGeometry();t.trailMaterial=new THREE.LineBasicMaterial({color:t.trailColor,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});t.trailLine=new THREE.Line(t.trailGeometry,t.trailMaterial);t.trailLine.frustumCulled=false;scene.add(t.trailLine);t.trailCoreGeometry=new THREE.BufferGeometry();t.trailCoreMaterial=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.58,depthWrite:false});t.trailCore=new THREE.Line(t.trailCoreGeometry,t.trailCoreMaterial);t.trailCore.frustumCulled=false;scene.add(t.trailCore);t.trailGlowGeometry=new THREE.BufferGeometry();t.trailGlowMaterial=new THREE.PointsMaterial({color:t.trailColor,size:.34,transparent:true,opacity:.38,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});t.trailGlow=new THREE.Points(t.trailGlowGeometry,t.trailGlowMaterial);t.trailGlow.frustumCulled=false;scene.add(t.trailGlow);syncTop(t);place(t)});[1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · motore fisico 2D condiviso. Premi Avvia battaglia 3D.';return true;}
   function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function start(){if(running){stop();return}if(battleEnded||!tops.length||tops.every(t=>!t.active)){if(!build())return}physicsAccumulator=0;if(!tops.length)return;battleEnded=false;running=true;last=performance.now();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='INTERROMPI BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
   function stop(){running=false;battleEnded=true;physicsAccumulator=0;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
@@ -8788,7 +8786,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    tops.forEach((t,i)=>{
     if(t.finish){t.fall+=dt;if(t.fall<.9){t.lean=Math.sin(t.fall*12)*.17*t.fall/.9*t.fallDir}else{const k=Math.min(1,(t.fall-.9)/.42);t.lean=t.fallDir*(Math.PI/2-.3)*k;if(k>=1)t.finish=false}}
     place(t);
-    if(t.trailLine&&t.mesh){const p=t.mesh.position;t.trailPoints.push(new THREE.Vector3(p.x,p.y+.12,p.z));if(t.trailPoints.length>24)t.trailPoints.shift();if(t.trailPoints.length>1){t.trailGeometry.setFromPoints(t.trailPoints);t.trailMaterial.opacity=t.active?.68:.22;}else t.trailMaterial.opacity=0;}
+    if(t.trailLine&&t.mesh){const p=t.mesh.position;t.trailPoints.push(new THREE.Vector3(p.x,p.y+.12,p.z));if(t.trailPoints.length>30)t.trailPoints.shift();if(t.trailPoints.length>1){t.trailGeometry.setFromPoints(t.trailPoints);t.trailCoreGeometry.setFromPoints(t.trailPoints);t.trailGlowGeometry.setFromPoints(t.trailPoints);const fade=t.active?1:.28;t.trailMaterial.opacity=.88*fade;t.trailCoreMaterial.opacity=.48*fade;t.trailGlowMaterial.opacity=.42*fade;}else{t.trailMaterial.opacity=0;t.trailCoreMaterial.opacity=0;t.trailGlowMaterial.opacity=0;}}
     const n=i+1;document.getElementById('bc3d-bar'+n).style.width=t.stamina+'%';document.getElementById('bc3d-st'+n).textContent=Math.round(t.stamina)+'%';
    });
    if(running&&tops.length&&(tops.some(t=>t.phys?.pocketed)||tops.every(t=>!t.active))){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}
@@ -9103,6 +9101,182 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  scrim()?.addEventListener('click',e=>{if(e.target===scrim())window.bcCloseOptionsMenu();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim()?.classList.contains('active'))window.bcCloseOptionsMenu();});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',checkNews,{once:true});else setTimeout(checkNews,300);
+})();
+</script>
+
+
+<style id="bc-options-refinement-v2">
+#bc-options-scrim{z-index:2147483647!important;background:rgba(2,5,12,.72)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#bc-options-panel{width:min(430px,94vw)!important;max-width:100%;padding:16px 14px!important;opacity:1}
+#bc-options-panel .modal-content{display:block!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#bc-options-panel .modal-header{margin-bottom:14px}
+#bc-options-panel .bc-options-tab{transition:transform .18s ease,background .18s ease,border-color .18s ease}
+#bc-options-panel .bc-options-tab:active{transform:scale(.96)}
+#bc-options-panel .bc-option-row{animation:bc-option-enter .24s ease both}
+#bc-options-panel .bc-option-row:nth-child(2){animation-delay:.035s}
+#bc-options-panel .bc-option-row:nth-child(3){animation-delay:.07s}
+@keyframes bc-option-enter{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+#bc-options-scrim.active #bc-options-panel{animation:bc-options-panel-in .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bc-options-panel-in{from{transform:translateX(28px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.bc-option-avatar{display:block;object-fit:cover;flex-shrink:0}
+.bc-option-avatar-fallback{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg-card-alt);border:1px solid var(--accent);color:var(--accent);font-weight:900}
+.bc-option-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bc-option-stat{padding:10px;border-radius:11px;background:var(--bg-card-alt);border:1px solid var(--border-color);min-width:0}
+.bc-option-stat b{display:block;font-size:18px;color:var(--accent);overflow-wrap:anywhere}
+.bc-option-stat span{display:block;font-size:9px;color:var(--text-secondary);letter-spacing:.5px;margin-top:3px}
+#bc-options-panel .bc-options-profile{display:flex;align-items:center;gap:12px;padding:14px}
+#bc-options-panel .bc-options-profile img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
+#bc-options-panel .bc-options-profile .bc-option-avatar-fallback{width:68px;height:68px;font-size:22px}
+#bc-options-panel .bc-option-row button{flex-shrink:0}
+#bc-options-panel .bc-options-empty{padding:14px;text-align:center;color:var(--text-secondary);font-size:11px}
+@media(prefers-reduced-motion:reduce){#bc-options-panel,.bc-option-row,.bc-options-tab{animation:none!important;transition:none!important}}
+</style>
+<script id="bc-options-refinement-v2">
+(function(){
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const db=()=>window.bcFirebaseDb,auth=()=>window.bcFirebaseAuth;
+ const avatarOf=p=>p&&(p.avatarDataUrl||p.photoURL||p.photoUrl||p.avatarUrl||p.avatar||p.profilePhoto)||'';
+ const safeName=(p,fallback)=>String(p?.publicName||p?.bladerName||p?.name||fallback||'Blader').slice(0,32);
+ let active='friends',focusBefore=null;
+ function panelBody(){return $('bc-options-body');}
+ function setTabStyle(tab){document.querySelectorAll('.bc-options-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
+ function cloneModalContent(modalId){
+  const source=$(modalId)?.querySelector('.modal-content');if(!source)return null;
+  const clone=source.cloneNode(true);
+  clone.querySelectorAll('.modal-header .close-modal').forEach(x=>x.remove());
+  clone.style.display='block';clone.style.width='100%';clone.style.maxWidth='none';clone.style.maxHeight='none';clone.style.overflow='visible';clone.style.padding='0';clone.style.border='0';clone.style.background='transparent';clone.style.boxShadow='none';
+  return clone;
+ }
+ function syncSettingsValues(){
+  try{if(typeof window.openSettingsModal==='function')window.openSettingsModal();}catch(e){}
+  $('modal-settings')?.classList.remove('active');
+ }
+ window.bcOpenOptionsMenu=function(tab){
+  focusBefore=document.activeElement;
+  const scrim=$('bc-options-scrim');if(!scrim)return;
+  scrim.classList.add('active');scrim.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  window.bcOptionsTab(tab||active);
+ };
+ window.bcCloseOptionsMenu=function(){
+  const scrim=$('bc-options-scrim');if(!scrim)return;
+  scrim.classList.remove('active');scrim.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+  $('modal-palette')?.classList.remove('active');$('modal-settings')?.classList.remove('active');
+  if(focusBefore?.focus)focusBefore.focus();
+ };
+ window.bcOptionsTab=function(tab){
+  active=tab;setTabStyle(tab);
+  const body=panelBody();if(!body)return;body.replaceChildren();
+  if(tab==='palette'){
+   const content=cloneModalContent('modal-palette');
+   if(content)body.appendChild(content);
+   else body.textContent='Palette non disponibile.';
+   return;
+  }
+  if(tab==='settings'){
+   syncSettingsValues();
+   const content=cloneModalContent('modal-settings');
+   if(content)body.appendChild(content);
+   else body.textContent='Impostazioni non disponibili.';
+   return;
+  }
+  body.innerHTML='<div class="bc-option-row"><div style="font-size:11px;font-weight:900;margin-bottom:8px">IL TUO BLADER ID</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong id="bc-options-my-id" style="font-size:16px;letter-spacing:1px;color:var(--accent)">Accedi con Google</strong><button class="chip" onclick="bcShowMyFriendQR()">MOSTRA QR</button><button class="chip" onclick="bcOptionsCopyMyId()">COPIA ID</button></div><div style="display:flex;gap:7px;margin-top:12px"><input id="bc-options-friend-id" class="text-input" placeholder="BC-XXXXXXXX" maxlength="11" style="margin:0;flex:1;text-transform:uppercase"><button class="chip" onclick="bcOptionsSendFriend()">INVIA</button></div><div id="bc-options-friend-status" style="font-size:10px;color:var(--text-secondary);margin-top:7px"></div></div><div class="bc-option-row"><div style="font-size:11px;font-weight:900;margin-bottom:8px">RICHIESTE RICEVUTE</div><div id="bc-options-incoming" class="bc-options-empty">Caricamento…</div></div><div class="bc-option-row"><div style="font-size:11px;font-weight:900;margin-bottom:8px">RICHIESTE INVIATE</div><div id="bc-options-outgoing" class="bc-options-empty">Caricamento…</div></div><div style="font-size:11px;font-weight:900;margin:14px 0 7px">I TUOI AMICI</div><div id="bc-options-friends-list"><div class="bc-options-empty">Caricamento…</div></div>';
+  const u=auth()?.currentUser;if($('bc-options-my-id'))$('bc-options-my-id').textContent=u?'BC-'+u.uid.slice(0,8).toUpperCase():'Accedi con Google';
+  window.bcOptionsLoadFriends();
+ };
+ window.bcOptionsCopyMyId=function(){const u=auth()?.currentUser;if(u)navigator.clipboard?.writeText('BC-'+u.uid.slice(0,8).toUpperCase());};
+ window.bcOptionsSendFriend=async function(){
+  const u=auth()?.currentUser,f=db(),input=$('bc-options-friend-id'),status=$('bc-options-friend-status');
+  const code=String(input?.value||'').trim().toUpperCase();
+  if(!u||!f){if(status)status.textContent='Accedi con Google.';return;}
+  if(!/^BC-[A-Z0-9]{8}$/.test(code)){if(status)status.textContent='Inserisci un Blader ID valido.';return;}
+  if(status)status.textContent='Ricerca Blader…';
+  try{
+   const found=await f.collection('communityProfiles').where('bladerId','==',code).limit(1).get();
+   if(found.empty)throw new Error('Blader ID non trovato. Il giocatore deve pubblicare il profilo LIVE oppure puoi usare il QR.');
+   const p=found.docs[0].data(),uid=p.uid||found.docs[0].id;
+   await window.bcCreateFriendRequest(uid,p.publicName||'Blader');
+   if(status)status.textContent='Richiesta inviata a '+safeName(p)+'!';
+   if(input)input.value='';
+   await window.bcOptionsLoadFriends();
+  }catch(e){if(status)status.textContent='Non riuscito: '+(e.code||e.message);}
+ };
+ window.bcOptionsLoadFriends=async function(){
+  const box=$('bc-options-friends-list'),incoming=$('bc-options-incoming'),outgoing=$('bc-options-outgoing');
+  const u=auth()?.currentUser,f=db();if(!box)return;
+  if(!u||!f){box.innerHTML='<div class="bc-options-empty">Accedi con Google per vedere i tuoi amici.</div>';return;}
+  try{
+   const [friends,reqIn,reqOut]=await Promise.all([
+    f.collection('users').doc(u.uid).collection('friends').limit(50).get(),
+    f.collection('friendRequests').where('toUid','==',u.uid).where('status','==','pending').limit(30).get(),
+    f.collection('friendRequests').where('fromUid','==',u.uid).where('status','==','pending').limit(30).get()
+   ]);
+   if(incoming)incoming.innerHTML=reqIn.empty?'<span>Nessuna richiesta.</span>':reqIn.docs.map(d=>'<div style="display:flex;align-items:center;gap:7px;margin:7px 0"><span style="flex:1">'+esc(d.data().fromName||'Blader')+'</span><button class="chip" onclick="bcAcceptFriendRequest(\''+d.id+'\').then(bcOptionsLoadFriends)">ACCETTA</button><button class="chip" onclick="bcDeclineFriendRequest(\''+d.id+'\').then(bcOptionsLoadFriends)">✕</button></div>').join('');
+   if(outgoing)outgoing.innerHTML=reqOut.empty?'<span>Nessuna richiesta.</span>':reqOut.docs.map(d=>'<div style="font-size:11px;margin:6px 0">'+esc(d.data().toName||'Blader')+' · In attesa</div>').join('');
+   if(friends.empty){box.innerHTML='<div class="bc-options-empty">Non hai ancora amici aggiunti.</div>';return;}
+   const entries=await Promise.all(friends.docs.map(async doc=>{
+    const uid=doc.id;let p={...doc.data()};
+    try{const prof=await f.collection('communityProfiles').doc(uid).get();if(prof.exists)p={...p,...prof.data()};}catch(e){}
+    try{const rank=await f.collection('rankedProfiles').doc(uid).get();if(rank.exists)p={...p,...rank.data()};}catch(e){}
+    return {uid,p};
+   }));
+   box.innerHTML=entries.map(({uid,p})=>{
+    const photo=avatarOf(p),name=safeName(p,p.name);
+    const avatar=photo?'<img class="bc-option-avatar" src="'+esc(photo)+'" alt="Foto profilo di '+esc(name)+'" onerror="this.outerHTML=\'<div class=&quot;bc-option-avatar-fallback&quot;>'+esc(name.charAt(0).toUpperCase())+'</div>\'">':'<div class="bc-option-avatar-fallback">'+esc(name.charAt(0).toUpperCase())+'</div>';
+    return '<button type="button" class="bc-option-row bc-option-friend" style="width:100%;text-align:left;color:var(--text-primary)" onclick="bcOptionsShowFriend(\''+esc(uid)+'\')">'+avatar+'<span style="min-width:0;flex:1"><b style="display:block;font-size:12px">'+esc(name)+'</b><small style="display:block;font-size:10px;color:var(--text-secondary)">'+esc(p.bladerId||('BC-'+uid.slice(0,8).toUpperCase()))+'</small></span><span style="font-size:10px;color:var(--accent)">STATS ›</span></button>';
+   }).join('');
+  }catch(e){box.innerHTML='<div class="bc-options-empty">Errore caricamento amici: '+esc(e.code||e.message)+'</div>';}
+ };
+ window.bcOptionsShowFriend=async function(uid){
+  const box=$('bc-options-friends-list'),f=db();if(!box||!f)return;
+  box.innerHTML='<div class="bc-options-empty">Caricamento statistiche…</div>';
+  try{
+   const [prof,rank,friend]=await Promise.all([
+    f.collection('communityProfiles').doc(uid).get(),
+    f.collection('rankedProfiles').doc(uid).get(),
+    auth()?.currentUser?f.collection('users').doc(auth().currentUser.uid).collection('friends').doc(uid).get():Promise.resolve(null)
+   ]);
+   const p={...(friend?.exists?friend.data():{}),...(prof.exists?prof.data():{}),...(rank?.exists?rank.data():{})};
+   const name=safeName(p,friend?.data()?.name),photo=avatarOf(p);
+   const wins=Number(p.wins??p.totalWins??0),battles=Number(p.battles??p.totalBattles??0),losses=Number(p.losses??Math.max(0,battles-wins)),rate=Number(p.winRate??(battles?Math.round(wins/battles*100):0));
+   const elo=Number.isFinite(Number(p.elo))?Number(p.elo):null,rankLabel=[p.rank,p.rankDivision?'Divisione '+p.rankDivision:null].filter(Boolean).join(' · ');
+   const avatar=photo?'<img src="'+esc(photo)+'" alt="Foto profilo" onerror="this.style.display=\'none\'">':'<div class="bc-option-avatar-fallback">'+esc(name.charAt(0).toUpperCase())+'</div>';
+   const stat=(v,l)=>'<div class="bc-option-stat"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>';
+   const combo=p.combo||p.mainCombo||{};
+   box.innerHTML='<button class="chip" onclick="bcOptionsLoadFriends()">← TORNA AGLI AMICI</button><div class="bc-option-row bc-options-profile">'+avatar+'<div style="min-width:0"><b style="display:block;font-size:15px">'+esc(name)+'</b><small style="color:var(--text-secondary)">'+esc(p.bladerId||('BC-'+uid.slice(0,8).toUpperCase()))+'</small></div></div><div class="bc-option-stat-grid">'+stat(elo===null?'—':elo,'ELO')+stat(rankLabel||'Non classificato','RANK')+stat(wins,'VITTORIE')+stat(losses,'SCONFITTE')+stat(battles,'BATTAGLIE')+stat(rate+'%','WIN RATE')+'</div><div class="bc-option-row" style="margin-top:9px"><div style="font-size:10px;color:var(--text-secondary);margin-bottom:5px">COMBO PRINCIPALE</div><b style="font-size:12px">'+esc([combo.blade,combo.ratchet,combo.bit].filter(Boolean).join(' · ')||'Non condivisa')+'</b></div>';
+  }catch(e){box.innerHTML='<div class="bc-options-empty">Profilo non disponibile: '+esc(e.code||e.message)+'</div>';}
+ };
+ window.bcSyncPublicProfile=async function(){
+  const u=auth()?.currentUser,f=db();if(!u||!f)return;
+  const name=String(localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32);
+  const avatar=localStorage.getItem('beycrafter_avatar')||'';
+  const data={uid:u.uid,bladerId:'BC-'+u.uid.slice(0,8).toUpperCase(),publicName:name,photoURL:avatar||null,avatarDataUrl:avatar||null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{
+   const rank=await f.collection('rankedProfiles').doc(u.uid).get();if(rank.exists)Object.assign(data,rank.data());
+   await f.collection('communityProfiles').doc(u.uid).set(data,{merge:true});
+  }catch(e){console.warn('Sincronizzazione profilo pubblico non riuscita',e);}
+ };
+ const oldAvatar=window.onAvatarSelected;
+ if(typeof oldAvatar==='function'&&!oldAvatar.__bcAvatarSync){
+  const wrapped=function(input){oldAvatar.apply(this,arguments);setTimeout(()=>window.bcSyncPublicProfile(),700);};
+  wrapped.__bcAvatarSync=true;window.onAvatarSelected=wrapped;
+ }
+ const oldName=window.onProfileNameInput;
+ if(typeof oldName==='function'&&!oldName.__bcNameSync){
+  const wrapped=function(v){oldName.apply(this,arguments);window.bcSyncPublicProfile();};
+  wrapped.__bcNameSync=true;window.onProfileNameInput=wrapped;
+ }
+ const oldPublish=window.bcPublishLiveProfile;
+ if(typeof oldPublish==='function'&&!oldPublish.__bcAvatarPublish){
+  const wrapped=async function(){await oldPublish.apply(this,arguments);await window.bcSyncPublicProfile();};
+  wrapped.__bcAvatarPublish=true;window.bcPublishLiveProfile=wrapped;
+ }
+ const scrim=$('bc-options-scrim');
+ scrim?.addEventListener('click',e=>{if(e.target===scrim)window.bcCloseOptionsMenu();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim?.classList.contains('active'))window.bcCloseOptionsMenu();});
+ const authRef=auth();if(authRef?.onAuthStateChanged)authRef.onAuthStateChanged(user=>{if(user)setTimeout(()=>window.bcSyncPublicProfile(),400);});
 })();
 </script>
 
