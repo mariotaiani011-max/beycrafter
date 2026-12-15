@@ -1067,6 +1067,7 @@ html, body, *, *::before, *::after {
  <div class="app-title">Beycrafter App</div>
  <div class="header-sub">Developed by ataler_off</div>
  </div> <div class="header-actions">
+ <button class="theme-toggle-btn" onclick="bcOpenOptionsMenu()" title="OPTIONS" style="padding:6px 10px;">☰ OPTIONS</button>
  <button class="theme-toggle-btn" onclick="openPaletteModal()" title="Personalizza Palette" style="padding:6px 8px;">🎨</button>
  <button class="theme-toggle-btn" onclick="openSettingsModal()" title="Impostazioni" style="padding:6px 8px;">⚙️</button>
  <button class="theme-toggle-btn" onclick="toggleTheme()" id="theme-toggle-btn">
@@ -1150,6 +1151,7 @@ html, body, *, *::before, *::after {
  <!-- SCREEN: BATTLE -->
  <div id="screen-battle" class="screen">
  <div class="section-label" style="margin-top:0;">MODALITÀ DI GIOCO</div>
+ <div class="bey-card" style="display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:10px;"><label for="bc-battle-arena-theme" style="font-size:11px;font-weight:900;flex:1;">STILE ARENA</label><select id="bc-battle-arena-theme" class="text-input" style="width:auto;min-width:135px;margin:0;" onchange="setArenaTheme(this.value)"><option value="standard">Standard</option><option value="neon">Neon</option><option value="xmas">Natalizia</option><option value="dark">Dark</option></select></div>
  <div class="tab-row" style="margin-bottom:6px;">
  <button class="tab-btn-modal active" id="battle-mode-classic" onclick="setBattleMode('classic')">⚔️ Classica</button>
  <button class="tab-btn-modal" id="battle-mode-deck" onclick="setBattleMode('deck')">⚡ Deck + RPM</button>
@@ -1837,6 +1839,7 @@ function toggleSetting(key, val) {
  }
 
  function openSettingsModal() {
+ const battleArena=document.getElementById('bc-battle-arena-theme'); if(battleArena) battleArena.value=appSettings.arenaTheme||'standard';
  document.getElementById('setting-vibration').checked = appSettings.vibration;
  document.getElementById('setting-animations').checked = appSettings.animations;
  const visualEffectsEl = document.getElementById('setting-visual-effects');
@@ -1865,6 +1868,8 @@ function toggleSetting(key, val) {
  }
 
  function setArenaTheme(val) {
+ const battleArena=document.getElementById('bc-battle-arena-theme'); if(battleArena&&battleArena.value!==val)battleArena.value=val;
+ const settingsArena=document.getElementById('setting-arena-theme'); if(settingsArena&&settingsArena.value!==val)settingsArena.value=val;
  if (val === 'neon' && !(typeof hubOwned === 'function' && hubOwned().includes('arena_neon'))) { val = 'standard'; }
  appSettings.arenaTheme = val || 'standard';
  localStorage.setItem('beycrafter_settings', JSON.stringify(appSettings));
@@ -6789,13 +6794,17 @@ function startBattle() {
   function parseStored(value,fallback){try{return JSON.parse(value??'')}catch(e){return fallback;}}
  function mergeCloudData(cloud,local){
   const merged={...(local||{}),...(cloud||{})};
-  const seasonKey=String(window.__beycrafterPassSeason||local?.beycrafter_pass_season||'');
+  const seasonKey=String(window.__beycrafterPassSeason||cloud?.beycrafter_pass_season||local?.beycrafter_pass_season||'');
   const localIsCurrentSeason=!!seasonKey&&local?.beycrafter_pass_season===seasonKey;
+  const cloudIsCurrentSeason=!!seasonKey&&cloud?.beycrafter_pass_season===seasonKey;
   if(localIsCurrentSeason && cloud?.beycrafter_pass_season!==seasonKey){
    ['beycrafter_pass_season','beycrafter_pass_xp','beycrafter_pass_claimed','beycrafter_pass_plus','beycrafter_pass_extra_cosmetics','beycrafter_pass_extra_equipped','beycrafter_pass_active_title','beycrafter_pass_active_frame','beycrafter_pass_active_frame_rewards','beycrafter_pass_unlocked_titles'].forEach(k=>{if(local[k]!==undefined)merged[k]=local[k];});
   }
   ['beycrafter_achievements','beycrafter_pass_claimed'].forEach(k=>{
-   if(k==='beycrafter_pass_claimed'&&localIsCurrentSeason&&cloud?.beycrafter_pass_season!==seasonKey)return;
+   if(k==='beycrafter_pass_claimed'){
+    if(localIsCurrentSeason&&!cloudIsCurrentSeason){merged[k]=JSON.stringify(parseStored(local?.[k],[]));return;}
+    if(cloudIsCurrentSeason&&!localIsCurrentSeason){merged[k]=JSON.stringify(parseStored(cloud?.[k],[]));return;}
+   }
    const a=parseStored(local?.[k],[]),b=parseStored(cloud?.[k],[]);
    if(Array.isArray(a)||Array.isArray(b))merged[k]=JSON.stringify([...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]);
   });
@@ -8769,7 +8778,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   function exitPocket(t){const th=t.pk.z.th,r=edgeAt(th)-.8;t.inPocket=false;t.x=r*Math.sin(th);t.z=r*Math.cos(th);t.vx=-Math.sin(th)*1.5*S;t.vz=-Math.cos(th)*1.5*S;t.pk=null;document.getElementById('bc3d-status').textContent=t.name+' è uscito dalla tasca!'}
   let sharedPhysics=null,physicsPair=[],physicsAccumulator=0;
   function syncTop(t){const q=t.phys,sc=D.R/113;t.x=(q.x-150)*sc;t.z=(q.y-150)*sc;t.stamina=q.maxStamina>0?100*q.stamina/q.maxStamina:0;t.active=!q.pocketed&&q.stamina>0;t.inPocket=!!q.inPocket;t.pocketed=!!q.pocketed;t.spin.rotation.y=q.spinAngle||0;}
-  function build(){battleEnded=false;clock=0;physicsAccumulator=0;tops.forEach(t=>scene.remove(t.mesh));tops=[];physicsPair=[];const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}sharedPhysics=window.bcCreateSharedBattlePhysics();sharedPhysics.setEffects(()=>{});const bitDriven3D=bs.map(b=>{const c={...b},k=normalizeBit(b.bit_name||b.bit||'');if(k==='hexa'||k==='jolt')return c;const map={'flat':'Attacco','low flat':'Attacco','gear flat':'Attacco','rush':'Attacco','gear rush':'Attacco','accel':'Attacco','cyclone':'Attacco','vortex':'Attacco','quake':'Attacco','kick':'Attacco','trans kick':'Attacco','needle':'Difesa','high needle':'Difesa','under needle':'Difesa','gear needle':'Difesa','metal needle':'Difesa','spike':'Difesa','dot':'Difesa','bound spike':'Difesa','disk spike':'Difesa','wedge':'Difesa','narrow':'Difesa','ball':'Resistenza','orb':'Resistenza','low orb':'Resistenza','free ball':'Resistenza','gear ball':'Resistenza','yielding':'Resistenza','free flat':'Attacco','glide':'Equilibrio','elevate':'Equilibrio','unite':'Equilibrio','gear unite':'Equilibrio','point':'Equilibrio','gear point':'Equilibrio','zap':'Equilibrio','merge':'Equilibrio','level':'Equilibrio','trans point':'Equilibrio','taper':'Equilibrio'};if(map[k])c.type=map[k];return c;});physicsPair=[sharedPhysics.createBey(bitDriven3D[0],0),sharedPhysics.createBey(bitDriven3D[1],Math.PI)];bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),q=physicsPair[i],t={mesh:m.wrap,spin:m.spin,data:b,phys:q,x:0,z:0,stamina:100,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,inPocket:false,pocketed:false,pk:null,endTime:0,vio:0};tops.push(t);syncTop(t);place(t)});[1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · motore fisico 2D condiviso. Premi Avvia battaglia 3D.';return true;}
+  function build(){battleEnded=false;clock=0;physicsAccumulator=0;tops.forEach(t=>{scene.remove(t.mesh);if(t.trailLine){scene.remove(t.trailLine);t.trailGeometry?.dispose();t.trailMaterial?.dispose();}});tops=[];physicsPair=[];const combo=window.bcGetBattleCombos(),bs=[combo.bey1,combo.bey2];if(!bs[0]||!bs[1]){document.getElementById('bc3d-status').textContent='Seleziona entrambi i Bey nella schermata.';return false}sharedPhysics=window.bcCreateSharedBattlePhysics();sharedPhysics.setEffects(()=>{});const bitDriven3D=bs.map(b=>{const c={...b},k=normalizeBit(b.bit_name||b.bit||'');if(k==='hexa'||k==='jolt')return c;const map={'flat':'Attacco','low flat':'Attacco','gear flat':'Attacco','rush':'Attacco','gear rush':'Attacco','accel':'Attacco','cyclone':'Attacco','vortex':'Attacco','quake':'Attacco','kick':'Attacco','trans kick':'Attacco','needle':'Difesa','high needle':'Difesa','under needle':'Difesa','gear needle':'Difesa','metal needle':'Difesa','spike':'Difesa','dot':'Difesa','bound spike':'Difesa','disk spike':'Difesa','wedge':'Difesa','narrow':'Difesa','ball':'Resistenza','orb':'Resistenza','low orb':'Resistenza','free ball':'Resistenza','gear ball':'Resistenza','yielding':'Resistenza','free flat':'Attacco','glide':'Equilibrio','elevate':'Equilibrio','unite':'Equilibrio','gear unite':'Equilibrio','point':'Equilibrio','gear point':'Equilibrio','zap':'Equilibrio','merge':'Equilibrio','level':'Equilibrio','trans point':'Equilibrio','taper':'Equilibrio'};if(map[k])c.type=map[k];return c;});physicsPair=[sharedPhysics.createBey(bitDriven3D[0],0),sharedPhysics.createBey(bitDriven3D[1],Math.PI)];bs.forEach((b,i)=>{const m=makeTop(colorFor(b,i)),q=physicsPair[i],t={mesh:m.wrap,spin:m.spin,data:b,phys:q,x:0,z:0,stamina:100,name:b.name||('Bey '+(i+1)),active:true,fall:0,finish:false,lean:0,fallDir:i?-1:1,inPocket:false,pocketed:false,pk:null,endTime:0,vio:0};tops.push(t);t.trailPoints=[];t.trailGeometry=new THREE.BufferGeometry();t.trailMaterial=new THREE.LineBasicMaterial({color:(localStorage.getItem('beycrafter_pass_active_trail_color')||'#22d3ee'),transparent:true,opacity:.72,linewidth:2});t.trailLine=new THREE.Line(t.trailGeometry,t.trailMaterial);t.trailLine.frustumCulled=false;scene.add(t.trailLine);syncTop(t);place(t)});[1,2].forEach((n,i)=>{document.getElementById('bc3d-name'+n).textContent=tops[i].name;document.getElementById('bc3d-bar'+n).style.width='100%';document.getElementById('bc3d-st'+n).textContent='100%'});document.getElementById('bc3d-status').textContent='BX-10 Xtreme Stadium · motore fisico 2D condiviso. Premi Avvia battaglia 3D.';return true;}
   function resize(){const w=root.clientWidth||300,h=root.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function start(){if(running){stop();return}if(battleEnded||!tops.length||tops.every(t=>!t.active)){if(!build())return}physicsAccumulator=0;if(!tops.length)return;battleEnded=false;running=true;last=performance.now();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='INTERROMPI BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D in corso!'}
   function stop(){running=false;battleEnded=true;physicsAccumulator=0;const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D';document.getElementById('bc3d-status').textContent='Battaglia 3D interrotta. Premi Riprova per una nuova sfida.'}
@@ -8779,6 +8788,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    tops.forEach((t,i)=>{
     if(t.finish){t.fall+=dt;if(t.fall<.9){t.lean=Math.sin(t.fall*12)*.17*t.fall/.9*t.fallDir}else{const k=Math.min(1,(t.fall-.9)/.42);t.lean=t.fallDir*(Math.PI/2-.3)*k;if(k>=1)t.finish=false}}
     place(t);
+    if(t.trailLine&&t.mesh){const p=t.mesh.position;t.trailPoints.push(new THREE.Vector3(p.x,p.y+.12,p.z));if(t.trailPoints.length>24)t.trailPoints.shift();if(t.trailPoints.length>1){t.trailGeometry.setFromPoints(t.trailPoints);t.trailMaterial.opacity=t.active?.68:.22;}else t.trailMaterial.opacity=0;}
     const n=i+1;document.getElementById('bc3d-bar'+n).style.width=t.stamina+'%';document.getElementById('bc3d-st'+n).textContent=Math.round(t.stamina)+'%';
    });
    if(running&&tops.length&&(tops.some(t=>t.phys?.pocketed)||tops.every(t=>!t.active))){running=false;battleEnded=true;endText();const btn=document.getElementById('btn-start-battle');if(btn)btn.innerText='RIPROVA BATTAGLIA 3D'}
@@ -9036,6 +9046,61 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
  if(root)new MutationObserver(()=>decorateInventory()).observe(root,{childList:true,subtree:true});
  document.addEventListener('click',e=>{if(e.target.closest('[onclick*="showScreen(\'hub\'"]'))setTimeout(decorateInventory,80)});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(decorateInventory,100),{once:true});else setTimeout(decorateInventory,100);
+})();
+</script>
+
+
+<style id="bc-options-news-style">
+#bc-options-scrim{position:fixed;inset:0;z-index:2147483000;background:rgba(2,5,12,.62);backdrop-filter:blur(3px);display:none;align-items:stretch;justify-content:flex-end}
+#bc-options-scrim.active{display:flex}
+#bc-options-panel{width:min(390px,92vw);height:100%;background:var(--bg-card);border-left:1px solid var(--border-color);box-shadow:-18px 0 55px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);padding:16px;box-sizing:border-box}
+#bc-options-scrim.active #bc-options-panel{transform:translateX(0)}
+#bc-options-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.bc-options-tab{border:1px solid var(--border-color);background:var(--bg-card-alt);color:var(--text-secondary);border-radius:10px;padding:10px 4px;font:800 11px inherit}
+.bc-options-tab.active{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg-card-alt))}
+#bc-options-body{overflow:auto;flex:1;min-height:0}
+.bc-option-row{background:var(--bg-card-alt);border:1px solid var(--border-color);border-radius:12px;padding:11px;margin:8px 0}
+.bc-option-friend{display:flex;align-items:center;gap:10px;cursor:pointer}
+.bc-option-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--bg-card-alt);border:1px solid var(--border-color)}
+#bc-news-stack{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147482000;width:min(440px,calc(100vw - 24px));pointer-events:none;display:grid;gap:8px}
+.bc-news-toast{pointer-events:auto;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 12px 35px rgba(0,0,0,.38);animation:bc-news-in .22s ease-out}
+@keyframes bc-news-in{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#bc-options-panel,.bc-news-toast{animation:none;transition:none}}
+</style>
+<div id="bc-options-scrim" aria-hidden="true">
+ <section id="bc-options-panel" role="dialog" aria-modal="true" aria-label="Options">
+  <div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:17px;font-weight:1000;letter-spacing:.08em">OPTIONS</div><button class="close-modal" onclick="bcCloseOptionsMenu()" aria-label="Chiudi">✕</button></div>
+  <div id="bc-options-tabs">
+   <button class="bc-options-tab active" data-tab="friends" onclick="bcOptionsTab('friends')">AMICI</button>
+   <button class="bc-options-tab" data-tab="palette" onclick="bcOptionsTab('palette')">PALETTE</button>
+   <button class="bc-options-tab" data-tab="settings" onclick="bcOptionsTab('settings')">IMPOSTAZIONI</button>
+  </div>
+  <div id="bc-options-body"></div>
+ </section>
+</div>
+<div id="bc-news-stack" aria-live="polite" aria-atomic="false"></div>
+<script id="bc-options-news-system">
+(function(){
+ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let activeTab='friends',focusBefore=null;
+ const scrim=()=> $('bc-options-scrim');
+ window.bcOpenOptionsMenu=function(tab){focusBefore=document.activeElement;scrim()?.classList.add('active');scrim()?.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';window.bcOptionsTab(tab||activeTab);};
+ window.bcCloseOptionsMenu=function(){scrim()?.classList.remove('active');scrim()?.setAttribute('aria-hidden','true');document.body.style.overflow='';if(focusBefore&&focusBefore.focus)focusBefore.focus();};
+ window.bcOptionsTab=function(tab){activeTab=tab;document.querySelectorAll('.bc-options-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const body=$('bc-options-body');if(!body)return;
+  if(tab==='friends'){body.innerHTML='<div class="bc-option-row"><div style="font-size:11px;font-weight:900;margin-bottom:8px">IL TUO BLADER ID</div><div style="display:flex;gap:7px"><input id="bc-options-friend-id" class="text-input" placeholder="BC-XXXXXXXX" maxlength="24" style="margin:0;flex:1"><button class="chip" onclick="bcOptionsSendFriend()">INVIA</button></div><div id="bc-options-friend-status" style="font-size:11px;margin-top:7px"></div></div><div style="font-size:11px;font-weight:900;margin:12px 0 6px">I TUOI AMICI</div><div id="bc-options-friends-list">Caricamento…</div><div class="bc-option-row" style="font-size:11px">Le richieste ricevute e inviate restano gestibili dalla sezione Amici del profilo.</div>';
+   window.bcOptionsLoadFriends();
+  }else if(tab==='palette'){let p={};try{p=JSON.parse(localStorage.getItem('beycrafter_palette')||'{}')}catch(e){}const a=p.accent||getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#22d3ee';body.innerHTML='<div class="bc-option-row"><div style="font-size:11px;font-weight:900;margin-bottom:10px">PERSONALIZZAZIONE COLORI</div><label style="display:block;font-size:11px;margin-bottom:6px">COLORE PRINCIPALE</label><input id="bc-options-color" type="color" value="'+esc(a)+'" style="width:100%;height:44px;background:transparent;border:0"><button class="primary-button" style="width:100%;margin-top:10px" onclick="applyCustomAccent($(\'bc-options-color\').value)">APPLICA COLORE</button><button class="chip" style="width:100%;margin-top:8px" onclick="openPaletteModal();bcCloseOptionsMenu()">ALTRE PALETTE</button></div>';
+  }else{body.innerHTML='<div class="bc-option-row">Apri le impostazioni complete dell’app.</div><button class="primary-button" style="width:100%" onclick="bcCloseOptionsMenu();openSettingsModal()">APRI IMPOSTAZIONI</button><button class="chip" style="width:100%;margin-top:8px" onclick="bcCloseOptionsMenu();openPaletteModal()">PERSONALIZZAZIONE PALETTE</button>';}
+ };
+ window.bcOptionsSendFriend=function(){const v=$('bc-options-friend-id')?.value?.trim().toUpperCase();if(!v)return;const old=$('bc-friend-id-input');if(old)old.value=v; if(typeof window.bcSendFriendRequestById==='function'){window.bcSendFriendRequestById();$('bc-options-friend-status').textContent='Richiesta inviata o in elaborazione.';}else $('bc-options-friend-status').textContent='Funzione amicizie non disponibile.';};
+ window.bcOptionsLoadFriends=async function(){const box=$('bc-options-friends-list');if(!box)return;const u=window.bcFirebaseAuth?.currentUser,db=window.bcFirebaseDb;if(!u||!db){box.textContent='Accedi con Google per vedere gli amici.';return;}try{const snap=await db.collection('users').doc(u.uid).collection('friends').limit(50).get();if(snap.empty){box.textContent='Nessun amico aggiunto.';return;}const entries=await Promise.all(snap.docs.map(async d=>{let p={...d.data()};try{const ps=await db.collection('communityProfiles').doc(d.id).get();if(ps.exists)p={...p,...ps.data()};}catch(e){}return {uid:d.id,p};}));box.innerHTML=entries.map(({uid,p})=>'<div class="bc-option-row bc-option-friend" onclick="bcOptionsShowFriend(\''+esc(uid)+'\')"><img class="bc-option-avatar" src="'+esc(p.photoURL||p.photoUrl||p.avatarUrl||p.avatar||'')+'" onerror="this.style.visibility=\'hidden\'"><div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:900">'+esc(p.publicName||p.name||'Blader')+'</div><div style="font-size:10px;color:var(--text-secondary)">'+esc(uid.slice(0,9))+'…</div></div><span style="font-size:11px;color:var(--accent)">STATS ›</span></div>').join('');}catch(e){box.textContent='Impossibile caricare gli amici: '+esc(e.code||e.message);}};
+ window.bcOptionsShowFriend=async function(uid){const db=window.bcFirebaseDb;const box=$('bc-options-friends-list');if(!db||!box)return;box.innerHTML='<div class="bc-option-row">Caricamento profilo…</div>';try{const d=await db.collection('communityProfiles').doc(uid).get();const p=d.exists?d.data():{};const keys=['publicName','name','elo','rank','wins','losses','battles','winRate','mainCombo','favoriteBey','photoURL','avatarUrl'];const rows=keys.filter(k=>p[k]!==undefined&&p[k]!==null&&p[k]!=='').map(k=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border-color)"><span style="color:var(--text-secondary)">'+esc(k)+'</span><b>'+esc(typeof p[k]==='object'?JSON.stringify(p[k]):p[k])+'</b></div>').join('');box.innerHTML='<button class="chip" onclick="bcOptionsLoadFriends()">← AMICI</button><div class="bc-option-row" style="text-align:center"><img class="bc-option-avatar" style="width:76px;height:76px" src="'+esc(p.photoURL||p.photoUrl||p.avatarUrl||'')+'" onerror="this.style.visibility=\'hidden\'"><div style="font-weight:900;margin-top:8px">'+esc(p.publicName||p.name||'Blader')+'</div></div><div class="bc-option-row">'+(rows||'Nessuna statistica pubblica disponibile.')+'</div>';}catch(e){box.textContent='Profilo non disponibile.';}};
+ window.bcShowNews=function(title,message,options){options=options||{};const stack=$('bc-news-stack');if(!stack)return;const card=document.createElement('div');card.className='bc-news-toast';card.innerHTML='<div style="display:flex;align-items:start;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:1000;color:var(--accent);letter-spacing:.08em">BEYCRAFTER NEWS</div><div style="font-size:13px;font-weight:900;margin-top:3px">'+esc(title||'Nuovo aggiornamento')+'</div><div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.45">'+esc(message||'Scopri le novità disponibili.')+'</div></div><button aria-label="Chiudi" class="close-modal" style="pointer-events:auto" onclick="this.closest(\'.bc-news-toast\').remove()">×</button></div>';stack.appendChild(card);const ms=Math.max(2500,Math.min(12000,Number(options.duration)||6500));setTimeout(()=>card.remove(),ms);};
+ window.bcPublishNews=function(title,message,version){const payload={id:String(version||Date.now()),title:String(title||''),message:String(message||''),publishedAt:Date.now()};localStorage.setItem('beycrafter_latest_news',JSON.stringify(payload));window.bcShowNews(payload.title,payload.message);};
+ function checkNews(){try{const n=JSON.parse(localStorage.getItem('beycrafter_latest_news')||'null');if(!n||!n.id)return;const seen=localStorage.getItem('beycrafter_seen_news');if(seen!==String(n.id)){localStorage.setItem('beycrafter_seen_news',String(n.id));window.bcShowNews(n.title,n.message);}}catch(e){}}
+ scrim()?.addEventListener('click',e=>{if(e.target===scrim())window.bcCloseOptionsMenu();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim()?.classList.contains('active'))window.bcCloseOptionsMenu();});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',checkNews,{once:true});else setTimeout(checkNews,300);
 })();
 </script>
 
