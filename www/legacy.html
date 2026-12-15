@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Beycrafter Lite</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:#101217;color:#f2f4f8}
+body{padding:14px}.wrap{max-width:760px;margin:0 auto}.top{padding:18px 16px;border:1px solid #303744;border-radius:12px;background:#191e27;margin-bottom:12px}
+h1{font-size:23px;margin:0 0 6px;letter-spacing:.5px}.sub{color:#aab3c2;font-size:13px;line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button,.btn{border:0;border-radius:8px;padding:11px 14px;background:#ff9800;color:#171717;font-weight:bold;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.btn.secondary{background:#252c37;color:#f2f4f8;border:1px solid #414b5b}
+.card{background:#191e27;border:1px solid #303744;border-radius:12px;padding:14px;margin:12px 0}
+h2{font-size:15px;margin:0 0 12px;color:#ffad33}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{flex:1;min-width:105px;background:#222936;padding:12px;border-radius:8px}.num{font-size:22px;font-weight:bold}.small{font-size:11px;color:#aab3c2;margin-top:4px}
+.combo{line-height:1.8;font-size:13px}.list{display:block}.item{padding:11px 10px;border-bottom:1px solid #303744;font-size:13px;line-height:1.5}.item:last-child{border:0}.empty{color:#aab3c2;font-size:13px;padding:12px 0}
+input{width:100%;padding:11px;border:1px solid #414b5b;border-radius:8px;background:#11161e;color:#fff;font-size:14px;margin-bottom:10px}
+.note{font-size:12px;line-height:1.5;color:#aab3c2}.warning{border-left:3px solid #ffad33;padding-left:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <h1>BEYCRAFTER LITE</h1>
+  <div class="sub">modalità leggera per browser e dispositivi meno recenti.</div>
+  <div class="actions"><a class="btn secondary" href="index.html">TORNA ALLA VERSIONE COMPLETA</a></div>
+ </div>
+ <div class="card">
+  <h2>IL TUO PROFILO</h2>
+  <div id="blader" class="combo">Blader</div>
+  <div class="stats">
+   <div class="stat"><div class="num" id="collection-count">0</div><div class="small">bey in collezione</div></div>
+   <div class="stat"><div class="num" id="battle-count">0</div><div class="small">battaglie salvate</div></div>
+   <div class="stat"><div class="num" id="launch-count">0</div><div class="small">lanci registrati</div></div>
+  </div>
+ </div>
+ <div class="card">
+  <h2>COMBO PRINCIPALE</h2>
+  <div id="main-combo" class="combo">Nessuna combo salvata.</div>
+ </div>
+ <div class="card">
+  <h2>LA MIA COLLEZIONE</h2>
+  <input type="text" id="search" placeholder="Cerca nella collezione..." onkeyup="renderCollection()">
+  <div id="collection" class="list"></div>
+ </div>
+ <div class="card">
+  <h2>MODALITÀ LITE</h2>
+  <div class="note warning">questa è la prima versione compatibile alleggerita: mostra i dati locali già salvati senza modificarli. battaglie, funzioni online, login google e sincronizzazione cloud non sono ancora disponibili qui. la versione completa resta intatta e puoi tornarci in qualsiasi momento.</div>
+ </div>
+</div>
+<script>
+(function(){
+ function read(key,fallback){
+  try{var value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(e){return fallback;}
+ }
+ function text(value){return value===null||typeof value==="undefined"||value===""?"—":String(value);}
+ var name=localStorage.getItem("beycrafter_blader_name")||"Blader";
+ var collection=read("collection_beyblades",[]);
+ var history=read("battle_history",[]);
+ var launches=read("beycrafter_launch_log",[]);
+ var combo=read("beycrafter_main_combo",null);
+ document.getElementById("blader").innerHTML="<strong>"+escapeHtml(name)+"</strong>";
+ document.getElementById("collection-count").innerHTML=collection.length||0;
+ document.getElementById("battle-count").innerHTML=history.length||0;
+ document.getElementById("launch-count").innerHTML=launches.length||0;
+ if(combo){
+  document.getElementById("main-combo").innerHTML="<strong>blade:</strong> "+escapeHtml(text(combo.blade))+"<br><strong>ratchet:</strong> "+escapeHtml(text(combo.ratchet))+"<br><strong>bit:</strong> "+escapeHtml(text(combo.bit));
+ }
+ function escapeHtml(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+ window.renderCollection=function(){
+  var query=(document.getElementById("search").value||"").toLowerCase();
+  var target=document.getElementById("collection");
+  var html="",count=0,i,item,label;
+  if(!collection||!collection.length){target.innerHTML='<div class="empty">la tua collezione è ancora vuota.</div>';return;}
+  for(i=0;i<collection.length;i++){
+   item=collection[i]||{};
+   label=(item.name||item.blade||"bey")+" "+(item.ratchet||"")+" "+(item.bit||"");
+   if(query&&label.toLowerCase().indexOf(query)===-1)continue;
+   html+='<div class="item"><strong>'+escapeHtml(text(item.name||item.blade||"bey senza nome"))+'</strong><br><span class="small">blade: '+escapeHtml(text(item.blade))+' · ratchet: '+escapeHtml(text(item.ratchet))+' · bit: '+escapeHtml(text(item.bit))+'</span></div>';
+   count++;
+  }
+  target.innerHTML=count?html:'<div class="empty">nessun risultato trovato.</div>';
+ };
+ window.renderCollection();
+})();
+</script>
+</body>
+</html>
