@@ -796,6 +796,22 @@
 .bc-community-refresh{width:100%;margin-top:9px;padding:9px!important;font-size:9px!important}
 
 .bc-challenge-heading{font-size:10px;font-weight:900;margin:14px 0 7px}.bc-challenges-list{display:grid;gap:7px}.bc-challenge-card{padding:9px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card-alt);font-size:10px}.bc-challenge-card strong{font-size:11px}.bc-challenge-actions{display:flex;gap:6px;margin-top:8px}.bc-challenge-actions button{flex:1}
+
+/* micro-animazione numeri BeyBattle Pass */
+@keyframes passNumberPop {
+  0% { opacity: 0; transform: translateY(7px) scale(.94); filter: brightness(1.35); }
+  65% { opacity: 1; transform: translateY(-1px) scale(1.025); filter: brightness(1.12); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+.pass-number-pop {
+  animation: passNumberPop 260ms cubic-bezier(.2,.8,.25,1) both;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass-number-pop { animation: none !important; }
+}
+
 </style>
 
 <style id="achievement-unlock-notification-style">
@@ -2325,6 +2341,7 @@ function toggleSetting(key, val) {
  let launchCounter = 0;
  let packetCounter = 0;
  let newLaunchPending = false;
+ let passLaunchNumberAnimated = false;
  const RPM_DATA_FAMILY = 0x70;
 
  function extractPeriods(dataView) {
@@ -2347,6 +2364,14 @@ function toggleSetting(key, val) {
  const lowBand = sorted.slice(0, k);
  const avgMinPeriod = lowBand.reduce((a, b) => a + b, 0) / lowBand.length;
  return Math.round(RPM_CONSTANT / avgMinPeriod);
+ }
+
+
+ function animatePassNumber(el) {
+   if (!el) return;
+   el.classList.remove('pass-number-pop');
+   void el.offsetWidth;
+   el.classList.add('pass-number-pop');
  }
 
  function handlePassDataReceived(event) {
@@ -2389,7 +2414,15 @@ function toggleSetting(key, val) {
  const rpm = computeRpmFromBuffer();
  if (rpm === null) return;
 
- document.getElementById('pass-shoot-power-huge').innerText = rpm;
+ const rpmEl = document.getElementById('pass-shoot-power-huge');
+ rpmEl.innerText = rpm;
+ if (!passLaunchNumberAnimated) {
+   animatePassNumber(rpmEl);
+   animatePassNumber(document.getElementById('pass-launch-number-label'));
+   animatePassNumber(document.getElementById('pass-shoot-count'));
+   animatePassNumber(document.getElementById('pass-spin-dir'));
+   passLaunchNumberAnimated = true;
+ }
  document.getElementById('pass-launch-number-label').innerText = "LANCIO #" + launchCounter;
  document.getElementById('pass-shoot-count').innerText = launchCounter;
  document.getElementById('pass-spin-dir').innerText = packetCounter;
