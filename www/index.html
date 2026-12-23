@@ -3307,6 +3307,16 @@ function toggleSetting(key, val) {
  BOUND_RATCHETS[b.blade] = b.ratchet;
  }
  });
+ // UX Infinity: il ratchet integrato resta vincolato alla rispettiva lama anche nel picker custom.
+ const UX_INFINITY_BOUND_RATCHETS = {};
+ RAW_BEYS.filter(b => b.series === 'UX Infinity' && b.ratchet && !/\d/.test(b.ratchet))
+  .forEach(b => { UX_INFINITY_BOUND_RATCHETS[b.blade] = b.ratchet; });
+ function getBoundRatchetForBlade(bladeName) {
+  if (!bladeName) return '';
+  const base = parseBladeParts(bladeName)?.base || bladeName;
+  return UX_INFINITY_BOUND_RATCHETS[bladeName] || UX_INFINITY_BOUND_RATCHETS[base] ||
+   BOUND_RATCHETS[bladeName] || BOUND_RATCHETS[base] || '';
+ }
 
  function parseBladeParts(bladeName) {
  if (!bladeName) return null;
@@ -3934,7 +3944,7 @@ function toggleSetting(key, val) {
  renderDeckAssistUpperSection(editParts, state.editModal.blade, "setEditModalBlade", "modal-upper-chips", "modal-assist-chips", "modal-upper-section", "modal-assist-section", usedBlades);
 
  let baseBlade = editParts ? editParts.base : state.editModal.blade;
- let boundRatchet = BOUND_RATCHETS[state.editModal.blade] || BOUND_RATCHETS[baseBlade];
+ let boundRatchet = getBoundRatchetForBlade(state.editModal.blade) || getBoundRatchetForBlade(baseBlade);
 
  let ratchetList = boundRatchet ? [boundRatchet] : NUMERIC_RATCHETS;
  if (boundRatchet) {
@@ -4141,8 +4151,10 @@ function saveRandomToCollection() {
 
  if (state.collectionPicker.blade) {
  let matchedBaseBlade = CATALOG.find(c => isSameBladeBase(c.blade_name, state.collectionPicker.blade))?.blade_name || state.collectionPicker.blade;
- let availableRatchets = [...new Set(CATALOG.filter(c => c.blade_name === matchedBaseBlade || c.blade_name === state.collectionPicker.blade).map(c => c.ratchet_name))];
+ let boundRatchet = getBoundRatchetForBlade(state.collectionPicker.blade) || getBoundRatchetForBlade(matchedBaseBlade);
+ let availableRatchets = boundRatchet ? [boundRatchet] : [...new Set(CATALOG.filter(c => c.blade_name === matchedBaseBlade || c.blade_name === state.collectionPicker.blade).map(c => c.ratchet_name))];
  if (availableRatchets.length === 0) availableRatchets = UNIQUE_RATCHETS;
+ if (boundRatchet) state.collectionPicker.ratchet = boundRatchet;
  renderChipsContainer('col-ratchets-chips', sortRatchetsNumerically(availableRatchets), state.collectionPicker.ratchet, 'setColRatchet');
  }
  if (state.collectionPicker.ratchet) {
