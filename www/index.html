@@ -8952,71 +8952,68 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 </script>
 
 
-<script id="bc-podcast-system-v1">
+<script id="bc-podcast-system-v2">
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
  const db=()=>window.bcFirebaseDb,auth=()=>window.bcFirebaseAuth;
- const storage=()=>window.firebase&&firebase.storage?firebase.storage():null;
+ const ADMIN_UID='WJB4B8t0U6TSA3L2VGZ1NAJQ6b42';
+ const AUDIO_BASE='https://beycrafterapp.neocities.org/assets/podcast/';
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const dateLabel=v=>{try{const d=v&&v.toDate?v.toDate():v&&v.seconds?new Date(v.seconds*1000):v?new Date(v):null;return d&&!isNaN(d)?d.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'}):'Puntata Beycrafter';}catch(e){return 'Puntata Beycrafter';}};
- let loading=false,editorOpen=false,editingId=null;
+ const validAudioUrl=v=>{try{const u=new URL(String(v||'').trim());return u.protocol==='https:'&&u.hostname==='beycrafterapp.neocities.org'&&u.pathname.startsWith('/assets/podcast/')&&/\\.(mp3|m4a|wav|ogg|aac)$/i.test(u.pathname);}catch(e){return false;}};
+ let editorOpen=false,editingId=null;
  async function renderPodcast(){
-  const list=$('bc-podcast-list'),f=db(),st=storage();
-  if(!list)return;
-  if(!f||!st){list.innerHTML='<div class="bc-community-empty">Podcast non disponibile: Firebase non è ancora pronto.</div>';return;}
+  const list=$('bc-podcast-list'),f=db();if(!list)return;
+  if(!f){list.innerHTML='<div class="bc-community-empty">Podcast non disponibile: Firebase non è ancora pronto.</div>';return;}
   list.innerHTML='<div class="bc-community-empty">Caricamento puntate…</div>';
   try{
    const snap=await f.collection('communityPodcasts').orderBy('createdAt','desc').limit(40).get();
    const episodes=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.active!==false);
    if(!episodes.length){list.innerHTML='<div class="bc-community-empty">🎙️ Nessuna puntata pubblicata. La prima sta per arrivare!</div>';return;}
-   const rendered=await Promise.all(episodes.map(async x=>{
-    let src='';
-    try{src=x.audioUrl||await st.ref(x.storagePath).getDownloadURL();}catch(e){}
-    return '<article class="bc-podcast-episode"><div class="bc-podcast-episode-top"><div class="bc-podcast-art">♫</div><div style="min-width:0;flex:1"><div class="bc-podcast-episode-title">'+esc(x.title||'Episodio Beycrafter')+'</div><div class="bc-podcast-episode-desc">'+esc(x.description||'')+'</div><div class="bc-podcast-meta">'+esc(x.authorName||'Beycrafter Team')+' · '+esc(dateLabel(x.createdAt))+'</div></div></div>'+(src?'<audio class="bc-podcast-player" controls preload="none" playsinline src="'+esc(src)+'">Il tuo browser non supporta la riproduzione audio.</audio>':'<div class="bc-community-empty">Audio non disponibile. Riprova ad aggiornare.</div>')+'</article>';
-   }));
-   list.innerHTML=rendered.join('');
-  }catch(e){console.warn('Beycrafter Podcast read',e);list.innerHTML='<div class="bc-community-empty">Impossibile caricare le puntate ('+esc(e.code||e.message)+'). Controlla le regole Firestore e Firebase Storage.</div>';}
+   list.innerHTML=episodes.map(x=>{
+    const src=validAudioUrl(x.audioUrl)?x.audioUrl:'';
+    return '<article class="bc-podcast-episode"><div class="bc-podcast-episode-top"><div class="bc-podcast-art">♫</div><div style="min-width:0;flex:1"><div class="bc-podcast-episode-title">'+esc(x.title||'Episodio Beycrafter')+'</div><div class="bc-podcast-episode-desc">'+esc(x.description||'')+'</div><div class="bc-podcast-meta">'+esc(x.authorName||'Beycrafter Team')+' · '+esc(dateLabel(x.createdAt))+'</div></div></div>'+(src?'<audio class="bc-podcast-player" controls preload="none" playsinline src="'+esc(src)+'">Il tuo browser non supporta la riproduzione audio.</audio>':'<div class="bc-community-empty">URL audio non valido o non disponibile.</div>')+'</article>';
+   }).join('');
+  }catch(e){console.warn('Beycrafter Podcast read',e);list.innerHTML='<div class="bc-community-empty">Impossibile caricare le puntate ('+esc(e.code||e.message)+'). Controlla le regole Firestore.</div>';}
  }
  window.bcRefreshPodcast=renderPodcast;
  function adminEditor(){
   if(editorOpen||!$('bc-podcast-dropdown'))return;
+  const user=auth()&&auth().currentUser;
+  if(!user||user.uid!==ADMIN_UID){alert('Area riservata allo staff Beycrafter.');return;}
   const host=$('bc-podcast-dropdown').querySelector('.bc-community-content');if(!host)return;
   editorOpen=true;
   const panel=document.createElement('section');panel.id='bc-private-podcast-editor';panel.className='bc-podcast-admin';
-  panel.innerHTML='<div class="bc-podcast-admin-title">🔐 STUDIO PODCAST · AREA RISERVATA</div><input id="bc-podcast-title" class="text-input" maxlength="90" placeholder="Titolo della puntata" style="width:100%;margin-bottom:7px"><textarea id="bc-podcast-description" class="text-input" maxlength="500" rows="3" placeholder="Descrizione della puntata (facoltativa)" style="width:100%;margin-bottom:7px;resize:vertical"></textarea><label style="display:block;font-size:10px;color:var(--text-secondary);margin-bottom:6px">FILE AUDIO · MP3, M4A, WAV, OGG o AAC · MAX 35 MB</label><input id="bc-podcast-file" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac,.mp3,.m4a,.wav,.ogg,.aac" class="text-input" style="width:100%;padding:8px"><div class="bc-podcast-admin-row"><button type="button" class="primary-button" id="bc-podcast-publish">PUBBLICA PUNTATA</button><button type="button" class="chip" id="bc-podcast-close">CHIUDI</button></div><div id="bc-podcast-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px">Accedi con l’account autorizzato per pubblicare.</div><div class="bc-podcast-progress"><i id="bc-podcast-progress-fill"></i></div><div id="bc-podcast-admin-existing" style="margin-top:10px"></div>';
+  panel.innerHTML='<div class="bc-podcast-admin-title">🔐 STUDIO PODCAST · AREA RISERVATA</div><div style="font-size:11px;color:var(--text-secondary);line-height:1.5;margin-bottom:9px">1. carica il file audio in <b>www/assets/podcast/</b> su GitHub. 2. attendi il deploy Neocities. 3. incolla qui il link pubblico del file.</div><input id="bc-podcast-title" class="text-input" maxlength="90" placeholder="Titolo della puntata" style="width:100%;margin-bottom:7px"><textarea id="bc-podcast-description" class="text-input" maxlength="500" rows="3" placeholder="Descrizione della puntata (facoltativa)" style="width:100%;margin-bottom:7px;resize:vertical"></textarea><label style="display:block;font-size:10px;color:var(--text-secondary);margin:2px 0 6px">URL AUDIO PUBBLICO · SOLO HTTPS · MP3/M4A/WAV/OGG/AAC</label><input id="bc-podcast-url" type="url" class="text-input" placeholder="'+AUDIO_BASE+'nome-file.mp3" style="width:100%;margin-bottom:8px"><div class="bc-podcast-admin-row"><button type="button" class="primary-button" id="bc-podcast-publish">PUBBLICA PUNTATA</button><button type="button" class="chip" id="bc-podcast-close">CHIUDI</button></div><div id="bc-podcast-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px">Connesso come account staff autorizzato.</div><div id="bc-podcast-admin-existing" style="margin-top:10px"></div>';
   host.appendChild(panel);
-  const title=$('bc-podcast-title'),desc=$('bc-podcast-description'),file=$('bc-podcast-file'),status=$('bc-podcast-status'),progress=$('bc-podcast-progress-fill'),save=$('bc-podcast-publish'),existing=$('bc-podcast-admin-existing');
-  $('bc-podcast-close').onclick=()=>{panel.remove();editorOpen=false;};
+  const title=$('bc-podcast-title'),desc=$('bc-podcast-description'),url=$('bc-podcast-url'),status=$('bc-podcast-status'),save=$('bc-podcast-publish'),existing=$('bc-podcast-admin-existing');
+  $('bc-podcast-close').onclick=()=>{panel.remove();editorOpen=false;editingId=null;};
   async function listAdmin(){
    const f=db();if(!f||!existing)return;
    try{
     const snap=await f.collection('communityPodcasts').orderBy('createdAt','desc').limit(40).get();
     existing.innerHTML=snap.empty?'<div class="bc-community-empty">Nessuna puntata ancora.</div>':snap.docs.map(d=>'<div class="bc-podcast-admin-list-item"><span>'+esc(d.data().title||'Puntata')+'</span><button type="button" class="chip" data-edit="'+esc(d.id)+'">MODIFICA</button><button type="button" class="chip" data-delete="'+esc(d.id)+'">ELIMINA</button></div>').join('');
-    existing.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{const d=await f.collection('communityPodcasts').doc(b.dataset.edit).get();if(!d.exists)return;const x=d.data()||{};editingId=d.id;title.value=x.title||'';desc.value=x.description||'';file.value='';save.textContent='SALVA MODIFICHE';status.textContent='Modifica titolo o descrizione. Per sostituire l’audio, elimina la puntata e caricane una nuova.';});
-    existing.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Eliminare questa puntata e il relativo audio?'))return;try{const ref=f.collection('communityPodcasts').doc(b.dataset.delete),snap=await ref.get(),x=snap.data()||{};if(x.storagePath){try{await storage().ref(x.storagePath).delete();}catch(e){console.warn('Audio già assente o non eliminabile',e);}}await ref.delete();status.textContent='Puntata eliminata.';await listAdmin();await renderPodcast();}catch(e){status.textContent='Eliminazione non riuscita ('+(e.code||e.message)+').';}});
+    existing.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{const d=await f.collection('communityPodcasts').doc(b.dataset.edit).get();if(!d.exists)return;const x=d.data()||{};editingId=d.id;title.value=x.title||'';desc.value=x.description||'';url.value=x.audioUrl||'';save.textContent='SALVA MODIFICHE';status.textContent='Modifica titolo, descrizione o URL audio.';});
+    existing.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Eliminare questa puntata dalla bacheca podcast? Il file audio su Neocities non verrà eliminato.'))return;try{await f.collection('communityPodcasts').doc(b.dataset.delete).delete();status.textContent='Puntata rimossa. Per eliminare anche il file, cancellalo manualmente da www/assets/podcast/ su GitHub.';if(editingId===b.dataset.delete){editingId=null;title.value='';desc.value='';url.value='';save.textContent='PUBBLICA PUNTATA';}await listAdmin();await renderPodcast();}catch(e){status.textContent='Eliminazione non riuscita ('+(e.code||e.message)+').';}});
    }catch(e){existing.innerHTML='<div class="bc-community-empty">Gestione non autorizzata ('+esc(e.code||e.message)+').</div>';}
   }
   save.onclick=async()=>{
-   const u=auth()&&auth().currentUser,f=db(),st=storage(),name=String(title.value||'').trim(),description=String(desc.value||'').trim(),audio=file.files&&file.files[0];
-   if(!u||!f||!st){status.textContent='Accedi con Google e verifica Firebase Storage.';return;}
+   const u=auth()&&auth().currentUser,f=db(),name=String(title.value||'').trim(),description=String(desc.value||'').trim(),audioUrl=String(url.value||'').trim();
+   if(!u||u.uid!==ADMIN_UID||!f){status.textContent='Accedi con l’account staff autorizzato.';return;}
    if(!name){status.textContent='Inserisci il titolo della puntata.';return;}
-   if(editingId){
-    try{await f.collection('communityPodcasts').doc(editingId).update({title:name,description,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='Puntata aggiornata.';editingId=null;title.value='';desc.value='';save.textContent='PUBBLICA PUNTATA';await listAdmin();await renderPodcast();}catch(e){status.textContent='Modifica non autorizzata ('+(e.code||e.message)+').';}
-    return;
-   }
-   if(!audio){status.textContent='Seleziona un file audio.';return;}
-   if(audio.size>35*1024*1024){status.textContent='Il file supera il limite di 35 MB.';return;}
-   if(audio.type&&!audio.type.startsWith('audio/')){status.textContent='Il file selezionato non sembra un audio valido.';return;}
-   const safe=audio.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90),path='podcasts/'+u.uid+'/'+Date.now()+'_'+safe,ref=st.ref(path);
-   save.disabled=true;progress.style.width='0%';status.textContent='Caricamento audio in corso…';
+   if(!validAudioUrl(audioUrl)){status.textContent='Inserisci un URL HTTPS Neocities valido nella cartella assets/podcast con estensione audio supportata.';return;}
+   save.disabled=true;
    try{
-    const task=ref.put(audio,{contentType:audio.type||'audio/mpeg',cacheControl:'public,max-age=3600'});
-    await new Promise((resolve,reject)=>task.on('state_changed',snap=>{const pct=snap.totalBytes?Math.round(snap.bytesTransferred/snap.totalBytes*100):0;progress.style.width=pct+'%';status.textContent='Caricamento audio… '+pct+'%';},reject,resolve));
-    const duration=await new Promise(resolve=>{const a=document.createElement('audio');a.preload='metadata';a.onloadedmetadata=()=>{const n=Number(a.duration);URL.revokeObjectURL(a.src);resolve(Number.isFinite(n)?n:null);};a.onerror=()=>resolve(null);a.src=URL.createObjectURL(audio);});
-    await f.collection('communityPodcasts').add({title:name,description,storagePath:path,originalFileName:audio.name,contentType:audio.type||'audio/mpeg',size:audio.size,duration,authorUid:u.uid,authorName:String(u.displayName||'Beycrafter Team').slice(0,40),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    status.textContent='🎙️ Puntata pubblicata! Ora è disponibile per tutti i Bladers.';title.value='';desc.value='';file.value='';progress.style.width='100%';await listAdmin();await renderPodcast();
-   }catch(e){console.error('Podcast upload',e);status.textContent='Pubblicazione non riuscita ('+(e.code||e.message)+'). Verifica le regole Firebase Storage e Firestore.';try{await ref.delete();}catch(cleanup){}}
+    if(editingId){
+     await f.collection('communityPodcasts').doc(editingId).update({title:name,description,audioUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+     status.textContent='Puntata aggiornata.';editingId=null;save.textContent='PUBBLICA PUNTATA';
+    }else{
+     await f.collection('communityPodcasts').add({title:name,description,audioUrl,authorUid:u.uid,authorName:String(u.displayName||'Beycrafter Team').slice(0,40),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+     status.textContent='🎙️ Puntata pubblicata! Ora è disponibile per tutti i Bladers.';
+    }
+    title.value='';desc.value='';url.value='';await listAdmin();await renderPodcast();
+   }catch(e){console.error('Podcast publish',e);status.textContent='Pubblicazione non riuscita ('+(e.code||e.message)+'). Verifica le regole Firestore.';}
    finally{save.disabled=false;}
   };
   listAdmin();
