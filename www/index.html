@@ -4362,7 +4362,23 @@ function saveRandomToCollection() {
 
  function stopBattle() {
  if (battleAnimId) cancelAnimationFrame(battleAnimId);
+ battleAnimId = null;
  state.battle.battling = false;
+ document.querySelectorAll('.bc-split-stamina-row').forEach(row=>row.remove());
+ document.body.classList.remove('bc-battle-performance','bc-battle-low-quality','bc-battle-medium-quality');
+ // Riporta la HUD allo stato iniziale anche dopo un'interruzione manuale.
+ ['battle','reward'].forEach(prefix=>{[1,2].forEach(n=>{
+  const bar=document.getElementById(prefix+'-sta'+n+'-bar');
+  if(bar){bar.style.width='100%';bar.style.background='var(--accent)';}
+  const val=document.getElementById(prefix+'-sta'+n+'-val');
+  if(val)val.textContent='100%';
+ });});
+ const isReward=!!state.battle.rewardSimulation;
+ const names=[state.battle.bey1?.name||'BEY 1',state.battle.bey2?.name||'BEY 2'];
+ names.forEach((name,index)=>{
+  const label=document.getElementById((isReward?'reward':'battle')+'-sta'+(index+1)+'-lbl');
+  if(label)label.textContent=name.slice(0,10);
+ });
  updateBattleButtonState();
  document.getElementById('battle-winner-title').innerText = 'BATTAGLIA INTERROTTA';
  document.getElementById('battle-rounds-val').innerText = 'La battaglia è stata interrotta dal Blader.';
@@ -5476,17 +5492,15 @@ function startBattle() {
   if(!pBey2.splitParts)updateBeyPhysics(pBey2,pBey1);
   if(pBey1.splitParts)updateSplitRoot(pBey1,pBey2,1);
   if(pBey2.splitParts)updateSplitRoot(pBey2,pBey1,2);
-  if(collisionCooldown<=0){
-   if(!pBey1.splitParts&&!pBey2.splitParts){
-    const s1=pBey1.stamina,s2=pBey2.stamina;
-    handleBeyCollision(pBey1,pBey2);
-    if(isBulletGriffon(pBey1)&&pBey1.stamina<s1-0.5){pBey1.splitHitCount=(pBey1.splitHitCount||0)+1;if(pBey1.splitHitCount>=2&&Math.random()<0.42)makeBulletGriffonSplit(pBey1);}
-    if(isBulletGriffon(pBey2)&&pBey2.stamina<s2-0.5){pBey2.splitHitCount=(pBey2.splitHitCount||0)+1;if(pBey2.splitHitCount>=2&&Math.random()<0.42)makeBulletGriffonSplit(pBey2);}
-   }else{
-    if(pBey1.splitParts&&!pBey2.splitParts)handleBeyCollision(pBey1.splitParts.blue,pBey2);
-    if(pBey2.splitParts&&!pBey1.splitParts)handleBeyCollision(pBey1,pBey2.splitParts.blue);
-    if(pBey1.splitParts&&pBey2.splitParts)handleBeyCollision(pBey1.splitParts.blue,pBey2.splitParts.blue);
-   }
+  if(collisionCooldown>0) collisionCooldown--;
+  // Le parti di Griffon gestiscono già i propri urti in updateSplitRoot:
+  // evita collisioni duplicate che alterano la fisica e possono bloccare la partita.
+  if(collisionCooldown<=0&&!pBey1.splitParts&&!pBey2.splitParts){
+   const s1=pBey1.stamina,s2=pBey2.stamina;
+   handleBeyCollision(pBey1,pBey2);
+   collisionCooldown=5;
+   if(isBulletGriffon(pBey1)&&pBey1.stamina<s1-0.5){pBey1.splitHitCount=(pBey1.splitHitCount||0)+1;if(pBey1.splitHitCount>=2&&Math.random()<0.42)makeBulletGriffonSplit(pBey1);}
+   if(isBulletGriffon(pBey2)&&pBey2.stamina<s2-0.5){pBey2.splitHitCount=(pBey2.splitHitCount||0)+1;if(pBey2.splitHitCount>=2&&Math.random()<0.42)makeBulletGriffonSplit(pBey2);}
   }
   // ogni Bullet Griffon si divide garantitamente quando scende circa al 55%.
   if(!pBey1.splitParts&&isBulletGriffon(pBey1)&&pBey1.stamina<=pBey1.maxStamina*0.55)makeBulletGriffonSplit(pBey1);
