@@ -4361,9 +4361,13 @@ function saveRandomToCollection() {
  }
 
  function stopBattle() {
+ // Invalida anche un callback RAF già accodato.
+ battleRunToken++;
  if (battleAnimId) cancelAnimationFrame(battleAnimId);
  battleAnimId = null;
  state.battle.battling = false;
+ battleRunToken++;
+ battleAnimId = null;
  document.querySelectorAll('.bc-split-stamina-row').forEach(row=>row.remove());
  document.body.classList.remove('bc-battle-performance','bc-battle-low-quality','bc-battle-medium-quality');
  // Riporta la HUD allo stato iniziale anche dopo un'interruzione manuale.
@@ -4626,6 +4630,7 @@ function saveRandomToCollection() {
  // ARENA TAKARA TOMY BX-10
  // =========================================================================
  let battleAnimId = null;
+ let battleRunToken = 0;
  let cachedArenaCanvas = null;
  let bcOnlineBattle = null;
  Object.defineProperty(window,'__bcOnlineBattleSession',{configurable:true,get:()=>bcOnlineBattle,set:v=>{if(bcOnlineBattle&&v){Object.assign(bcOnlineBattle,v);if(v.latestSnapshot)bcOnlineBattle.latestSnapshot=v.latestSnapshot;}}});
@@ -5245,6 +5250,7 @@ function handleBeyCollision(b1, b2) {
 return {createBey:createPhysicsBey,update:updateBeyPhysics,collide:handleBeyCollision,processPocketEntry,endDash,setEffects(fn){emitSparks=typeof fn==='function'?fn:()=>{}},step(pair){handleBeyCollision(pair[0],pair[1]);updateBeyPhysics(pair[0],pair[1]);updateBeyPhysics(pair[1],pair[0]);return pair}};};
 function startBattle() {
  if (!state.battle.bey1 || !state.battle.bey2 || state.battle.battling) return;
+ const runToken = ++battleRunToken;
  document.querySelectorAll('.bc-split-stamina-row').forEach(row=>row.remove());
  ['battle','reward'].forEach(prefix=>{[1,2].forEach(n=>{
   const bar=document.getElementById(prefix+'-sta'+n+'-bar');if(bar){bar.style.width='100%';bar.style.background='var(--accent)';}
@@ -5452,6 +5458,8 @@ function startBattle() {
 
 
  function gameLoop(timestamp) {
+ // Un callback di una partita precedente non può aggiornare o riavviare il motore.
+ if (!state.battle.battling || runToken !== battleRunToken) return;
  const nowFrame = Number.isFinite(timestamp) ? timestamp : performance.now();
  if (document.hidden) { bcLastFrameAt = nowFrame; battleAnimId = requestAnimationFrame(gameLoop); return; }
  if (bcLastFrameAt && nowFrame - bcLastFrameAt < BC_FRAME_INTERVAL - 1) {
@@ -5492,7 +5500,6 @@ function startBattle() {
   if(!pBey2.splitParts)updateBeyPhysics(pBey2,pBey1);
   if(pBey1.splitParts)updateSplitRoot(pBey1,pBey2,1);
   if(pBey2.splitParts)updateSplitRoot(pBey2,pBey1,2);
-  if(collisionCooldown>0) collisionCooldown--;
   // Le parti di Griffon gestiscono già i propri urti in updateSplitRoot:
   // evita collisioni duplicate che alterano la fisica e possono bloccare la partita.
   if(collisionCooldown<=0&&!pBey1.splitParts&&!pBey2.splitParts){
