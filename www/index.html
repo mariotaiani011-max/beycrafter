@@ -5583,10 +5583,10 @@ function startBattle() {
   if(onlineMatch.role==='host'&&onlineMatch.roomRef){
    publishOnlineSnapshot(true);
    let winnerSide='draw';
-   if(pBey1.pocketed&&!pBey2.pocketed)winnerSide='guest';
-   else if(pBey2.pocketed&&!pBey1.pocketed)winnerSide='host';
-   else if(pBey1.stamina<=0&&pBey2.stamina>0)winnerSide='guest';
-   else if(pBey2.stamina<=0&&pBey1.stamina>0)winnerSide='host';
+   if(splitRootPocketed(pBey1)&&!splitRootPocketed(pBey2))winnerSide='guest';
+   else if(splitRootPocketed(pBey2)&&!splitRootPocketed(pBey1))winnerSide='host';
+   else if(splitRootOut(pBey1)&&!splitRootOut(pBey2))winnerSide='guest';
+   else if(splitRootOut(pBey2)&&!splitRootOut(pBey1))winnerSide='host';
    else if(winnerName!=='PAREGGIO!')winnerSide=winnerName===pBey1.data.name?'host':'guest';
    const onlineResult={winnerUid:winnerSide==='host'?onlineMatch.hostUid:(winnerSide==='guest'?onlineMatch.guestUid:null),winnerName:winnerSide==='host'?onlineMatch.hostName:(winnerSide==='guest'?onlineMatch.guestName:'Pareggio'),winnerBeyName:winnerName,winReason:winReason,hostUid:onlineMatch.hostUid,guestUid:onlineMatch.guestUid};
    const resultRoom={hostUid:onlineMatch.hostUid,guestUid:onlineMatch.guestUid,result:onlineResult};
