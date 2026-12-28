@@ -9971,12 +9971,11 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   try{
    const u=await ensureRoomAuth(),combo=selectedCombo();
    if(!combo.blade||!combo.ratchet||!combo.bit)throw new Error('Completa prima la tua main combo.');
-   const room=db.ref('publicRooms/'+code);
-   const tx=await room.transaction(current=>{
-    if(!current||current.phase!=='lobby'||current.guestUid||current.hostUid===u.uid)return;
-    current.guestUid=u.uid;current.guestName=name();current.guestCombo=combo;return current;
-   });
+   const room=db.ref('publicRooms/'+code),guestUidRef=room.child('guestUid');
+   const tx=await guestUidRef.transaction(current=>(current===null||current==='')?u.uid:undefined);
    if(!tx.committed)throw new Error('Stanza non disponibile, codice errato o già piena.');
+   await room.child('guestName').set(name());
+   await room.child('guestCombo').set(combo);
    lastPublicCode=code;showReady(code);watchPublicRoom(code);
    const input=$('bc-room-join-code');if(input)input.value='';
    status('Sei entrato nella stanza '+code+'. Premi SONO PRONTO quando sei pronto.');
