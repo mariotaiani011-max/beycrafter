@@ -1496,6 +1496,28 @@ html, body, *, *::before, *::after {
       </div>
      </div>
     </details>
+    <details class="hub-inventory-dropdown bc-community-card" id="bc-online-rooms-dropdown">
+     <summary>🌐 ONLINE ROOMS <span class="bc-community-sub">Crea una stanza e invita con codice</span></summary>
+     <div class="bc-community-content">
+      <div class="bey-card" style="padding:12px;margin-bottom:10px;">
+       <div style="font-size:12px;font-weight:900;margin-bottom:7px;">➕ CREA UNA STANZA</div>
+       <label class="section-label" for="bc-room-friend">INVITA UN AMICO</label>
+       <select id="bc-room-friend" class="text-input" style="width:100%;margin-bottom:9px;"><option value="">Caricamento amici…</option></select>
+       <button class="primary-button" type="button" style="width:100%;" onclick="bcCreateOnlineRoom()">GENERA CODICE STANZA</button>
+       <div id="bc-room-created" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border-color);border-radius:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--text-secondary);font-weight:800;">CODICE STANZA</div>
+        <div id="bc-room-code-display" style="font-size:25px;font-weight:1000;letter-spacing:4px;margin:5px 0;"></div>
+        <button class="chip" type="button" onclick="bcCopyRoomCode()">COPIA CODICE</button>
+       </div>
+      </div>
+      <div class="bey-card" style="padding:12px;">
+       <div style="font-size:12px;font-weight:900;margin-bottom:7px;">🔑 ENTRA CON CODICE</div>
+       <input id="bc-room-join-code" class="text-input" maxlength="6" placeholder="CODICE A 6 CARATTERI" style="width:100%;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;">
+       <button class="chip" type="button" style="width:100%;" onclick="bcJoinOnlineRoom()">CERCA E UNISCITI</button>
+       <div id="bc-room-status" aria-live="polite" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Accedi con Google. Le stanze sono riservate agli amici.</div>
+      </div>
+     </div>
+    </details>
     <details class="hub-inventory-dropdown bc-community-card" id="bc-live-dropdown">
      <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span></summary>
      <div class="bc-community-content">
@@ -9807,5 +9829,54 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
 <script src="assets/js/bc-deck-sharing.js?v=1"></script>
 <script src="assets/js/bc-i18n.js?v=1"></script>
 <script src="assets/js/bc-guess-bey.js?v=1"></script>
+<script id="beycrafter-online-rooms">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const auth=()=>window.bcFirebaseAuth||null, db=()=>window.bcFirebaseDb||null;
+ let lastCode='';
+ const status=msg=>{const el=$('bc-room-status');if(el)el.textContent=msg;};
+ function safe(v){return String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+ async function loadFriends(){
+  const sel=$('bc-room-friend'),u=auth()?.currentUser,fire=db();if(!sel)return;
+  if(!u||!fire){sel.innerHTML='<option value="">Accedi con Google</option>';return;}
+  try{const snap=await fire.collection('users').doc(u.uid).collection('friends').limit(50).get();sel.innerHTML=snap.empty?'<option value="">Aggiungi prima un amico</option>':'<option value="">Scegli un amico…</option>'+snap.docs.map(d=>'<option value="'+safe(d.id)+'">'+safe(d.data().name||'Blader')+'</option>').join('');}
+  catch(e){sel.innerHTML='<option value="">Amici non disponibili</option>';status('Impossibile caricare gli amici: '+(e.code||e.message));}
+ }
+ function combo(){try{const d=JSON.parse(localStorage.getItem('beycrafter_deck')||'[]'),c=d[0];if(c?.blade&&c?.ratchet&&c?.bit)return {blade:c.blade,ratchet:c.ratchet,bit:c.bit};}catch(e){}return {};}
+ window.bcCreateOnlineRoom=async function(){
+  const u=auth()?.currentUser,fire=db(),toUid=$('bc-room-friend')?.value;
+  if(!u||!fire){status('Accedi con Google per creare una stanza.');return;}
+  if(!toUid){status('Seleziona un amico da invitare.');return;}
+  if(toUid===u.uid){status('Non puoi invitare te stesso.');return;}
+  const selected=combo();if(!selected.blade||!selected.ratchet||!selected.bit){status('Completa prima la tua main combo.');return;}
+  try{
+   const friend=await fire.collection('users').doc(u.uid).collection('friends').doc(toUid).get();if(!friend.exists)throw new Error('Questo utente non è più nella tua lista amici.');
+   const profile=await fire.collection('communityProfiles').doc(toUid).get(),target=profile.exists?profile.data():{};
+   const code=Math.random().toString(36).slice(2,8).toUpperCase();
+   const fromName=String(localStorage.getItem('beycrafter_blader_name')||'Blader').slice(0,32);
+   await fire.collection('battleInvites').add({fromUid:u.uid,toUid,fromName,toName:String(target.publicName||friend.data().name||'Blader').slice(0,32),hostCombo:selected,status:'pending',roomCode:code,roomType:'code-room',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   lastCode=code;$('bc-room-code-display').textContent=code;$('bc-room-created').style.display='block';
+   status('Stanza creata! Invia il codice al tuo amico: dovrà inserirlo qui per accettare.');
+  }catch(e){status('Creazione non riuscita: '+(e.code||e.message));}
+ };
+ window.bcCopyRoomCode=async function(){if(!lastCode)return;try{await navigator.clipboard.writeText(lastCode);status('Codice '+lastCode+' copiato.');}catch(e){const input=$('bc-room-join-code');if(input){input.value=lastCode;status('Copia non disponibile: codice inserito nel campo qui sotto.');}}};
+ window.bcJoinOnlineRoom=async function(){
+  const u=auth()?.currentUser,fire=db(),code=String($('bc-room-join-code')?.value||'').trim().toUpperCase();
+  if(!u||!fire){status('Accedi con Google per entrare in una stanza.');return;}
+  if(!/^[A-Z0-9]{6}$/.test(code)){status('Inserisci un codice valido di 6 caratteri.');return;}
+  try{
+   const snap=await fire.collection('battleInvites').where('toUid','==',u.uid).where('status','==','pending').limit(50).get();
+   const match=snap.docs.find(d=>String(d.data().roomCode||'').toUpperCase()===code&&d.data().roomType==='code-room');
+   if(!match)throw new Error('Stanza non trovata. Controlla il codice e verifica che l’invito sia stato inviato a questo account.');
+   if(typeof window.bcLiveRespondInvite!=='function')throw new Error('Sistema inviti non disponibile. Ricarica l’app.');
+   await window.bcLiveRespondInvite(match.id,true);status('Codice riconosciuto! Invito accettato: ora entrambi potete premere SONO PRONTO nella sezione LIVE.');$('bc-room-join-code').value='';
+  }catch(e){status('Accesso non riuscito: '+(e.code||e.message));}
+ };
+ function init(){const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}a.onAuthStateChanged(()=>loadFriends());$('bc-online-rooms-dropdown')?.addEventListener('toggle',e=>{if(e.target.open)loadFriends();});$('bc-room-join-code')?.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
