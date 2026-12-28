@@ -1197,6 +1197,21 @@ html, body, *, *::before, *::after {
  <button class="tab-btn-modal" id="battle-mode-rewards" onclick="setBattleMode('rewards')">🪙 Monete e XP</button>
  </div>
  <div id="battle-mode-hint" style="font-size:10px; color:var(--text-secondary); margin-bottom:6px;">Beyblade scelti liberamente, nessun bonus.</div>
+ <div class="bey-card" id="bc-cpu-panel" style="margin:8px 0 12px;padding:12px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+   <div><div style="font-size:12px;font-weight:900;">🤖 CPU BATTLE</div><div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">Sfida un avversario controllato dal computer.</div></div>
+   <button class="chip" id="bc-cpu-toggle" onclick="bcToggleCpu()" type="button">ATTIVA CPU</button>
+  </div>
+  <div id="bc-cpu-difficulty-wrap" style="display:none;margin-top:10px;">
+   <div style="font-size:10px;font-weight:800;margin-bottom:6px;">DIFFICOLTÀ</div>
+   <div class="tab-row" style="margin:0;">
+    <button class="tab-btn-modal" id="bc-cpu-easy" onclick="bcSetCpuDifficulty('easy')" type="button">🟢 Facile</button>
+    <button class="tab-btn-modal active" id="bc-cpu-medium" onclick="bcSetCpuDifficulty('medium')" type="button">🟡 Medio</button>
+    <button class="tab-btn-modal" id="bc-cpu-hard" onclick="bcSetCpuDifficulty('hard')" type="button">🔴 Difficile</button>
+   </div>
+   <div id="bc-cpu-description" style="font-size:10px;color:var(--text-secondary);margin-top:7px;">Avversario equilibrato.</div>
+  </div>
+ </div>
  <div class="bc-battle-view-switch" id="bc-battle-view-switch">
  <button type="button" class="bc-battle-view-btn active" id="bc-view-2d" onclick="bcSetBattleView('2d')">◉ BATTAGLIA 2D</button>
  <button type="button" class="bc-battle-view-btn" id="bc-view-3d" onclick="bcSetBattleView('3d')">◇ BATTAGLIA 3D BETA</button>
@@ -3595,7 +3610,7 @@ function toggleSetting(key, val) {
  editModal: { blade: '', ratchet: '', bit: '', name: '' },
  randomizer: { blade: UNIQUE_BLADES[0], ratchet: NUMERIC_RATCHETS[0], bit: UNIQUE_BITS[0], spinning: false },
  collectionPicker: { blade: null, ratchet: null, bit: null },
- battle: { mode: 'classic', bey1: null, bey2: null, bey1Custom: { blade: UNIQUE_BLADES[0], ratchet: NUMERIC_RATCHETS[0], bit: UNIQUE_BITS[0] }, bey2Custom: { blade: UNIQUE_BLADES[0], ratchet: NUMERIC_RATCHETS[0], bit: UNIQUE_BITS[0] }, pickerSlot: null, pickerMode: 'select', pickerTab: 'collection', battling: false }
+ battle: { mode: 'classic', cpuEnabled: false, cpuDifficulty: 'medium', bey1: null, bey2: null, bey1Custom: { blade: UNIQUE_BLADES[0], ratchet: NUMERIC_RATCHETS[0], bit: UNIQUE_BITS[0] }, bey2Custom: { blade: UNIQUE_BLADES[0], ratchet: NUMERIC_RATCHETS[0], bit: UNIQUE_BITS[0] }, pickerSlot: null, pickerMode: 'select', pickerTab: 'collection', battling: false }
  };
 
  window.onHomeSearch = function(val) {
@@ -4364,7 +4379,7 @@ function saveRandomToCollection() {
  }
  box.innerHTML = `
  <div style="font-size:12px; font-weight:800; color:var(--text-primary);">${bey.name}</div>
- <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">${bey.bey_type}</div>
+ <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">${bey._isCpu ? '🤖 CPU · '+state.battle.cpuDifficulty.toUpperCase() : bey.bey_type}</div>
  <div style="font-size:10px; color:var(--accent); font-weight:700; margin-top:6px;">ATK: ${bey.attack} | DEF: ${bey.defense} | STA: ${bey.stamina}</div>
  ${state.battle.mode === 'deck' && bey.launchRpm ? `<div style="font-size:11px; color:var(--accent-yellow); font-weight:800; margin-top:4px;">⚡ ${bey.launchRpm} RPM</div>` : ''}
  `;
@@ -4387,14 +4402,46 @@ function saveRandomToCollection() {
  }
  }
 
+ function bcRenderCpuPanel() {
+  const b=state.battle, wrap=document.getElementById('bc-cpu-difficulty-wrap');
+  const toggle=document.getElementById('bc-cpu-toggle');
+  if(!wrap||!toggle)return;
+  wrap.style.display=b.cpuEnabled?'block':'none';
+  toggle.textContent=b.cpuEnabled?'CPU ATTIVA · DISATTIVA':'ATTIVA CPU';
+  ['easy','medium','hard'].forEach(level=>{const el=document.getElementById('bc-cpu-'+level);if(el)el.classList.toggle('active',b.cpuDifficulty===level);});
+  const desc=document.getElementById('bc-cpu-description');
+  if(desc)desc.textContent=({easy:'Avversario più permissivo, statistiche ridotte.',medium:'Avversario equilibrato.',hard:'Avversario potenziato, sfida più impegnativa.'})[b.cpuDifficulty]||'';
+ }
+ function bcToggleCpu() {
+  if(state.battle.battling)return;
+  state.battle.cpuEnabled=!state.battle.cpuEnabled;
+  if(state.battle.cpuEnabled){state.battle.mode='classic';['classic','deck','rewards'].forEach(m=>{const el=document.getElementById('battle-mode-'+m);if(el)el.classList.toggle('active',m==='classic');});const hint=document.getElementById('battle-mode-hint');if(hint)hint.textContent='Modalità CPU: scegli il tuo Bey e il computer selezionerà l’avversario.';}
+  else {state.battle.bey2=null;const hint=document.getElementById('battle-mode-hint');if(hint)hint.textContent='Beyblade scelti liberamente, nessun bonus.';}
+  bcRenderCpuPanel();renderBattle();
+ }
+ function bcSetCpuDifficulty(level) {
+  if(!['easy','medium','hard'].includes(level)||state.battle.battling)return;
+  state.battle.cpuDifficulty=level;bcRenderCpuPanel();
+ }
+ function bcPrepareCpuOpponent() {
+  if(!state.battle.cpuEnabled)return true;
+  if(!state.battle.bey1){alert('Seleziona prima il tuo Bey.');return false;}
+  const pool=Array.isArray(CATALOG)?CATALOG.filter(c=>c&&c.name&&c.name!==state.battle.bey1.name):[];
+  if(!pool.length){alert('Il catalogo non è disponibile: impossibile scegliere l’avversario CPU.');return false;}
+  const source=pool[Math.floor(Math.random()*pool.length)];
+  const factor=state.battle.cpuDifficulty==='easy'?0.84:state.battle.cpuDifficulty==='hard'?1.16:1;
+  state.battle.bey2={...source,attack:Math.max(1,Math.round(Number(source.attack||1)*factor)),defense:Math.max(1,Math.round(Number(source.defense||1)*factor)),stamina:Math.max(1,Math.round(Number(source.stamina||1)*factor)),_isCpu:true};
+  renderBattleSlot(2);
+  return true;
+ }
  function handleBattleBtnClick() {
  if (window.bcIsOnlineBattle && window.bcIsOnlineBattle()) { if(state.battle.battling) stopBattle(); else startBattle(); return; }
  if (window.bcGetBattleView && window.bcGetBattleView()==='3d') {
   if(window.bc3DBattleRunning && window.bc3DBattleRunning()){ window.bcStop3DBattle(); }
-  else window.bcStart3DBattle();
+  else { if(!bcPrepareCpuOpponent())return; window.bcStart3DBattle(); }
   return;
  }
- if (state.battle.battling) stopBattle(); else startBattle();
+ if (state.battle.battling) stopBattle(); else { if(!bcPrepareCpuOpponent())return; startBattle(); }
  }
 
  function stopBattle() {
@@ -5911,6 +5958,7 @@ function startBattle() {
  }
 
  function setBattleMode(mode) {
+ if(mode!=='classic' && state.battle.cpuEnabled){state.battle.cpuEnabled=false;bcRenderCpuPanel();}
  state.battle.mode = mode;
  document.getElementById('battle-mode-classic').classList.toggle('active', mode === 'classic');
  document.getElementById('battle-mode-deck').classList.toggle('active', mode === 'deck');
