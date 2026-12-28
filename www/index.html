@@ -9866,7 +9866,7 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
   if(!u||!fire){status('Accedi con Google per entrare in una stanza.');return;}
   if(!/^[A-Z0-9]{6}$/.test(code)){status('Inserisci un codice valido di 6 caratteri.');return;}
   try{
-   const snap=await fire.collection('battleInvites').where('toUid','==',u.uid).where('status','==','pending').limit(50).get();
+   const snap=await fire.collection('battleInvites').where('toUid','==',u.uid).limit(50).get();
    const match=snap.docs.find(d=>String(d.data().roomCode||'').toUpperCase()===code&&d.data().roomType==='code-room');
    if(!match)throw new Error('Stanza non trovata. Controlla il codice e verifica che l’invito sia stato inviato a questo account.');
    if(typeof window.bcLiveRespondInvite!=='function')throw new Error('Sistema inviti non disponibile. Ricarica l’app.');
