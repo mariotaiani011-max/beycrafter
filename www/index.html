@@ -1441,6 +1441,20 @@ html, body, *, *::before, *::after {
       <button class="chip bc-community-refresh" type="button" onclick="bcRefreshPodcast()">↻ AGGIORNA PODCAST</button>
      </div>
     </details>
+    <details class="hub-inventory-dropdown bc-community-card" id="bc-guess-bey-dropdown">
+     <summary>🧠 INDOVINA IL BEY <span class="bc-community-sub">Quanto conosci il mondo Beyblade X?</span></summary>
+     <div class="bc-community-content">
+      <div id="bc-guess-bey-game" class="bc-guess-game">
+       <div class="bc-guess-top"><span class="bc-guess-kicker">BEYCRAFTER QUIZ</span><span id="bc-guess-score">PUNTI 0 · RECORD 0</span></div>
+       <div class="bc-guess-question">Quale Bey si nasconde dietro questi indizi?</div>
+       <div id="bc-guess-clue" class="bc-guess-clue">Premi inizia per giocare.</div>
+       <div id="bc-guess-options" class="bc-guess-options"></div>
+       <div id="bc-guess-feedback" class="bc-guess-feedback" aria-live="polite"></div>
+       <button id="bc-guess-start" class="primary-button" type="button" onclick="bcGuessStart()">▶ INIZIA PARTITA</button>
+       <button id="bc-guess-next" class="chip" type="button" style="display:none;width:100%;margin-top:8px;" onclick="bcGuessNext()">PROSSIMO BEY →</button>
+      </div>
+     </div>
+    </details>
     <details class="hub-inventory-dropdown bc-community-card" id="bc-live-dropdown">
      <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span></summary>
      <div class="bc-community-content">
