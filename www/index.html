@@ -1470,6 +1470,32 @@ html, body, *, *::before, *::after {
       </div>
      </div>
     </details>
+    <details class="hub-inventory-dropdown bc-community-card" id="bc-original-bey-dropdown">
+     <summary>🧩 ORIGINAL BEY <span class="bc-community-sub">Crea, salva e condividi il tuo Bey</span></summary>
+     <div class="bc-community-content">
+      <div class="bey-card" style="padding:12px;margin-bottom:10px;">
+       <div style="font-size:12px;font-weight:900;margin-bottom:8px;">⚙️ CREA IL TUO ORIGINAL BEY</div>
+       <label class="section-label" for="bc-original-name">NOME DEL BEY</label>
+       <input id="bc-original-name" class="text-input" maxlength="32" placeholder="Es. Nova Drago" style="margin-bottom:9px;">
+       <label class="section-label" for="bc-original-blade">BLADE</label>
+       <select id="bc-original-blade" class="text-input" style="width:100%;margin-bottom:9px;"></select>
+       <label class="section-label" for="bc-original-ratchet">RATCHET</label>
+       <select id="bc-original-ratchet" class="text-input" style="width:100%;margin-bottom:9px;"></select>
+       <label class="section-label" for="bc-original-bit">BIT</label>
+       <select id="bc-original-bit" class="text-input" style="width:100%;margin-bottom:10px;"></select>
+       <div id="bc-original-preview" style="font-size:11px;color:var(--text-secondary);padding:9px;border:1px solid var(--border-color);border-radius:9px;margin-bottom:10px;">Seleziona i componenti per vedere l'anteprima.</div>
+       <button class="primary-button" type="button" onclick="bcSaveOriginalBey()">＋ SALVA NELLA COLLEZIONE</button>
+      </div>
+      <div class="bey-card" style="padding:12px;">
+       <div style="font-size:12px;font-weight:900;margin-bottom:6px;">📦 CONDIVIDI / IMPORTA</div>
+       <div style="font-size:10px;color:var(--text-secondary);margin-bottom:9px;">Condividi il codice del tuo Bey con un altro Blader. Chi lo riceve può incollarlo qui per aggiungerlo alla propria collezione.</div>
+       <button class="chip" type="button" style="width:100%;margin-bottom:8px;" onclick="bcShareOriginalBey()">GENERA CODICE E QR</button>
+       <input id="bc-original-import-code" class="text-input" placeholder="Incolla qui il codice Original Bey" style="margin-bottom:8px;">
+       <button class="chip" type="button" style="width:100%;" onclick="bcImportOriginalBey()">IMPORTA BEY</button>
+       <div id="bc-original-status" aria-live="polite" style="font-size:10px;color:var(--text-secondary);margin-top:8px;"></div>
+      </div>
+     </div>
+    </details>
     <details class="hub-inventory-dropdown bc-community-card" id="bc-live-dropdown">
      <summary>⚡ BEYCRAFTER LIVE <span class="bc-community-sub">Classifica, combo e attività</span></summary>
      <div class="bc-community-content">
@@ -4329,6 +4355,40 @@ function saveRandomToCollection() {
  return { wins, total, pct };
  }
 
+ function bcOriginalEscape(value) { return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+ function bcOriginalPopulate() {
+  const blade=document.getElementById('bc-original-blade'),ratchet=document.getElementById('bc-original-ratchet'),bit=document.getElementById('bc-original-bit');
+  if(!blade||!ratchet||!bit)return;
+  const fill=(el,items)=>{if(el.options.length)return;el.innerHTML=items.map(v=>'<option value="'+bcOriginalEscape(v)+'">'+bcOriginalEscape(v)+'</option>').join('');};
+  fill(blade,UNIQUE_BLADES);fill(ratchet,UNIQUE_RATCHETS);fill(bit,UNIQUE_BITS);
+  [blade,ratchet,bit].forEach(el=>el.addEventListener('change',bcOriginalPreview));
+  bcOriginalPreview();
+ }
+ function bcOriginalPreview() {
+  const blade=document.getElementById('bc-original-blade'),ratchet=document.getElementById('bc-original-ratchet'),bit=document.getElementById('bc-original-bit'),preview=document.getElementById('bc-original-preview');
+  if(!blade||!ratchet||!bit||!preview)return;
+  const type=getBladeType(blade.value),match=findCatalogMatch(blade.value,ratchet.value,bit.value),stats=match||statsForBey(blade.value+' '+ratchet.value+' '+bit.value,type);
+  preview.innerHTML='<strong>'+bcOriginalEscape(blade.value+' · '+ratchet.value+' · '+bit.value)+'</strong><div style="margin-top:5px;">'+bcOriginalEscape(type)+' · ATK '+Number(stats.attack||0)+' / DEF '+Number(stats.defense||0)+' / STA '+Number(stats.stamina||0)+'</div>';
+ }
+ function bcOriginalMakeData() {
+  const name=String(document.getElementById('bc-original-name')?.value||'').trim().slice(0,32);
+  const blade=document.getElementById('bc-original-blade')?.value,ratchet=document.getElementById('bc-original-ratchet')?.value,bit=document.getElementById('bc-original-bit')?.value;
+  if(!name)throw new Error('Inserisci un nome per il tuo Bey.');
+  if(!UNIQUE_BLADES.includes(blade)||!UNIQUE_RATCHETS.includes(ratchet)||!UNIQUE_BITS.includes(bit))throw new Error('Seleziona componenti validi.');
+  const type=getBladeType(blade),match=findCatalogMatch(blade,ratchet,bit),stats=match||statsForBey(name,type);
+  return {v:1,name,blade,ratchet,bit,type,attack:Number(stats.attack)||0,defense:Number(stats.defense)||0,stamina:Number(stats.stamina)||0};
+ }
+ function bcOriginalAdd(data) {
+  if(!data||data.v!==1||typeof data.name!=='string'||!UNIQUE_BLADES.includes(data.blade)||!UNIQUE_RATCHETS.includes(data.ratchet)||!UNIQUE_BITS.includes(data.bit))throw new Error('Codice Original Bey non valido o incompatibile.');
+  if(state.collection.some(x=>x.originalBey&&x.originalBey.name===data.name&&x.blade===data.blade&&x.ratchet===data.ratchet&&x.bit===data.bit))throw new Error('Questo Original Bey è già nella tua collezione.');
+  const match=findCatalogMatch(data.blade,data.ratchet,data.bit),type=getBladeType(data.blade),stats=match||statsForBey(data.name,type);
+  const item={id:'original-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:data.name.slice(0,32),blade:data.blade,ratchet:data.ratchet,bit:data.bit,bey_type:type,attack:Number(stats.attack)||0,defense:Number(stats.defense)||0,stamina:Number(stats.stamina)||0,originalBey:{version:1,creator:'community'}};
+  state.collection.push(item);localStorage.setItem('collection_beyblades',JSON.stringify(state.collection));renderCollection();return item;
+ }
+ window.bcSaveOriginalBey=function(){const status=document.getElementById('bc-original-status');try{const data=bcOriginalMakeData();bcOriginalAdd(data);if(status)status.textContent='✓ '+data.name+' aggiunto alla tua collezione.';}catch(e){if(status)status.textContent=e.message;}};
+ window.bcShareOriginalBey=async function(){const status=document.getElementById('bc-original-status');try{const data=bcOriginalMakeData(),code='BCOB1|'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));if(status)status.textContent='Codice pronto: puoi copiarlo o mostrare il QR.';try{await navigator.clipboard.writeText(code);if(status)status.textContent='✓ Codice copiato. Puoi anche mostrare il QR.';}catch(e){}if(typeof window.bcOpenQr==='function')window.bcOpenQr('ORIGINAL BEY','Scansiona per condividere questo Bey',[code]);else if(status)status.textContent+=' QR non disponibile: usa il codice copiato.';}catch(e){if(status)status.textContent=e.message;}};
+ window.bcImportOriginalBey=function(){const status=document.getElementById('bc-original-status'),input=document.getElementById('bc-original-import-code');try{const raw=String(input?.value||'').trim();if(!raw.startsWith('BCOB1|'))throw new Error('Il codice deve iniziare con BCOB1|.');const data=JSON.parse(decodeURIComponent(escape(atob(raw.slice(6)))));const item=bcOriginalAdd(data);if(status)status.textContent='✓ '+item.name+' importato nella collezione.';if(input)input.value='';}catch(e){if(status)status.textContent='Importazione non riuscita: '+e.message;}};
+ document.addEventListener('DOMContentLoaded',bcOriginalPopulate);
  function confirmAddCollection() {
  if (!state.collectionPicker.blade || !state.collectionPicker.ratchet || !state.collectionPicker.bit) return;
  let bey = {
@@ -7887,6 +7947,7 @@ send.disabled=true;boot();
  function beyStats(name){const hist=(typeof state!=='undefined'&&Array.isArray(state.history))?state.history:[];let wins=0,losses=0,draws=0,total=0;hist.forEach(h=>{const a=h.bey1Name||h.bey1||'',b=h.bey2Name||h.bey2||'',w=h.winnerName||h.winner||'';if(a!==name&&b!==name)return;total++;if(w==='PAREGGIO!')draws++;else if(w===name)wins++;else losses++;});return {wins,losses,draws,battles:total,winRate:total?Math.round(wins/total*100):0};}
  function currentDeck(){return state.deck.map((c,i)=>{const b=deckBeyObject(i);return {slot:i+1,name:b.name,blade:b.blade_name,ratchet:c.ratchet,bit:b.bit_name,type:b.bey_type,stats:{attack:b.attack,defense:b.defense,stamina:b.stamina},launchRpm:c.rpm||null,battleStats:beyStats(b.name)};});}
  function openQr(title,subtitle,pages){qrPages=pages;qrIndex=0;$('bc-qr-title').textContent=title;$('bc-qr-subtitle').textContent=subtitle||'';$('bc-qr-modal').classList.add('active');$('bc-qr-modal').setAttribute('aria-hidden','false');renderQr();}
+ window.bcOpenQr=openQr;
  function renderQr(){const box=$('bc-qr-canvas');box.replaceChildren();const text=qrPages[qrIndex];try{if(!window.QRCode)throw new Error('Libreria QR non caricata');new QRCode(box,{text:text,width:260,height:260,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}catch(e){box.textContent='Impossibile generare il QR: '+e.message;}$('bc-qr-counter').textContent=qrPages.length>1?('Codice '+(qrIndex+1)+' di '+qrPages.length+' · scansiona tutti i codici'):'Codice 1 di 1';$('bc-qr-prev').disabled=qrIndex===0;$('bc-qr-next').disabled=qrIndex===qrPages.length-1;}
  window.bcQrStep=function(d){qrIndex=Math.max(0,Math.min(qrPages.length-1,qrIndex+d));renderQr();};
  window.bcCloseQr=function(){$('bc-qr-modal').classList.remove('active');$('bc-qr-modal').setAttribute('aria-hidden','true');};
