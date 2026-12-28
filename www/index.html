@@ -1501,9 +1501,8 @@ html, body, *, *::before, *::after {
      <div class="bc-community-content">
       <div class="bey-card" style="padding:12px;margin-bottom:10px;">
        <div style="font-size:12px;font-weight:900;margin-bottom:7px;">➕ CREA UNA STANZA</div>
-       <label class="section-label" for="bc-room-friend">INVITA UN AMICO</label>
-       <select id="bc-room-friend" class="text-input" style="width:100%;margin-bottom:9px;"><option value="">Caricamento amici…</option></select>
-       <button class="primary-button" type="button" style="width:100%;" onclick="bcCreateOnlineRoom()">GENERA CODICE STANZA</button>
+       <div style="font-size:10px;color:var(--text-secondary);margin-bottom:9px;">Crea una stanza aperta: chiunque abbia il codice può unirsi, anche senza account Google.</div>
+       <button class="primary-button" type="button" style="width:100%;" onclick="bcCreateOnlineRoom()">CREA STANZA PUBBLICA</button>
        <div id="bc-room-created" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border-color);border-radius:10px;text-align:center;">
         <div style="font-size:9px;color:var(--text-secondary);font-weight:800;">CODICE STANZA</div>
         <div id="bc-room-code-display" style="font-size:25px;font-weight:1000;letter-spacing:4px;margin:5px 0;"></div>
@@ -1512,9 +1511,9 @@ html, body, *, *::before, *::after {
       </div>
       <div class="bey-card" style="padding:12px;">
        <div style="font-size:12px;font-weight:900;margin-bottom:7px;">🔑 ENTRA CON CODICE</div>
-       <input id="bc-room-join-code" class="text-input" maxlength="6" placeholder="CODICE A 6 CARATTERI" style="width:100%;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;">
+       <input id="bc-room-join-code" class="text-input" maxlength="8" placeholder="CODICE A 8 CARATTERI" style="width:100%;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;">
        <button class="chip" type="button" style="width:100%;" onclick="bcJoinOnlineRoom()">CERCA E UNISCITI</button>
-       <div id="bc-room-status" aria-live="polite" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Accedi con Google. Le stanze sono riservate agli amici.</div>
+       <div id="bc-room-status" aria-live="polite" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">Puoi entrare come ospite: serve solo il codice stanza.</div>
       </div>
      </div>
     </details>
@@ -7326,9 +7325,11 @@ function scheduleSave(delay=1000){
   }
 }
 function refreshButtons(user){
-  if(loginBtn())loginBtn().style.display=user?'none':'block';
-  if(logoutBtn())logoutBtn().style.display=user?'block':'none';
-  if(user)status('Connesso: '+(user.displayName||user.email),'☁️ Account Google attivo.');
+  const googleUser=!!user&&!user.isAnonymous;
+  if(loginBtn())loginBtn().style.display=googleUser?'none':'block';
+  if(logoutBtn())logoutBtn().style.display=googleUser?'block':'none';
+  if(googleUser)status('Connesso: '+(user.displayName||user.email),'☁️ Account Google attivo.');
+  else if(user&&user.isAnonymous)status('Modalità ospite','Accesso temporaneo limitato alle Online Rooms.');
   else status('Non hai effettuato l’accesso','I tuoi dati restano salvati su questo dispositivo.');
  }
  async function login(){
@@ -7360,8 +7361,9 @@ function refreshButtons(user){
   auth.getRedirectResult().catch(e=>{if(e&&e.code!=='auth/no-auth-event')console.warn('Firebase redirect:',e);});
   auth.onAuthStateChanged(async user=>{
    if(unsubscribeCloud){unsubscribeCloud();unsubscribeCloud=null;}
-   clearTimeout(timer);currentUid=user?user.uid:null;lastCloudJSON='';pendingAfterSave=false;refreshButtons(user);
-   if(user){try{await loadCloud(user);}catch(e){console.error(e);status('Account collegato','Errore nel caricamento cloud: '+(e.code||e.message));}}
+   clearTimeout(timer);currentUid=user&&!user.isAnonymous?user.uid:null;lastCloudJSON='';pendingAfterSave=false;refreshButtons(user);
+   if(user&&!user.isAnonymous){try{await loadCloud(user);}catch(e){console.error(e);status('Account collegato','Errore nel caricamento cloud: '+(e.code||e.message));}}
+   else if(user&&user.isAnonymous){status('Ospite attivo','Accesso temporaneo riservato alle Online Rooms. I tuoi progressi e il profilo Google non vengono sincronizzati.');}
   });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -9873,8 +9875,115 @@ html{width:100%;overflow-x:hidden}body{width:100%;min-width:0;min-height:100dvh;
    await window.bcLiveRespondInvite(match.id,true);status('Codice riconosciuto! Invito accettato: ora entrambi potete premere SONO PRONTO nella sezione LIVE.');$('bc-room-join-code').value='';
   }catch(e){status('Accesso non riuscito: '+(e.code||e.message));}
  };
- function init(){const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}a.onAuthStateChanged(()=>loadFriends());$('bc-online-rooms-dropdown')?.addEventListener('toggle',e=>{if(e.target.open)loadFriends();});$('bc-room-join-code')?.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);});}
+ function init(){const a=auth();if(!a?.onAuthStateChanged){setTimeout(init,400);return;}a.onAuthStateChanged(()=>loadFriends());$('bc-online-rooms-dropdown')?.addEventListener('toggle',e=>{if(e.target.open)loadFriends();});$('bc-room-join-code')?.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+
+<script id="beycrafter-public-online-rooms-v1">
+(function(){
+ 'use strict';
+ const auth=()=>window.bcFirebaseAuth||null, rtdb=()=>window.bcFirebaseRtdb||null;
+ const $=id=>document.getElementById(id);
+ let lastPublicCode='', publicUnsub=null, publicStarted='';
+ const status=msg=>{const el=$('bc-room-status');if(el)el.textContent=msg;};
+ const esc=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function selectedCombo(){
+  try{const d=JSON.parse(localStorage.getItem('beycrafter_deck')||'[]'),c=d[0];if(c?.blade&&c?.ratchet&&c?.bit)return {blade:c.blade,ratchet:c.ratchet,bit:c.bit,name:c.name||'Bey'};}catch(e){}
+  if(typeof window.bcGetSelectedLiveBey==='function')return window.bcGetSelectedLiveBey()||{};
+  return {};
+ }
+ function name(){return String(localStorage.getItem('beycrafter_blader_name')||'Guest Blader').trim().slice(0,32)||'Guest Blader';}
+ async function ensureRoomAuth(){
+  const a=auth();if(!a)throw new Error('Firebase Authentication non disponibile.');
+  if(a.currentUser)return a.currentUser;
+  const result=await a.signInAnonymously();return result.user;
+ }
+ function watchPublicRoom(id){
+  const u=auth()?.currentUser,db=rtdb();if(!u||!db)return;
+  if(publicUnsub){try{publicUnsub();}catch(e){}publicUnsub=null;}
+  const room=db.ref('publicRooms/'+id);
+  const handler=snap=>{
+   const data=snap.val()||{};
+   if((data.phase==='ready'||data.phase==='battle')&&publicStarted!==id&&typeof window.bcStartOnlineBattle==='function'){
+    const role=u.uid===data.hostUid?'host':(u.uid===data.guestUid?'guest':'');
+    if(!role)return;
+    publicStarted=id;
+    const ok=window.bcStartOnlineBattle(data,role,room);
+    if(!ok){publicStarted='';status('Stanza pronta, ma arena non avviata. Torna alla sezione Battaglia e riprova.');return;}
+    if(role==='guest'){
+     const liveHandler=liveSnap=>{const live=liveSnap.val();if(live&&window.__bcOnlineBattleSession)window.__bcOnlineBattleSession.latestSnapshot=live;};
+     room.child('live').on('value',liveHandler);
+     window.__bcOnlineBattleSession={roomId:id,role:'guest',latestSnapshot:null,roomRef:room,listener:liveHandler};
+    }else window.__bcOnlineBattleSession={roomId:id,role:'host',roomRef:room};
+    status('Arena online avviata. buon game!');
+   }
+  };
+  room.on('value',handler);publicUnsub=()=>room.off('value',handler);
+ }
+ window.bcPublicRoomReady=async function(){
+  const u=auth()?.currentUser,db=rtdb(),id=window.__bcPublicRoomId;
+  if(!u||!db||!id){status('Stanza non attiva. Crea o entra con un codice.');return;}
+  try{
+   const room=db.ref('publicRooms/'+id),snap=await room.once('value');
+   if(!snap.exists())throw new Error('Stanza non trovata.');
+   const data=snap.val()||{};
+   if(u.uid!==data.hostUid&&u.uid!==data.guestUid)throw new Error('Non fai parte di questa stanza.');
+   await room.child('ready/'+u.uid).set(true);
+   const fresh=(await room.once('value')).val()||{};
+   if(fresh.hostUid&&fresh.guestUid&&fresh.ready?.[fresh.hostUid]&&fresh.ready?.[fresh.guestUid])await room.child('phase').set('ready');
+   watchPublicRoom(id);
+   status('Pronto registrato! In attesa dell’altro blader…');
+  }catch(e){status('Preparazione non riuscita: '+(e.code||e.message));}
+ };
+ function showReady(id){
+  window.__bcPublicRoomId=id;
+  const card=$('bc-room-created');if(card)card.style.display='block';
+  const display=$('bc-room-code-display');if(display)display.textContent=lastPublicCode||id;
+  let btn=$('bc-public-room-ready');
+  if(!btn&&card){btn=document.createElement('button');btn.id='bc-public-room-ready';btn.type='button';btn.className='primary-button';btn.style.cssText='width:100%;margin-top:8px;';btn.textContent='SONO PRONTO';btn.addEventListener('click',()=>window.bcPublicRoomReady());card.appendChild(btn);}
+ }
+ window.bcCreateOnlineRoom=async function(){
+  const db=rtdb();if(!db){status('Realtime Database non disponibile.');return;}
+  try{
+   const u=await ensureRoomAuth(),combo=selectedCombo();
+   if(!combo.blade||!combo.ratchet||!combo.bit)throw new Error('Completa prima la tua main combo.');
+   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+   let code='';
+   for(let i=0;i<8;i++)code+=alphabet[Math.floor(Math.random()*alphabet.length)];
+   const room=db.ref('publicRooms/'+code),data={inviteId:code,roomCode:code,hostUid:u.uid,guestUid:'',hostName:name(),guestName:'',hostCombo:combo,guestCombo:{},phase:'lobby',ready:{},createdAt:firebase.database.ServerValue.TIMESTAMP};
+   const result=await room.transaction(current=>current===null?data:undefined);
+   if(!result.committed)throw new Error('Codice già utilizzato. Riprova.');
+   lastPublicCode=code;showReady(code);watchPublicRoom(code);
+   status('Stanza creata! Condividi il codice: '+code+'. L’altro blader può entrare anche come ospite.');
+  }catch(e){status('Creazione non riuscita: '+(e.code||e.message));}
+ };
+ window.bcCopyRoomCode=async function(){
+  if(!lastPublicCode)return;
+  try{await navigator.clipboard.writeText(lastPublicCode);status('Codice '+lastPublicCode+' copiato.');}
+  catch(e){const input=$('bc-room-join-code');if(input){input.value=lastPublicCode;status('Copia automatica non disponibile: codice inserito nel campo.');}}
+ };
+ window.bcJoinOnlineRoom=async function(){
+  const db=rtdb(),code=String($('bc-room-join-code')?.value||'').trim().toUpperCase();
+  if(!db){status('Realtime Database non disponibile.');return;}
+  if(!/^[A-Z2-9]{8}$/.test(code)){status('Inserisci un codice valido di 8 caratteri.');return;}
+  try{
+   const u=await ensureRoomAuth(),combo=selectedCombo();
+   if(!combo.blade||!combo.ratchet||!combo.bit)throw new Error('Completa prima la tua main combo.');
+   const room=db.ref('publicRooms/'+code);
+   const tx=await room.transaction(current=>{
+    if(!current||current.phase!=='lobby'||current.guestUid||current.hostUid===u.uid)return;
+    current.guestUid=u.uid;current.guestName=name();current.guestCombo=combo;return current;
+   });
+   if(!tx.committed)throw new Error('Stanza non disponibile, codice errato o già piena.');
+   lastPublicCode=code;showReady(code);watchPublicRoom(code);
+   const input=$('bc-room-join-code');if(input)input.value='';
+   status('Sei entrato nella stanza '+code+'. Premi SONO PRONTO quando sei pronto.');
+  }catch(e){status('Accesso non riuscito: '+(e.code||e.message));}
+ };
+ const input=$('bc-room-join-code');
+ if(input)input.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);});
 })();
 </script>
 
