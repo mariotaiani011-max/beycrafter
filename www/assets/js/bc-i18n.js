@@ -46,7 +46,12 @@ const D={
 'PERSONALIZZAZIONE PALETTE':['PALETTE CUSTOMIZATION','PERSONALIZACIÓN DE PALETA','PERSONALIZAÇÃO DA PALETA'],
 'RIPRISTINA PREDEFINITO':['RESTORE DEFAULT','RESTABLECER VALORES','RESTAURAR PREDEFINIÇÃO'],
 'SCEGLI BEY':['CHOOSE BEY','ELIGE TU BEY','ESCOLHE O BEY'],
-'Contenuto non disponibile.':['Content unavailable.','Contenido no disponible.','Conteúdo indisponível.']
+'Contenuto non disponibile.':['Content unavailable.','Contenido no disponible.','Conteúdo indisponível.'],
+'SUPPORTA BEYCRAFTER 💙':['SUPPORT BEYCRAFTER 💙','APOYA A BEYCRAFTER 💙','APOIA O BEYCRAFTER 💙'],
+'TI PIACE BEYCRAFTER?':['ENJOY BEYCRAFTER?','¿TE GUSTA BEYCRAFTER?','GOSTAS DO BEYCRAFTER?'],
+'Il tuo supporto aiuta a far crescere il progetto e a migliorare nuove funzionalità.':['Your support helps the project grow and improve with new features.','Tu apoyo ayuda a que el proyecto crezca y mejore con nuevas funciones.','O teu apoio ajuda o projeto a crescer e a melhorar com novas funcionalidades.'],
+'✉️ CONTATTA BEYCRAFTER':['✉️ CONTACT BEYCRAFTER','✉️ CONTACTAR CON BEYCRAFTER','✉️ CONTACTAR O BEYCRAFTER'],
+'Supporto tramite PayPal: link di donazione in arrivo.':['PayPal support: donation link coming soon.','Apoyo por PayPal: enlace de donación próximamente.','Apoio por PayPal: link de donativo em breve.']
 };
 const reverse={};
 Object.keys(D).forEach(it=>{D[it].forEach((v,i)=>{reverse[v]=[it,i];});});
