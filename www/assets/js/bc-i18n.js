@@ -51,7 +51,15 @@ const D={
 'TI PIACE BEYCRAFTER?':['ENJOY BEYCRAFTER?','¿TE GUSTA BEYCRAFTER?','GOSTAS DO BEYCRAFTER?'],
 'Il tuo supporto aiuta a far crescere il progetto e a migliorare nuove funzionalità.':['Your support helps the project grow and improve with new features.','Tu apoyo ayuda a que el proyecto crezca y mejore con nuevas funciones.','O teu apoio ajuda o projeto a crescer e a melhorar com novas funcionalidades.'],
 '✉️ CONTATTA BEYCRAFTER':['✉️ CONTACT BEYCRAFTER','✉️ CONTACTAR CON BEYCRAFTER','✉️ CONTACTAR O BEYCRAFTER'],
-'Supporto tramite PayPal: link di donazione in arrivo.':['PayPal support: donation link coming soon.','Apoyo por PayPal: enlace de donación próximamente.','Apoio por PayPal: link de donativo em breve.']
+'Supporto tramite PayPal: link di donazione in arrivo.':['PayPal support: donation link coming soon.','Apoyo por PayPal: enlace de donación próximamente.','Apoio por PayPal: link de donativo em breve.'],
+'INDOVINA IL BEY':['GUESS THE BEY','ADIVINA EL BEY','ADIVINHA O BEY'],
+'Quanto conosci il mondo Beyblade X?':['How well do you know the Beyblade X world?','¿Cuánto sabes del mundo Beyblade X?','Quanto conheces o mundo Beyblade X?'],
+'PUNTI 0 · RECORD 0':['SCORE 0 · RECORD 0','PUNTOS 0 · RÉCORD 0','PONTOS 0 · RECORDE 0'],
+'Quale Bey si nasconde dietro questi indizi?':['Which Bey is hidden behind these clues?','¿Qué Bey se esconde tras estas pistas?','Que Bey se esconde por trás destas pistas?'],
+'Premi inizia per giocare.':['Press start to play.','Pulsa iniciar para jugar.','Carrega em iniciar para jogar.'],
+'▶ INIZIA PARTITA':['▶ START GAME','▶ INICIAR PARTIDA','▶ COMEÇAR JOGO'],
+'PROSSIMO BEY →':['NEXT BEY →','SIGUIENTE BEY →','PRÓXIMO BEY →'],
+'BEYCRAFTER QUIZ':['BEYCRAFTER QUIZ','BEYCRAFTER QUIZ','BEYCRAFTER QUIZ']
 };
 const reverse={};
 Object.keys(D).forEach(it=>{D[it].forEach((v,i)=>{reverse[v]=[it,i];});});
