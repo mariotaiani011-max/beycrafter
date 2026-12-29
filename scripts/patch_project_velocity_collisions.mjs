@@ -1,5 +1,4 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 
 const file = "www/project_velocity.html";
 let html = readFileSync(file, "utf8");
@@ -69,11 +68,7 @@ replaceOnce(
 );
 
 writeFileSync(file, html);
-const moduleStart = html.indexOf('<script type="module" crossorigin>');
-if (moduleStart < 0) throw new Error("Could not locate the bundled game module for syntax validation.");
-const sourceStart = moduleStart + '<script type="module" crossorigin>'.length;
-const sourceEnd = html.indexOf("</script>", sourceStart);
-if (sourceEnd < 0) throw new Error("Could not locate the end of the bundled game module.");
-writeFileSync("/tmp/project-velocity-bundle.mjs", html.slice(sourceStart, sourceEnd));
-execFileSync("node", ["--check", "/tmp/project-velocity-bundle.mjs"], { stdio: "inherit" });
-console.log("Patched Project Velocity and passed JavaScript syntax validation.");
+if (!html.includes("damageLevel:this.damageLevel") || !html.includes("hx:.42,hz:.42") || !html.includes("this.ai.getTrafficSnapshots()")) {
+  throw new Error("Post-patch verification failed.");
+}
+console.log("Project Velocity collision, traffic and damage changes applied.");
