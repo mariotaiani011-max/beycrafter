@@ -69,8 +69,11 @@ replaceOnce(
 );
 
 writeFileSync(file, html);
-const scriptTag = html.match(/<script type="module" crossorigin>([\\s\\S]*?)<\\/script>/);
-if (!scriptTag) throw new Error("Could not locate the bundled game module for syntax validation.");
-writeFileSync("/tmp/project-velocity-bundle.mjs", scriptTag[1]);
+const moduleStart = html.indexOf('<script type="module" crossorigin>');
+if (moduleStart < 0) throw new Error("Could not locate the bundled game module for syntax validation.");
+const sourceStart = moduleStart + '<script type="module" crossorigin>'.length;
+const sourceEnd = html.indexOf("</script>", sourceStart);
+if (sourceEnd < 0) throw new Error("Could not locate the end of the bundled game module.");
+writeFileSync("/tmp/project-velocity-bundle.mjs", html.slice(sourceStart, sourceEnd));
 execFileSync("node", ["--check", "/tmp/project-velocity-bundle.mjs"], { stdio: "inherit" });
 console.log("Patched Project Velocity and passed JavaScript syntax validation.");
