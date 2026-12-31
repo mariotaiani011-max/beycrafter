@@ -8098,6 +8098,13 @@ async function boot(){try{
   import('https://www.gstatic.com/firebasejs/12.8.0/firebase-ai.js')
  ]);
  const config={apiKey:'AIzaSyA3Z4FGfkAOTX6QtfNrk4fR2g4Fs9xefw8',authDomain:'beycrafterapp.firebaseapp.com',projectId:'beycrafterapp',storageBucket:'beycrafterapp.firebasestorage.app',messagingSenderId:'769434816198',appId:'1:769434816198:web:b7fa6946fe59d5da6e91c7',measurementId:'G-176DP6KYHR'};
+ // Inizializza anche l'app COMPAT predefinita: la cronologia AI usa
+ // firebase.auth()/firebase.firestore(), che richiedono l'app [DEFAULT].
+ // L'app modulare nominata qui sotto resta separata e continua a gestire Gemini.
+ if(window.firebase && typeof window.firebase.initializeApp==='function' &&
+    (!window.firebase.apps || window.firebase.apps.length===0)){
+  window.firebase.initializeApp(config);
+ }
  const app=appMod.initializeApp(config,'beycrafter-ai-v2');
  checkMod.initializeAppCheck(app,{provider:new checkMod.ReCaptchaEnterpriseProvider('6LcR4x0uAAAAAKjpgPdJbHYcKChfwxtSn-hyzHzy'),isTokenAutoRefreshEnabled:true});
  const ai=aiMod.getAI(app,{backend:new aiMod.GoogleAIBackend()});
