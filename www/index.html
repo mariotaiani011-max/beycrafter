@@ -13,7 +13,7 @@
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
- <title>Beycrafter App</title>
+ <title>Beycrafter — Complete UI Preview</title>
  <style>
  :root {
  --bg-main: #000000;
@@ -812,6 +812,194 @@
   .pass-number-pop { animation: none !important; }
 }
 
+
+/* ==========================================================
+   BEYCRAFTER COMPLETE UI PREVIEW — visual layer only
+   The original screens, IDs, Firebase logic and game systems
+   remain intact. This stylesheet only reorganizes presentation.
+   ========================================================== */
+:root {
+ --bc-preview-glass: color-mix(in srgb, var(--bg-card) 78%, transparent);
+ --bc-preview-line: color-mix(in srgb, var(--accent) 25%, var(--border-color));
+}
+html { scroll-behavior: smooth; }
+body { background:
+ radial-gradient(ellipse at 12% 0%, color-mix(in srgb,var(--accent) 12%,transparent), transparent 34rem),
+ radial-gradient(ellipse at 92% 18%, rgba(105,75,255,.09), transparent 30rem),
+ var(--bg-main) !important; }
+.app-container {
+ max-width: 1040px !important;
+ width: min(100%, 1040px) !important;
+ min-height: 100vh;
+ box-shadow: 0 0 70px rgba(0,0,0,.22) !important;
+ border-left: 1px solid color-mix(in srgb,var(--border-color) 45%,transparent);
+ border-right: 1px solid color-mix(in srgb,var(--border-color) 45%,transparent);
+}
+.app-container > header {
+ padding: 17px clamp(16px,3vw,34px) !important;
+ background: var(--bc-preview-glass) !important;
+ border-bottom: 1px solid var(--bc-preview-line) !important;
+}
+.app-title { font-size: 19px !important; letter-spacing: .7px !important; }
+.header-sub { font-size: 10px !important; letter-spacing: .8px; text-transform: uppercase; }
+.screen {
+ padding: clamp(16px,3vw,34px) !important;
+ padding-bottom: 112px !important;
+}
+.section-label {
+ letter-spacing: 1.15px !important;
+ font-size: 10px !important;
+ opacity: .84;
+ margin-bottom: 12px !important;
+}
+.bey-card {
+ border-radius: 18px !important;
+ border-color: color-mix(in srgb,var(--border-color) 78%,var(--accent)) !important;
+ background: linear-gradient(145deg,color-mix(in srgb,var(--bg-card) 96%,var(--accent)),var(--bg-card)) !important;
+ box-shadow: 0 8px 26px rgba(0,0,0,.12) !important;
+ padding: 17px !important;
+}
+.primary-button {
+ border-radius: 13px !important;
+ min-height: 42px;
+ letter-spacing: .45px;
+ box-shadow: 0 5px 16px color-mix(in srgb,var(--accent) 18%,transparent) !important;
+}
+.chip, .theme-toggle-btn, .tab-btn-modal {
+ border-radius: 12px !important;
+}
+#screen-home > div:first-child {
+ padding: 4px 2px 13px;
+}
+#screen-home .bc-preview-hero {
+ position: relative;
+ overflow: hidden;
+ padding: clamp(22px,4vw,36px);
+ margin: 0 0 16px;
+ min-height: 210px;
+ border: 1px solid color-mix(in srgb,var(--accent) 38%,var(--border-color));
+ border-radius: 24px;
+ background:
+ radial-gradient(circle at 88% 18%,color-mix(in srgb,var(--accent) 27%,transparent),transparent 13rem),
+ linear-gradient(125deg,color-mix(in srgb,var(--bg-card) 96%,var(--accent)),var(--bg-card-alt));
+ box-shadow: 0 14px 36px rgba(0,0,0,.18);
+}
+.bc-preview-hero:after {
+ content:"";
+ position:absolute;
+ width:190px;height:190px;right:-60px;bottom:-105px;
+ border:1px solid color-mix(in srgb,var(--accent) 48%,transparent);
+ border-radius:50%;
+ box-shadow:0 0 0 18px color-mix(in srgb,var(--accent) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--accent) 4%,transparent);
+ pointer-events:none;
+}
+.bc-preview-kicker { font-size:10px;letter-spacing:1.8px;font-weight:800;color:var(--accent);margin-bottom:13px; }
+.bc-preview-hero-title { font-size:clamp(28px,5vw,43px);font-weight:900;line-height:1.05;letter-spacing:-1.3px; }
+.bc-preview-hero-title span { color:var(--accent); }
+.bc-preview-hero-copy { max-width:430px;color:var(--text-secondary);font-size:12px;line-height:1.6;margin-top:10px; }
+.bc-preview-hero-actions { display:flex;flex-wrap:wrap;gap:9px;margin-top:20px;position:relative;z-index:1; }
+.bc-preview-hero-actions button { border:0;border-radius:12px;padding:11px 15px;font:inherit;font-size:11px;font-weight:800;cursor:pointer; }
+.bc-preview-cta { color:#101010;background:var(--accent-gradient); }
+.bc-preview-cta span { margin-left:12px; }
+.bc-preview-secondary { color:var(--text-primary);background:var(--bg-card-alt);border:1px solid var(--border-color) !important; }
+.bc-preview-shortcuts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px; }
+.bc-preview-shortcuts button {
+ min-width:0;text-align:left;padding:14px 13px;border-radius:16px;
+ border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);
+ cursor:pointer;display:flex;flex-direction:column;gap:5px;
+ transition:border-color .18s,transform .18s;
+}
+.bc-preview-shortcuts button:active { transform:scale(.98); }
+.bc-preview-shortcuts button span { color:var(--accent);font-size:20px;line-height:1.2; }
+.bc-preview-shortcuts button b { font-size:11px; }
+.bc-preview-shortcuts button small { color:var(--text-secondary);font-size:9px; }
+#home-stats-card, #home-history-list { min-width:0; }
+#screen-pass > .section-label:first-child { font-size:12px !important; }
+#screen-pass #pass-device-wrap { max-width:560px;margin:10px auto 0; }
+#screen-profile > .bey-card:first-child { border-radius:22px !important; }
+.profile-stats { gap:8px; }
+.profile-stats > div { border:1px solid var(--border-color);border-radius:13px;padding:10px 5px;background:var(--bg-card-alt); }
+.nav-bar {
+ left:50% !important;transform:translateX(-50%);
+ width:min(calc(100% - 24px),760px) !important;
+ max-width:760px !important;
+ bottom:max(10px,env(safe-area-inset-bottom)) !important;
+ padding:8px 7px !important;
+ border:1px solid color-mix(in srgb,var(--accent) 22%,var(--border-color)) !important;
+ border-radius:22px !important;
+ background:color-mix(in srgb,var(--bg-card) 91%,transparent) !important;
+ box-shadow:0 12px 35px rgba(0,0,0,.28) !important;
+}
+.tab-button { min-width:0;gap:4px !important;font-size:9px !important; }
+.tab-button svg { width:19px !important;height:19px !important; }
+.nav-glass-indicator { border-radius:15px !important; }
+@media (min-width:760px) {
+ .screen { padding-left:clamp(26px,4vw,52px) !important;padding-right:clamp(26px,4vw,52px) !important; }
+ #screen-home { max-width:900px;margin:0 auto;width:100%; }
+ #screen-home #home-stats-card { margin-bottom:18px; }
+ #screen-home #home-history-list { margin-top:4px; }
+}
+@media (max-width:560px) {
+ .app-container { border:0 !important; }
+ .screen { padding:15px 13px !important;padding-bottom:108px !important; }
+ .app-container > header { padding:13px 14px !important; }
+ .app-title { font-size:16px !important; }
+ .header-actions { gap:5px !important; }
+ .theme-toggle-btn { padding:7px 9px !important;font-size:10px !important; }
+ .bc-preview-hero { min-height:195px !important;padding:21px 18px !important; }
+ .bc-preview-shortcuts { gap:7px !important; }
+ .bc-preview-shortcuts button { padding:11px 9px !important; }
+ .bc-preview-shortcuts button small { font-size:8px !important; }
+ .nav-bar { width:calc(100% - 14px) !important;bottom:max(7px,env(safe-area-inset-bottom)) !important; }
+ .tab-button { font-size:8px !important; }
+ .tab-button svg { width:17px !important;height:17px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+ *,*:before,*:after { scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important; }
+}
+
+ 
+/* PROFILE REORGANIZATION — preview only; original IDs/actions retained */
+#screen-profile.active{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start;gap:14px}
+.bc-profile-heading{grid-column:1/-1;padding:2px 2px 7px}
+.bc-profile-eyebrow{color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.8px;margin-bottom:5px}
+.bc-profile-title{font-size:clamp(25px,4vw,35px);font-weight:950;letter-spacing:-1px;line-height:1.08}
+.bc-profile-title span{color:var(--accent)}
+.bc-profile-subtitle{color:var(--text-secondary);font-size:11px;margin-top:7px}
+.bc-profile-identity{grid-column:1/-1;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-areas:"avatar name" "avatar title" "avatar id" "rank rank" "stats stats" "social social";align-items:center;text-align:left!important;column-gap:17px;row-gap:7px;padding:20px!important}
+.bc-profile-identity .avatar-wrap{grid-area:avatar;justify-self:center;align-self:center}
+.bc-profile-identity #profile-name-input{grid-area:name;justify-self:center;text-align:center;max-width:100%!important;width:min(100%,340px);margin:0}
+.bc-profile-identity #profile-cosmetic-title{grid-area:title;justify-self:center;text-align:center;margin:0!important;max-width:100%}.bc-profile-identity #bc-blader-id-mini{grid-area:id;justify-self:center;text-align:center;width:100%;margin:0!important}
+.bc-profile-identity #bc-profile-ranked-card{grid-area:rank;display:block!important;justify-self:stretch;width:100%!important;min-width:0!important;max-width:none!important;margin:12px 0 0!important;box-sizing:border-box}
+.bc-profile-identity #bc-profile-ranked-card .bc-rank-card{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:13px!important}
+.bc-profile-identity #bc-profile-ranked-card .bc-rank-icon{display:block!important;width:58px!important;height:58px!important;min-width:58px!important;max-width:58px!important;flex:0 0 58px!important;object-fit:contain!important}
+.bc-profile-identity #bc-profile-ranked-card .bc-rank-copy{display:block!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;overflow-wrap:normal!important;word-break:normal!important}
+.bc-profile-identity #bc-profile-ranked-card .bc-rank-track{width:100%!important;max-width:none!important}
+.bc-profile-identity #bc-profile-social{grid-area:social;width:100%;margin:7px 0 0!important}
+.bc-profile-identity .profile-stats{grid-area:stats;margin-top:12px}
+.bc-profile-identity .profile-stats>div{min-width:0}
+.bc-profile-account{grid-column:1;align-self:start;margin:0!important}
+.bc-profile-deck-section{grid-column:1;min-width:0;padding:4px 1px}
+.bc-profile-section-heading{display:flex;align-items:center;justify-content:space-between;margin:3px 1px 11px}
+.bc-profile-block-title{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.bc-profile-section-mark{color:var(--text-secondary);font-size:10px;font-weight:800;letter-spacing:1px}
+.bc-profile-share{grid-column:2;align-self:start;margin:0!important}
+.bc-profile-history{grid-column:2;min-width:0;padding:4px 1px}
+#screen-profile .hub-inventory-dropdown{border-radius:14px!important;border:1px solid var(--border-color)!important;background:color-mix(in srgb,var(--bg-card-alt) 70%,transparent)!important}
+#screen-profile .hub-inventory-dropdown>summary{padding:12px 13px!important;font-size:10px!important;font-weight:900;letter-spacing:.35px}
+#screen-profile .profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#screen-profile .ps-val{font-size:clamp(16px,2.4vw,22px)!important}
+#screen-profile .ps-lbl{font-size:8px!important;letter-spacing:.65px}
+#screen-profile #profile-deck,#screen-profile #profile-launches{min-width:0}
+@media(max-width:680px){
+ #screen-profile.active{display:flex!important;flex-direction:column;gap:11px}
+ .bc-profile-heading{width:100%;padding-bottom:2px}
+ .bc-profile-identity{width:100%;grid-template-columns:78px minmax(0,1fr);column-gap:12px;padding:15px!important}
+ .bc-profile-identity .avatar-wrap{transform:scale(.88)}
+ .bc-profile-identity #profile-name-input{font-size:14px!important}.bc-profile-identity #profile-cosmetic-title{justify-self:center;text-align:center}.bc-profile-identity #bc-blader-id-mini{justify-self:center;text-align:center}
+ .bc-profile-account,.bc-profile-deck-section,.bc-profile-share,.bc-profile-history{width:100%}
+}
+
 </style>
 
 <style id="achievement-unlock-notification-style">
@@ -1170,9 +1358,27 @@ body.low-performance .nav-glass-indicator,body.low-performance .nav-bar .tab-but
  <button class="chip" onclick="openHomeModal()">Modifica</button>
  </div>
  <div class="section-label">MAIN COMBO</div>
+ 
+ <div class="bc-preview-hero">
+  <div class="bc-preview-kicker">BEYCRAFTER · YOUR BLADING HUB</div>
+  <div class="bc-preview-hero-title">Ready to <span>spin?</span></div>
+  <div class="bc-preview-hero-copy">La tua collezione, le tue combo e le tue battaglie. Tutto in un unico spazio.</div>
+  <div class="bc-preview-hero-actions">
+   <button class="bc-preview-cta" onclick="switchTab('pass')">Apri BeyPass <span>↗</span></button>
+   <button class="bc-preview-secondary" onclick="switchTab('battle')">Vai alle battaglie</button>
+  </div>
+ </div>
+ <div class="bc-preview-shortcuts">
+  <button onclick="switchTab('collection')"><span>◈</span><b>Collezione</b><small>Gestisci i tuoi Bey</small></button>
+  <button onclick="switchTab('randomizer')"><span>⟳</span><b>Randomizer</b><small>Genera una combo</small></button>
+  <button onclick="switchTab('profile')"><span>◎</span><b>Profilo</b><small>Deck e statistiche</small></button>
+ </div>
+
  <div id="home-stats-card"></div>
- <div class="section-label">STORICO RECENTE</div>
- <div id="home-history-list"></div>
+ <details class="hub-inventory-dropdown bc-home-history-dropdown" id="home-history-dropdown" style="margin-top:14px;">
+  <summary style="font-weight:900;letter-spacing:.5px;">▸ STORICO BATTAGLIE <span style="float:right;color:var(--text-secondary);font-size:10px;font-weight:700;">MOSTRA / NASCONDI</span></summary>
+  <div id="home-history-list" style="padding-top:10px;"></div>
+ </details>
  </div>
 
  <!-- SCREEN: RANDOMIZER -->
@@ -1681,7 +1887,8 @@ body.low-performance .nav-glass-indicator,body.low-performance .nav-bar .tab-but
 
  <!-- SCREEN: PROFILO -->
  <div id="screen-profile" class="screen">
- <div class="bey-card" style="text-align:center;">
+ <div class="bc-profile-heading"><div class="bc-profile-eyebrow">BLADER SPACE</div><div class="bc-profile-title">Il tuo <span>Profilo</span></div><div class="bc-profile-subtitle">Identità, progressi, deck e connessioni.</div></div>
+ <div class="bey-card bc-profile-identity" style="text-align:center;">
  <label class="avatar-wrap" for="avatar-input">
  <div id="profile-avatar" class="avatar-img"></div>
  <div class="avatar-edit">📷</div>
@@ -1732,23 +1939,20 @@ body.low-performance .nav-glass-indicator,body.low-performance .nav-bar .tab-but
  <div><div class="ps-val" id="ps-avg">--</div><div class="ps-lbl">MEDIA RPM</div></div>
  </div>
  </div>
- <div class="bey-card" id="beycrafter-cloud-card" style="margin-top:12px;">
+ <div class="bey-card bc-profile-account" id="beycrafter-cloud-card" style="margin-top:12px;">
    <div style="font-size:14px;font-weight:900;margin-bottom:6px;">☁️ ACCOUNT E SALVATAGGI</div>
    <div id="beycrafter-auth-status" style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Connessione a Firebase in preparazione…</div>
    <button id="beycrafter-google-login" class="chip" style="width:100%;padding:12px;text-align:center;">🌐 Accedi con Google</button>
    <button id="beycrafter-google-logout" class="chip" style="width:100%;padding:10px;text-align:center;margin-top:7px;display:none;">Esci dall’account</button>
    <div id="beycrafter-sync-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">I dati restano salvati su questo dispositivo finché non accedi.</div>
  </div>
- <div class="section-label">IL MIO DECK</div>
- <div id="profile-deck"></div>
- <div id="bc-profile-qr-actions" class="bey-card" style="margin-top:12px;">
+ <div class="bc-profile-deck-section"><div class="bc-profile-section-heading"><div><div class="bc-profile-eyebrow">LOADOUT</div><div class="bc-profile-block-title">Il mio Deck</div></div><span class="bc-profile-section-mark">01</span></div><div id="profile-deck"></div></div>
+ <div id="bc-profile-qr-actions" class="bey-card bc-profile-share" style="margin-top:12px;">
   <div style="font-size:13px;font-weight:900;margin-bottom:6px;">📲 CONDIVIDI CON QR</div>
   <div style="font-size:10px;color:var(--text-secondary);margin-bottom:10px;">Esporta il deck completo con le statistiche di ogni Bey oppure condividi un singolo Bey dai pulsanti qui sopra.</div>
   <button class="primary-button" style="padding:11px;font-size:12px;" onclick="bcExportDeckQR()">📲 ESPORTA TUTTO IL DECK</button>
  </div>
- <div class="section-label">STORICO LANCI</div>
- <div id="profile-launches"></div>
- <button class="chip" style="width:100%; text-align:center; padding:12px; margin-top:8px;" onclick="clearLaunchLog()">Cancella storico lanci</button>
+ <div class="bc-profile-history"><div class="bc-profile-section-heading"><div><div class="bc-profile-eyebrow">ACTIVITY</div><div class="bc-profile-block-title">Storico lanci</div></div><span class="bc-profile-section-mark">02</span></div><div id="profile-launches"></div><button class="chip" style="width:100%; text-align:center; padding:12px; margin-top:8px;" onclick="clearLaunchLog()">Cancella storico lanci</button></div>
  </div>
 
  <!-- BOTTOM NAVIGATION -->
