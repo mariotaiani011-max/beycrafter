@@ -958,7 +958,44 @@ body { background:
  *,*:before,*:after { scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important; }
 }
 
- </style>
+ 
+/* PROFILE REORGANIZATION — preview only; original IDs/actions retained */
+#screen-profile.active{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start;gap:14px}
+.bc-profile-heading{grid-column:1/-1;padding:2px 2px 7px}
+.bc-profile-eyebrow{color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.8px;margin-bottom:5px}
+.bc-profile-title{font-size:clamp(25px,4vw,35px);font-weight:950;letter-spacing:-1px;line-height:1.08}
+.bc-profile-title span{color:var(--accent)}
+.bc-profile-subtitle{color:var(--text-secondary);font-size:11px;margin-top:7px}
+.bc-profile-identity{grid-column:1/-1;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-areas:"avatar name" "avatar id" "stats stats" "social social";align-items:center;text-align:left!important;column-gap:17px;row-gap:7px;padding:20px!important}
+.bc-profile-identity .avatar-wrap{grid-area:avatar;justify-self:center;align-self:center}
+.bc-profile-identity #profile-name-input{grid-area:name;justify-self:start;text-align:left;max-width:100%!important;width:min(100%,340px);margin:0}
+.bc-profile-identity #bc-blader-id-mini{grid-area:id;margin:0!important}
+.bc-profile-identity #bc-profile-social{grid-area:social;width:100%;margin:7px 0 0!important}
+.bc-profile-identity .profile-stats{grid-area:stats;margin-top:12px}
+.bc-profile-identity .profile-stats>div{min-width:0}
+.bc-profile-account{grid-column:1;align-self:start;margin:0!important}
+.bc-profile-deck-section{grid-column:1;min-width:0;padding:4px 1px}
+.bc-profile-section-heading{display:flex;align-items:center;justify-content:space-between;margin:3px 1px 11px}
+.bc-profile-block-title{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.bc-profile-section-mark{color:var(--text-secondary);font-size:10px;font-weight:800;letter-spacing:1px}
+.bc-profile-share{grid-column:2;align-self:start;margin:0!important}
+.bc-profile-history{grid-column:2;min-width:0;padding:4px 1px}
+#screen-profile .hub-inventory-dropdown{border-radius:14px!important;border:1px solid var(--border-color)!important;background:color-mix(in srgb,var(--bg-card-alt) 70%,transparent)!important}
+#screen-profile .hub-inventory-dropdown>summary{padding:12px 13px!important;font-size:10px!important;font-weight:900;letter-spacing:.35px}
+#screen-profile .profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#screen-profile .ps-val{font-size:clamp(16px,2.4vw,22px)!important}
+#screen-profile .ps-lbl{font-size:8px!important;letter-spacing:.65px}
+#screen-profile #profile-deck,#screen-profile #profile-launches{min-width:0}
+@media(max-width:680px){
+ #screen-profile.active{display:flex!important;flex-direction:column;gap:11px}
+ .bc-profile-heading{width:100%;padding-bottom:2px}
+ .bc-profile-identity{width:100%;grid-template-columns:78px minmax(0,1fr);column-gap:12px;padding:15px!important}
+ .bc-profile-identity .avatar-wrap{transform:scale(.88)}
+ .bc-profile-identity #profile-name-input{font-size:14px!important}
+ .bc-profile-account,.bc-profile-deck-section,.bc-profile-share,.bc-profile-history{width:100%}
+}
+
+</style>
 
 <style id="achievement-unlock-notification-style">
 #achievement-unlock-toast{
@@ -1843,7 +1880,8 @@ body.low-performance .nav-glass-indicator,body.low-performance .nav-bar .tab-but
 
  <!-- SCREEN: PROFILO -->
  <div id="screen-profile" class="screen">
- <div class="bey-card" style="text-align:center;">
+ <div class="bc-profile-heading"><div class="bc-profile-eyebrow">BLADER SPACE</div><div class="bc-profile-title">Il tuo <span>Profilo</span></div><div class="bc-profile-subtitle">Identità, progressi, deck e connessioni.</div></div>
+ <div class="bey-card bc-profile-identity" style="text-align:center;">
  <label class="avatar-wrap" for="avatar-input">
  <div id="profile-avatar" class="avatar-img"></div>
  <div class="avatar-edit">📷</div>
@@ -1894,23 +1932,20 @@ body.low-performance .nav-glass-indicator,body.low-performance .nav-bar .tab-but
  <div><div class="ps-val" id="ps-avg">--</div><div class="ps-lbl">MEDIA RPM</div></div>
  </div>
  </div>
- <div class="bey-card" id="beycrafter-cloud-card" style="margin-top:12px;">
+ <div class="bey-card bc-profile-account" id="beycrafter-cloud-card" style="margin-top:12px;">
    <div style="font-size:14px;font-weight:900;margin-bottom:6px;">☁️ ACCOUNT E SALVATAGGI</div>
    <div id="beycrafter-auth-status" style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Connessione a Firebase in preparazione…</div>
    <button id="beycrafter-google-login" class="chip" style="width:100%;padding:12px;text-align:center;">🌐 Accedi con Google</button>
    <button id="beycrafter-google-logout" class="chip" style="width:100%;padding:10px;text-align:center;margin-top:7px;display:none;">Esci dall’account</button>
    <div id="beycrafter-sync-status" style="font-size:10px;color:var(--text-secondary);margin-top:8px;">I dati restano salvati su questo dispositivo finché non accedi.</div>
  </div>
- <div class="section-label">IL MIO DECK</div>
- <div id="profile-deck"></div>
- <div id="bc-profile-qr-actions" class="bey-card" style="margin-top:12px;">
+ <div class="bc-profile-deck-section"><div class="bc-profile-section-heading"><div><div class="bc-profile-eyebrow">LOADOUT</div><div class="bc-profile-block-title">Il mio Deck</div></div><span class="bc-profile-section-mark">01</span></div><div id="profile-deck"></div></div>
+ <div id="bc-profile-qr-actions" class="bey-card bc-profile-share" style="margin-top:12px;">
   <div style="font-size:13px;font-weight:900;margin-bottom:6px;">📲 CONDIVIDI CON QR</div>
   <div style="font-size:10px;color:var(--text-secondary);margin-bottom:10px;">Esporta il deck completo con le statistiche di ogni Bey oppure condividi un singolo Bey dai pulsanti qui sopra.</div>
   <button class="primary-button" style="padding:11px;font-size:12px;" onclick="bcExportDeckQR()">📲 ESPORTA TUTTO IL DECK</button>
  </div>
- <div class="section-label">STORICO LANCI</div>
- <div id="profile-launches"></div>
- <button class="chip" style="width:100%; text-align:center; padding:12px; margin-top:8px;" onclick="clearLaunchLog()">Cancella storico lanci</button>
+ <div class="bc-profile-history"><div class="bc-profile-section-heading"><div><div class="bc-profile-eyebrow">ACTIVITY</div><div class="bc-profile-block-title">Storico lanci</div></div><span class="bc-profile-section-mark">02</span></div><div id="profile-launches"></div><button class="chip" style="width:100%; text-align:center; padding:12px; margin-top:8px;" onclick="clearLaunchLog()">Cancella storico lanci</button></div>
  </div>
 
  <!-- BOTTOM NAVIGATION -->
