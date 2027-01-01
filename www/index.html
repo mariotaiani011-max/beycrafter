@@ -2644,84 +2644,82 @@ function toggleSetting(key, val) {
  }
  }
 
+ const BEYBATTLE_PASS_NAME_PREFIX = 'BEYBLADE_TOOL';
+
+ async function attivaNotificheBeyPass(server) {
+   try {
+     const services = await server.getPrimaryServices();
+     for (const service of services) {
+       const characteristics = await service.getCharacteristics();
+       for (const characteristic of characteristics) {
+         if (characteristic.properties.notify || characteristic.properties.indicate) {
+           try {
+             await characteristic.startNotifications();
+             characteristic.removeEventListener('characteristicvaluechanged', handlePassDataReceived);
+             characteristic.addEventListener('characteristicvaluechanged', handlePassDataReceived);
+           } catch (e) {
+             console.log('Caratteristica BLE non disponibile:', e);
+           }
+         }
+       }
+     }
+   } catch (e) {
+     console.log('Lettura servizi BLE non riuscita:', e);
+   }
+ }
+
  async function connettiBeyPass() {
- const msg = document.getElementById('pass-status-message');
- if (msg) {
- msg.innerText = "Ricerca in corso...";
- msg.style.color = "var(--accent)";
- }
- setPassLed('pairing');
+   const msg = document.getElementById('pass-status-message');
+   const status = (value, color) => {
+     if (msg) { msg.innerText = value; msg.style.color = color; }
+   };
+   status('Ricerca del BeyBattle Pass...', 'var(--accent)');
+   setPassLed('pairing');
 
- if (!navigator.bluetooth) {
- if (msg) {
- msg.innerText = "Accoppiamento fallito (Bluetooth non supportato)";
- msg.style.color = "#ff4d4d";
- }
- setPassLed('idle');
- return;
- }
+   if (!navigator.bluetooth) {
+     status('Bluetooth BLE non supportato da questo browser', '#ff4d4d');
+     setPassLed('idle');
+     return;
+   }
 
- try {
- const device = await navigator.bluetooth.requestDevice({
- acceptAllDevices: true,
- optionalServices: [
- '0000180f-0000-1000-8000-00805f9b34fb',
- '0000180a-0000-1000-8000-00805f9b34fb',
- '0000fe59-0000-1000-8000-00805f9b34fb'
- ]
- });
+   try {
+     // Il filtro limita il selettore al solo tracker BeyBattle Pass.
+     const device = await navigator.bluetooth.requestDevice({
+       filters: [{ namePrefix: BEYBATTLE_PASS_NAME_PREFIX }],
+       optionalServices: [
+         '0000180f-0000-1000-8000-00805f9b34fb',
+         '0000180a-0000-1000-8000-00805f9b34fb',
+         '0000fe59-0000-1000-8000-00805f9b34fb'
+       ]
+     });
 
- if (!device) {
- if (msg) {
- msg.innerText = "Accoppiamento fallito";
- msg.style.color = "#ff4d4d";
- }
- setPassLed('idle');
- return;
- }
+     if (!device || !device.name || !device.name.startsWith(BEYBATTLE_PASS_NAME_PREFIX)) {
+       status('Dispositivo non riconosciuto: serve un BeyBattle Pass', '#ff4d4d');
+       setPassLed('idle');
+       return;
+     }
 
- device.addEventListener('gattserverdisconnected', () => setPassLed('idle'));
+     device.addEventListener('gattserverdisconnected', () => {
+       setPassLed('idle');
+       status('BeyBattle Pass disconnesso', '#ff4d4d');
+     });
 
- if (msg) msg.innerText = "Connessione in corso...";
- const server = await device.gatt.connect();
+     status('Connessione al BeyBattle Pass...', 'var(--accent)');
+     const server = await device.gatt.connect();
 
- if (server && server.connected) {
- if (msg) {
- msg.innerText = "Connesso a: " + (device.name || "BeyBattle Pass");
- msg.style.color = "var(--type-defense)";
- }
- setPassLed('idle');
- passLedFlash(3, true);
+     if (!server || !server.connected) throw new Error('Connessione GATT non riuscita');
 
- try {
- const services = await server.getPrimaryServices();
- for (const service of services) {
- const characteristics = await service.getCharacteristics();
- for (const characteristic of characteristics) {
- if (characteristic.properties.notify || characteristic.properties.indicate) {
- await characteristic.startNotifications();
- characteristic.addEventListener('characteristicvaluechanged', handlePassDataReceived);
- }
- }
- }
- } catch (subErr) {
- console.log("Iscrizione automatica servizi generici eseguita:", subErr);
- }
- } else {
- if (msg) {
- msg.innerText = "Accoppiamento fallito";
- msg.style.color = "#ff4d4d";
- }
- setPassLed('idle');
- }
- } catch (error) {
- console.error("Errore Bluetooth:", error);
- if (msg) {
- msg.innerText = "Accoppiamento fallito";
- msg.style.color = "#ff4d4d";
- }
- setPassLed('idle');
- }
+     status('Connesso a: ' + device.name, 'var(--type-defense)');
+     setPassLed('idle');
+     passLedFlash(3, true);
+     await attivaNotificheBeyPass(server);
+   } catch (error) {
+     console.error('Errore Bluetooth BeyBattle Pass:', error);
+     status(error && error.name === 'NotFoundError'
+       ? 'Nessun BeyBattle Pass selezionato'
+       : 'BeyBattle Pass non rilevato o connessione non riuscita', '#ff4d4d');
+     setPassLed('idle');
+   }
  }
 
  const RPM_CONSTANT = 7500000;
@@ -6473,27 +6471,33 @@ function startBattle() {
  }
 
  async function tryAutoReconnectPass() {
- if (!appSettings.autoReconnect || !navigator.bluetooth) return;
- try {
- if (navigator.bluetooth.getDevices) {
- const devices = await navigator.bluetooth.getDevices();
- if (devices && devices.length > 0) {
- const device = devices[0];
- const msg = document.getElementById('pass-status-message');
- if (msg) { msg.innerText = "Riconnessione automatica a " + (device.name || "BeyPass") + "..."; msg.style.color = "var(--accent)"; }
- setPassLed('pairing');
- const server = await device.gatt.connect();
- if (server && server.connected) {
- if (msg) { msg.innerText = "Riconnesso con successo!"; msg.style.color = "var(--type-defense)"; }
- setPassLed('idle');
- passLedFlash(2, true);
- device.addEventListener('gattserverdisconnected', () => setPassLed('idle'));
- }
- }
- }
- } catch (e) {
- console.log("Auto-riconnessione Bluetooth non riuscita o non autorizzata:", e);
- }
+   if (!appSettings.autoReconnect || !navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+   try {
+     const devices = await navigator.bluetooth.getDevices();
+     // Ignora qualsiasi periferica autorizzata che non sia il BeyBattle Pass.
+     const device = devices.find(d => d.name && d.name.startsWith(BEYBATTLE_PASS_NAME_PREFIX));
+     if (!device) return; // La prima autorizzazione richiede sempre un tap dell'utente.
+
+     const msg = document.getElementById('pass-status-message');
+     if (msg) { msg.innerText = 'Riconnessione al BeyBattle Pass...'; msg.style.color = 'var(--accent)'; }
+     setPassLed('pairing');
+
+     device.addEventListener('gattserverdisconnected', () => {
+       setPassLed('idle');
+       if (msg) { msg.innerText = 'BeyBattle Pass disconnesso'; msg.style.color = '#ff4d4d'; }
+     });
+
+     const server = await device.gatt.connect();
+     if (server && server.connected) {
+       if (msg) { msg.innerText = 'Riconnesso a: ' + device.name; msg.style.color = 'var(--type-defense)'; }
+       setPassLed('idle');
+       passLedFlash(2, true);
+       await attivaNotificheBeyPass(server);
+     }
+   } catch (e) {
+     console.log('Auto-riconnessione BeyBattle Pass non riuscita:', e);
+     setPassLed('idle');
+   }
  }
 
  const _openSettingsModal_v3 = openSettingsModal;
